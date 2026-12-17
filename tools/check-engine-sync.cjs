@@ -19,7 +19,7 @@ function functionBlock(source, name) {
 const sharedFunctions = [
   "getBayer", "getBlueNoise", "getBeehive", "downsample",
   "applyEffects", "applyEffectsBounded", "applyEffectLayer", "drawShapeGlyph",
-  "applySpecial", "applyGlitch", "raster", "rasterPipeline", "makeAscii"
+  "applySpecial", "applyGlitch", "raster", "rasterBase", "finishRasterPipeline", "rasterBaseSignature", "rasterPipeline", "makeAscii"
 ];
 const failures = [];
 for (const name of sharedFunctions) {

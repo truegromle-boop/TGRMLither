@@ -1059,6 +1059,58 @@ body[data-shell="xp"] .switch:checked:before{left:18px;background:linear-gradien
 body[data-theme="paper"] .file-status[data-state="dirty"]{color:#8a3f0a;border-color:#8a3f0a}
 /* Attached hidden video keeps camera playback alive across browsers (Safari/Chromium background throttling). */
 #liveSource{position:fixed;left:-12px;top:-12px;width:2px;height:2px;opacity:0;pointer-events:none}
+/* ===== 2.2 UI hierarchy: creative actions first, calmer secondary controls, foldable sections ===== */
+.stageactions .action-group.creative-group{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid color-mix(in srgb,var(--acid) 40%,var(--line));border-radius:11px;background:linear-gradient(180deg,color-mix(in srgb,var(--acid) 12%,var(--panel2)),color-mix(in srgb,var(--acid) 4%,var(--panel)));box-shadow:inset 0 1px 0 #ffffff12}
+.stageactions .btn.creative-btn{border:1px solid transparent;background:transparent;color:var(--text);font-weight:700;letter-spacing:.005em}
+.stageactions .btn.creative-btn .btn-glyph{color:var(--acid);font-size:13px;line-height:1}
+.stageactions .btn.creative-btn:hover{background:color-mix(in srgb,var(--acid) 14%,transparent);border-color:color-mix(in srgb,var(--acid) 45%,var(--line));color:var(--text)}
+.stageactions .btn.creative-btn:first-child{background:color-mix(in srgb,var(--acid) 15%,var(--panel2));border-color:color-mix(in srgb,var(--acid) 52%,var(--line));color:var(--text)}
+.stageactions .btn.creative-btn:first-child:hover{background:var(--acid);border-color:var(--acid);color:#14170f}
+.stageactions .btn.creative-btn:first-child:hover .btn-glyph{color:#14170f}
+body[data-shell="xp"] .stageactions .action-group.creative-group{padding:2px;gap:2px;border:1px solid #5b8fc9;border-radius:3px;background:linear-gradient(180deg,#f7fbff,#d6e7fb);box-shadow:inset 1px 1px #fff}
+body[data-shell="xp"] .stageactions .btn.creative-btn{border:1px solid transparent!important;border-radius:2px!important;background:transparent!important;color:#0b3a77!important;box-shadow:none!important;font:700 11px/1.25 Tahoma,Arial,sans-serif!important;padding:5px 8px!important}
+body[data-shell="xp"] .stageactions .btn.creative-btn .btn-glyph{color:#1459a6}
+body[data-shell="xp"] .stageactions .btn.creative-btn:hover{background:linear-gradient(#fff,#d5e8ff)!important;border-color:#5f92cc!important;color:#002f63!important}
+body[data-shell="xp"] .stageactions .btn.creative-btn:first-child{border-color:#4b88c9!important;background:linear-gradient(#fff,#d9ebff)!important;color:#003c74!important}
+body[data-shell="xp"] .stageactions .btn.creative-btn:first-child:hover{background:linear-gradient(#fff,#b9d9ff)!important}
+.btn.icon-btn{width:32px;min-width:32px;height:32px;padding:0!important;justify-content:center}
+.topright .btn.icon-btn{width:32px;min-width:32px;height:32px}
+body[data-shell="xp"] .btn.icon-btn{width:30px;min-width:30px;height:30px;padding:0!important}
+body[data-shell="xp"] .stageactions .action-group .btn.icon-btn{width:28px;min-width:28px;height:28px}
+.inspectorhead{gap:8px;padding-bottom:10px;margin-bottom:12px}
+.inspectorhead strong{font:800 14px/1.25 var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.inspector-actions{gap:6px}
+.inspector-actions .linkbtn{color:var(--muted);padding:5px 2px}
+.inspector-actions .linkbtn:hover{color:var(--acid)}
+.control>.controltitle{display:flex;align-items:center;gap:7px}
+.control>.controltitle>span{min-width:0}
+.control>.controltitle>small{margin-left:auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.section-toggle{flex:0 0 24px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--muted);cursor:pointer}
+.section-toggle:hover{color:var(--acid);border-color:color-mix(in srgb,var(--acid) 55%,var(--line))}
+.section-chevron{display:block;font:700 11px/1 var(--ui-font);transition:transform .16s ease}
+.control.is-collapsed>.controltitle>.section-toggle .section-chevron{transform:rotate(-90deg)}
+.control.is-collapsed{padding-bottom:11px!important;margin-bottom:11px!important}
+.control.is-collapsed>:not(.controltitle){display:none!important}
+body[data-shell="xp"] .section-toggle{border:1px solid #8fa5be;border-radius:0;background:linear-gradient(#fff,#e1e8f0);color:#174f8c;box-shadow:inset 1px 1px #fff}
+body[data-shell="xp"] .section-toggle:hover{border-color:#4b88c9;background:linear-gradient(#edf6ff,#cfe4ff);color:#003c74}
+body[data-shell="xp"] .inspectorhead strong{font:700 14px/1.25 Tahoma,Arial,sans-serif;color:#123e72}
+.palettes{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+.palette{padding:5px!important;border-radius:9px!important}
+.swatches{height:24px!important;gap:2px}
+.pname{font-size:9px!important;font-weight:600;margin-top:4px!important}
+.palette.active{border-color:var(--acid)!important;box-shadow:0 0 0 1px var(--acid),0 0 0 3px color-mix(in srgb,var(--acid) 18%,transparent)!important}
+body[data-shell="xp"] .palette.active{border-color:#3f80c7!important;background:#f4f9ff!important;box-shadow:inset 1px 1px #fff,0 0 0 1px #3f80c7!important}
+.animation-dock.is-collapsed>:not(.animation-head){display:none!important}
+.animation-dock.is-collapsed>.animation-head{margin-bottom:0}
+@media(max-width:740px){
+ .stageactions .action-group.creative-group{flex:1 1 100%;justify-content:stretch}
+ .stageactions .btn.creative-btn{flex:1 1 0;justify-content:center;min-height:34px}
+ .section-toggle{flex-basis:30px;width:30px;height:30px}
+ .control>.controltitle>small{display:none}
+ .palettes{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .inspector-actions{gap:4px}
+ .inspectorhead strong{font-size:13px}
+}
 </style>
 </head>
 <body data-mode="editor" data-shell="xp" data-inspector-level="basic">
@@ -1066,19 +1118,19 @@ body[data-theme="paper"] .file-status[data-state="dirty"]{color:#8a3f0a;border-c
 <a class="brand" href="#" id="homeLogo" aria-label="TGRMLither"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span><b>TGRMLither</b><small>PIXEL IMAGE STUDIO</small></span></a>
 <button class="btn primary" id="openImage" title="Загрузить изображение" aria-label="Загрузить изображение">▣ Загрузить</button>
 <nav class="topnav" aria-label="Рабочие пространства"><button class="navbtn active" data-mode="editor">Редактор</button><button class="navbtn" data-mode="presets">Пресеты</button><button class="navbtn" data-mode="shape">Shape Lab</button><button class="navbtn" data-mode="script">Script Slayer</button><button class="navbtn" data-mode="batch">Пакетно</button><button class="navbtn" data-mode="video">Видео</button><button class="navbtn" data-mode="live">Камера</button></nav>
-<div class="topright"><span class="local"><i class="live"></i>локально</span><button class="btn sm" id="helpBtn" type="button" title="Гид и горячие клавиши" aria-label="Гид и горячие клавиши">?</button><details class="theme-menu" id="themeMenu"><summary class="btn sm" title="Тема интерфейса и код обмена" aria-label="Тема интерфейса и резервная копия">◐</summary><div class="theme-menu-panel"><label for="themePicker">Тема интерфейса</label><select id="themePicker" class="select full"><option value="night">Acid Night</option><option value="terminal">Terminal Green</option><option value="violet">Violet Signal</option><option value="paper">Paper Studio</option><option value="custom">Моя тема</option></select><label for="shellPicker">Оболочка интерфейса</label><select id="shellPicker" class="select full"><option value="xp" selected>Windows XP Luna</option><option value="studio">Современная студия</option></select><div class="theme-custom-grid" id="themeCustomColors"><label>Фон<input type="color" id="themeColorBg" value="#11130f"></label><label>Панель<input type="color" id="themeColorPanel" value="#191c17"></label><label>Вложенная<input type="color" id="themeColorPanel2" value="#20241e"></label><label>Границы<input type="color" id="themeColorLine" value="#30372c"></label><label>Текст<input type="color" id="themeColorText" value="#eff3e9"></label><label>Вторичный<input type="color" id="themeColorMuted" value="#9aa393"></label><label>Акцент<input type="color" id="themeColorAcid" value="#cafa6a"></label><label>Второй акцент<input type="color" id="themeColorPurple" value="#b5a3ff"></label></div><button class="btn sm full" id="applyCustomTheme" type="button">Применить мои цвета</button><button class="btn sm full" id="makeThemeCode" type="button">↗ Создать / скопировать код темы</button><label for="themeCodeInput">Код темы для импорта</label><input type="text" id="themeCodeInput" placeholder="TGRMTHEME1:…" autocomplete="off"><button class="btn sm full" id="applyThemeCode" type="button">Применить код темы</button><div class="theme-custom-grid" style="margin-top:9px"><button class="btn sm" id="exportUserBackup" type="button">↓ Резервная копия</button><button class="btn sm" id="importUserBackup" type="button">↑ Восстановить</button></div><small class="theme-status" id="themeStatus">Тема сохраняется в этом браузере.</small></div></details><button class="btn" id="offlineBtn" title="Скачать автономную HTML-версию">↓ Офлайн HTML</button><button class="btn primary" id="topExport">↓ Экспорт</button></div>
+<div class="topright"><span class="local"><i class="live"></i>локально</span><button class="btn sm icon-btn" id="helpBtn" type="button" title="Гид и горячие клавиши" aria-label="Гид и горячие клавиши">?</button><details class="theme-menu" id="themeMenu"><summary class="btn sm icon-btn" title="Тема интерфейса и код обмена" aria-label="Тема интерфейса и резервная копия">◐</summary><div class="theme-menu-panel"><label for="themePicker">Тема интерфейса</label><select id="themePicker" class="select full"><option value="night">Acid Night</option><option value="terminal">Terminal Green</option><option value="violet">Violet Signal</option><option value="paper">Paper Studio</option><option value="custom">Моя тема</option></select><label for="shellPicker">Оболочка интерфейса</label><select id="shellPicker" class="select full"><option value="xp" selected>Windows XP Luna</option><option value="studio">Современная студия</option></select><div class="theme-custom-grid" id="themeCustomColors"><label>Фон<input type="color" id="themeColorBg" value="#11130f"></label><label>Панель<input type="color" id="themeColorPanel" value="#191c17"></label><label>Вложенная<input type="color" id="themeColorPanel2" value="#20241e"></label><label>Границы<input type="color" id="themeColorLine" value="#30372c"></label><label>Текст<input type="color" id="themeColorText" value="#eff3e9"></label><label>Вторичный<input type="color" id="themeColorMuted" value="#9aa393"></label><label>Акцент<input type="color" id="themeColorAcid" value="#cafa6a"></label><label>Второй акцент<input type="color" id="themeColorPurple" value="#b5a3ff"></label></div><button class="btn sm full" id="applyCustomTheme" type="button">Применить мои цвета</button><button class="btn sm full" id="makeThemeCode" type="button">↗ Создать / скопировать код темы</button><label for="themeCodeInput">Код темы для импорта</label><input type="text" id="themeCodeInput" placeholder="TGRMTHEME1:…" autocomplete="off"><button class="btn sm full" id="applyThemeCode" type="button">Применить код темы</button><div class="theme-custom-grid" style="margin-top:9px"><button class="btn sm" id="exportUserBackup" type="button">↓ Резервная копия</button><button class="btn sm" id="importUserBackup" type="button">↑ Восстановить</button></div><small class="theme-status" id="themeStatus">Тема сохраняется в этом браузере.</small></div></details><button class="btn" id="offlineBtn" title="Скачать автономную HTML-версию">↓ Офлайн HTML</button><button class="btn primary" id="topExport">↓ Экспорт</button></div>
 </header>
 <div class="layout">
 <main>
 <section id="editorView">
 <div class="heading"><div><div class="eyebrow" id="eyebrow">CREATIVE TOOLKIT / 01</div><h1 id="pageTitle">Редактор изображения<span style="color:var(--acid)">.</span></h1><p id="pageSubtitle">65 стилистических режимов, 27 палитр, 12 эффектов и независимый стек постобработки.</p></div><div class="badges"><span class="pill green">● ЖИВОЙ ПРОСМОТР</span><span class="pill">ОБРАБОТКА ЛОКАЛЬНО</span></div></div>
-<div class="stagebar"><span class="filename" id="filename">demo-image / 960 × 620</span><div class="stageactions" aria-label="Действия редактора"><div class="action-group" role="group" aria-label="История изменений"><button class="btn sm" id="undo" title="Отменить (Ctrl/Cmd+Z)" aria-label="Отменить" disabled>↶</button><button class="btn sm" id="redo" title="Повторить (Ctrl/Cmd+Shift+Z)" aria-label="Повторить" disabled>↷</button></div><div class="action-group" role="group" aria-label="Вид"><select class="select" id="zoom" aria-label="Масштаб"><option value="fit">Вписать</option><option value="100">100%</option><option value="50">50%</option><option value="150">150%</option></select><button class="btn sm" type="button" id="fullscreenBtn" title="Редактор на весь экран" aria-label="Редактор на весь экран">⛶</button></div><div class="action-group" role="group" aria-label="Творческие действия"><button class="btn sm" id="randomize" title="Случайный стиль">⤨ Случайный стиль</button><button class="btn sm" id="shuffle" title="Случайные настройки">⇄ Случайные настройки</button></div><div class="action-group" role="group" aria-label="Пресеты и проекты"><button class="btn sm" id="savePresetMenu" title="Сохранить настройки как пресет">☆ Пресет</button><button class="btn sm" id="saveProjectMenu" title="Сохранить проект">↓ Проект</button><button class="btn sm" id="openProjectMenu" title="Открыть проект">↑ Проект</button></div></div></div>
+<div class="stagebar"><span class="filename" id="filename">demo-image / 960 × 620</span><div class="stageactions" aria-label="Действия редактора"><div class="action-group creative-group" id="creativeActions" role="group" aria-label="Творческие действия"><button class="btn sm creative-btn" id="randomize" type="button" title="Случайный стиль: алгоритм, палитра и эффекты"><span class="btn-glyph" aria-hidden="true">⤨</span> Случайный стиль</button><button class="btn sm creative-btn" id="shuffle" type="button" title="Случайные настройки: параметры и интенсивность эффектов"><span class="btn-glyph" aria-hidden="true">⇄</span> Случайные настройки</button></div><div class="action-group" role="group" aria-label="История изменений"><button class="btn sm icon-btn" id="undo" type="button" title="Отменить (Ctrl/Cmd+Z)" aria-label="Отменить" disabled>↶</button><button class="btn sm icon-btn" id="redo" type="button" title="Повторить (Ctrl/Cmd+Shift+Z)" aria-label="Повторить" disabled>↷</button></div><div class="action-group" role="group" aria-label="Вид"><select class="select" id="zoom" aria-label="Масштаб"><option value="fit">Вписать</option><option value="100">100%</option><option value="50">50%</option><option value="150">150%</option></select><button class="btn sm icon-btn" type="button" id="fullscreenBtn" title="Редактор на весь экран" aria-label="Редактор на весь экран">⛶</button></div><div class="action-group" role="group" aria-label="Пресеты и проекты"><button class="btn sm" id="savePresetMenu" type="button" title="Сохранить настройки как пресет">☆ Пресет</button><button class="btn sm" id="saveProjectMenu" type="button" title="Сохранить проект">↓ Проект</button><button class="btn sm" id="openProjectMenu" type="button" title="Открыть проект">↑ Проект</button></div></div></div>
 <div class="stage" id="stage" aria-busy="false"><div class="canvaswrap" id="canvaswrap"><canvas id="output" aria-label="Предпросмотр"></canvas><canvas id="beforeOutput" class="compare-before hidden" aria-label="Оригинал для сравнения"></canvas><div id="compareDivider" class="compare-divider hidden" aria-hidden="true"></div></div><div class="image-loading hidden" id="imageLoading" role="status" aria-live="polite" aria-atomic="true"><span class="image-loading-spinner" aria-hidden="true"></span><span class="image-loading-copy"><strong id="imageLoadingTitle">Открываем изображение…</strong><small id="imageLoadingDetail">Файл обрабатывается локально</small></span></div><div class="empty" id="empty"><div class="emptyicon">▧</div><h2>Начните с изображения</h2><p>Загрузите фотографию, иллюстрацию или перетащите файл в это окно.</p><button class="btn primary" id="emptyOpen">Открыть изображение</button></div></div>
 <div class="stagefoot"><div class="stats"><span>Режим <b id="statAlgorithm">Bayer 4×4</b></span><span>Палитра <b id="statPalette">Moss Green</b></span><span>Шаг <b id="statScale">×5</b></span><span class="file-status" id="fileStatus" data-state="demo">Демо-пример</span></div><div><button class="textbtn" id="compareToggle" aria-pressed="false">↔ До / после</button><button class="textbtn" id="toggleOriginal">◉ Показать оригинал</button><label class="compare-controls hidden" id="compareControls"><span>Оригинал</span><input type="range" id="compareRange" min="0" max="100" value="50" aria-label="Граница сравнения до и после"><output id="compareValue">50%</output><span>Результат</span></label><span id="dimensions">960 × 620 px</span></div></div>
 <details class="ascii hidden" id="asciiDetails"><summary>Открыть ASCII-текст · TXT</summary><pre id="asciiText"></pre></details>
 </section>
 <section id="animationDock" class="animation-dock" aria-label="Animation timeline">
-<div class="animation-head"><div class="animation-title"><strong>ANIMATION STUDIO / KEYFRAMES</strong><small>Анимируйте параметры обработки, эффекты, палитры и формы. Клип хранится локально вместе с проектом.</small></div><div class="animation-actions"><button class="btn sm primary" id="animationPlay" type="button">▶ Воспроизвести</button><button class="btn sm" id="animationStop" type="button" disabled>■ Стоп</button></div></div>
+<div class="animation-head"><div class="animation-title"><strong>ANIMATION STUDIO / KEYFRAMES</strong><small>Анимируйте параметры обработки, эффекты, палитры и формы. Клип хранится локально вместе с проектом.</small></div><div class="animation-actions"><button class="btn sm primary" id="animationPlay" type="button">▶ Воспроизвести</button><button class="btn sm" id="animationStop" type="button" disabled>■ Стоп</button><button class="btn sm ghost" id="animationDockToggle" type="button" aria-expanded="true" title="Свернуть Animation Studio">▾ Свернуть</button></div></div>
 <div class="animation-toolbar"><div class="animation-field animation-track-field"><label for="animationTrack">Анимируемый параметр</label><select id="animationTrack"></select></div><div class="animation-field"><label for="animationDuration">Длительность · сек</label><input id="animationDuration" type="number" min="0.25" max="60" step="0.25" value="5"></div><div class="animation-field"><label for="animationFps">Кадров в секунду</label><select id="animationFps"><option>12</option><option>15</option><option selected>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></div><div class="animation-field"><label for="animationEasing">Переход к следующему ключу</label><select id="animationEasing"><option value="linear">Linear</option><option value="easeIn">Ease In</option><option value="easeOut">Ease Out</option><option value="easeInOut">Ease In-Out</option><option value="step">Hold / Step</option></select></div></div>
 <div class="animation-options"><label class="animation-check"><input id="animationLoop" type="checkbox" checked> Зациклить клип</label><label class="animation-check">Предпросмотр <select id="animationPreviewMode" class="select"><option value="live">Live</option><option value="balanced">Balanced</option><option value="still">Still</option></select></label><button class="btn sm" id="animationAddKeyframe" type="button">＋ Ключевой кадр</button><button class="btn sm" id="animationDeleteKeyframe" type="button">− Удалить на позиции</button><button class="btn sm" id="animationCaptureBase" type="button">Снять базу настроек</button></div>
 <div class="animation-scrub"><output id="animationTimeLabel">00:00.0</output><input id="animationScrub" type="range" min="0" max="5000" step="1" value="0" aria-label="Позиция в клипе"><output id="animationEndLabel">00:05.0</output></div><div id="animationLanes" class="animation-lanes"><div class="animation-empty">Добавьте ключевой кадр для создания первой дорожки.</div></div>
@@ -1100,7 +1152,7 @@ body[data-theme="paper"] .file-status[data-state="dirty"]{color:#8a3f0a;border-c
 </section>
 </main>
 <aside class="right" id="inspector">
-<div class="inspectorhead"><strong id="inspectorTitle">Эффекты и настройки</strong><div class="inspector-actions"><button class="btn sm" id="advancedToggle" type="button" aria-pressed="false" title="Показать расширенные параметры">Дополнительно</button><button class="linkbtn" id="reset" title="Сбросить настройки только текущего пространства">Сбросить группу ↺</button></div></div>
+<div class="inspectorhead"><strong id="inspectorTitle">Настройки</strong><div class="inspector-actions"><button class="btn sm" id="advancedToggle" type="button" aria-pressed="false" title="Показать расширенные параметры">Дополнительно</button><button class="linkbtn" id="reset" title="Сбросить настройки только текущего пространства">Сбросить</button></div></div>
 <section class="control" id="coreAlgorithmControl"><div class="controltitle"><span>01 / Алгоритм</span><small>ДВИЖОК ДИЗЕРИНГА</small></div>
 <div class="field" id="algorithmPickerField"><div class="fieldtop"><label for="algorithm">Тип обработки</label></div><div class="algorithm-tools"><input class="select full" id="algorithmSearch" type="search" placeholder="Поиск алгоритма…" aria-label="Поиск алгоритма"><button class="btn sm" id="favoriteAlgorithm" type="button" aria-pressed="false" title="Добавить текущий алгоритм в избранное">☆</button><button class="btn sm" id="algorithmFavoritesOnly" type="button" aria-pressed="false">Избранное</button></div><select class="select full" id="algorithm">
 <optgroup label="ERROR DIFFUSION · 15"><option value="floyd">Floyd–Steinberg</option><option value="atkinson">Atkinson</option><option value="jarvis">Jarvis–Judice–Ninke</option><option value="stucki">Stucki</option><option value="burkes">Burkes</option><option value="sierra">Sierra</option><option value="sierra2">Sierra Two-Row</option><option value="sierraLite">Sierra Lite</option><option value="fan">Fan</option><option value="shiau2">Shiau 2</option><option value="shiau3">Shiau 3</option><option value="stevenson">Stevenson–Arce</option><option value="falseFloyd">False Floyd–Steinberg</option><option value="twoRow">Two-row diffusion</option><option value="simpleDiff">Simple diffusion</option></optgroup>
@@ -1202,7 +1254,7 @@ body[data-theme="paper"] .file-status[data-state="dirty"]{color:#8a3f0a;border-c
 <input class="hidden" type="file" id="batchInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple>
 <input class="hidden" type="file" id="projectInput" accept=".json,application/json"><input class="hidden" type="file" id="paletteInput" accept=".json,application/json"><input class="hidden" type="file" id="presetInput" accept=".json,application/json"><input class="hidden" type="file" id="paletteLibraryInput" accept=".json,application/json"><input class="hidden" type="file" id="userBackupInput" accept=".json,application/json">
 <div class="toast" id="toast" role="status"></div>
-<div class="modalbg hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle"><div class="modal help-modal"><div class="help-head"><div><div class="eyebrow">TGRMLither 2.1 · ЛОКАЛЬНАЯ СТУДИЯ</div><h2 id="helpModalTitle">Гид по мастерской</h2><p>Всё считается в браузере: изображения, видео и камера не отправляются на сервер.</p></div><button class="btn sm" id="helpClose" type="button" aria-label="Закрыть гид">×</button></div><div class="help-grid"><section><h3>Быстрый старт</h3><ol><li><b>Загрузите изображение</b> кнопкой «Загрузить», перетащите файл или вставьте из буфера обмена (Ctrl+V).</li><li><b>Выберите алгоритм и палитру</b> в инспекторе справа. Поиск и ★ помогают держать любимые режимы под рукой.</li><li><b>Настройте характер:</b> включите эффекты, откройте «Дополнительно» для их параметров, добавьте слои алгоритмов или свои формы.</li><li><b>Экспортируйте:</b> PNG, JPEG, WebP, SVG, CMYK-пластины, проект JSON, ZIP-серию кадров, анимированный GIF или видео.</li></ol></section><section><h3>Рабочие пространства</h3><ul><li><b>Редактор</b> — 65+ алгоритмов: 15 диффузий ошибки, ordered, паттерны, глитч и специальные эффекты, стек из 12 эффектов, слои и палитры.</li><li><b>Пресеты</b> — 24 кураторских образа с категориями и поиском плюс собственные пресеты и обмен JSON.</li><li><b>Shape Lab</b> — Shape Shifter: 4 тональные полосы, формы, цвета, поворот, импорт SVG-формы и обмен кодами.</li><li><b>Script Slayer</b> — ASCII-графика: 48 наборов символов, Neo Glow, экспорт TXT и WebM.</li><li><b>Пакетно</b> — до 500 изображений одним стилем; отдельные PNG или общий ZIP.</li><li><b>Видео</b> — покадровая обработка, таймлайн, ключевые кадры Animation Studio и запись WebM со звуком.</li></ul></section><section><h3>Секреты скорости</h3><ul><li><b>Color Cat</b> в разделе палитры извлекает 2–16 цветов из фото в режимах «Баланс», «Яркие» и «Полутона».</li><li><b>До / после</b> и показ оригинала работают и на телефоне; ползунок сравнения двигается мышью или пальцем.</li><li><b>Эффекты:</b> замок фиксирует вкл/выкл для случайных стилей, стрелки меняют порядок, а в «Дополнительно» у каждого эффекта появляются два собственных параметра.</li><li><b>Экспорт 2×–8×</b> масштабирует растровый результат без размытия — идеально для пиксель-арта и печати.</li><li><b>Автономность:</b> «Офлайн HTML» сохраняет один файл со встроенным движком, PWA работает без сети.</li></ul></section><section><h3>Горячие клавиши</h3><div class="help-keys"><span><kbd>Ctrl</kbd>+<kbd>O</kbd> открыть изображение</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd> сохранить проект JSON</span><span><kbd>Ctrl</kbd>+<kbd>E</kbd> открыть экспорт</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> отменить</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> повторить</span><span><kbd>V</kbd> оригинал / результат</span><span><kbd>C</kbd> сравнение до / после</span><span><kbd>[</kbd> / <kbd>]</kbd> предыдущий / следующий алгоритм</span><span><kbd>Space</kbd> играть / пауза анимации</span><span><kbd>G</kbd> скачать анимированный GIF из текущей шкалы</span><span><kbd>?</kbd> этот гид · <kbd>Esc</kbd> закрыть окно</span></div></section></div><div class="modalactions"><button class="btn primary" id="helpDone" type="button">Понятно, за работу</button></div></div></div><div class="modalbg hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle"><div class="modal export-modal"><h2 id="exportModalTitle">Экспорт результата</h2><p>Выберите формат и проверьте параметры перед сохранением файла.</p><div class="export-fields"><div><label for="exportFormat">Что экспортировать</label><select id="exportFormat" class="select full"><option value="png">PNG — изображение с прозрачностью</option><option value="jpeg">JPEG — фотография, сжатие</option><option value="webp">WebP — компактный веб-формат</option><option value="svgColor">SVG — цветной вектор</option><option value="svgBlack">SVG — чёрно-белый вектор</option><option value="svgCmyk">SVG — CMYK-пластины</option><option value="project">Проект TGRMLither (JSON)</option><option value="copy">Копировать результат</option></select></div><div class="hidden" id="exportJpegSettings"><label for="exportJpegQuality">Качество JPEG · <output id="exportJpegQualityValue">94%</output></label><input type="range" id="exportJpegQuality" min="70" max="100" value="94"></div><div id="exportScaleSettings"><label for="exportScale">Масштаб растрового экспорта</label><select id="exportScale" class="select full"><option value="1" selected>1× · исходный размер</option><option value="2">2× · чёткие пиксели</option><option value="4">4× · пиксель-арт</option><option value="8">8× · крупные пиксели</option></select></div><div class="export-note" id="exportSummary">Локальная обработка · файл не загружается на сервер.</div></div><div class="modalactions"><button class="btn" id="exportCancel" type="button">Отмена</button><button class="btn primary" id="exportConfirm" type="button">Экспортировать</button></div></div></div><div class="modalbg hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><h2 id="modalTitle">Сохранить пресет</h2><p>Название будет сохранено локально в браузере.</p><input id="presetName" maxlength="48" placeholder="Например, Moss print"><div class="modalactions"><button class="btn" id="modalCancel">Отмена</button><button class="btn primary" id="modalSave">Сохранить</button></div></div></div>
+<div class="modalbg hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle"><div class="modal help-modal"><div class="help-head"><div><div class="eyebrow">TGRMLither 2.2 · ЛОКАЛЬНАЯ СТУДИЯ</div><h2 id="helpModalTitle">Гид по мастерской</h2><p>Всё считается в браузере: изображения, видео и камера не отправляются на сервер.</p></div><button class="btn sm" id="helpClose" type="button" aria-label="Закрыть гид">×</button></div><div class="help-grid"><section><h3>Быстрый старт</h3><ol><li><b>Загрузите изображение</b> кнопкой «Загрузить», перетащите файл или вставьте из буфера обмена (Ctrl+V).</li><li><b>Выберите алгоритм и палитру</b> в инспекторе справа. Поиск и ★ помогают держать любимые режимы под рукой.</li><li><b>Настройте характер:</b> включите эффекты, откройте «Дополнительно» для их параметров, добавьте слои алгоритмов или свои формы.</li><li><b>Экспортируйте:</b> PNG, JPEG, WebP, SVG, CMYK-пластины, проект JSON, ZIP-серию кадров, анимированный GIF или видео.</li></ol></section><section><h3>Рабочие пространства</h3><ul><li><b>Редактор</b> — 65+ алгоритмов: 15 диффузий ошибки, ordered, паттерны, глитч и специальные эффекты, стек из 12 эффектов, слои и палитры.</li><li><b>Пресеты</b> — 24 кураторских образа с категориями и поиском плюс собственные пресеты и обмен JSON.</li><li><b>Shape Lab</b> — Shape Shifter: 4 тональные полосы, формы, цвета, поворот, импорт SVG-формы и обмен кодами.</li><li><b>Script Slayer</b> — ASCII-графика: 48 наборов символов, Neo Glow, экспорт TXT и WebM.</li><li><b>Пакетно</b> — до 500 изображений одним стилем; отдельные PNG или общий ZIP.</li><li><b>Видео</b> — покадровая обработка, таймлайн, ключевые кадры Animation Studio и запись WebM со звуком.</li></ul></section><section><h3>Секреты скорости</h3><ul><li><b>Color Cat</b> в разделе палитры извлекает 2–16 цветов из фото в режимах «Баланс», «Яркие» и «Полутона».</li><li><b>До / после</b> и показ оригинала работают и на телефоне; ползунок сравнения двигается мышью или пальцем.</li><li><b>Эффекты:</b> замок фиксирует вкл/выкл для случайных стилей, стрелки меняют порядок, а в «Дополнительно» у каждого эффекта появляются два собственных параметра.</li><li><b>Порядок в интерфейсе:</b> разделы инспектора сворачиваются кнопкой-стрелкой, а Animation Studio можно свернуть, чтобы холст занимал больше места.</li><li><b>Скорость:</b> базовый дизеринг кешируется, поэтому переключатели и ползунки эффектов пересчитывают только эффекты и не повторяют тяжёлый рендер.</li><li><b>Экспорт 2×–8×</b> масштабирует растровый результат без размытия — идеально для пиксель-арта и печати.</li><li><b>Автономность:</b> «Офлайн HTML» сохраняет один файл со встроенным движком, PWA работает без сети.</li></ul></section><section><h3>Горячие клавиши</h3><div class="help-keys"><span><kbd>Ctrl</kbd>+<kbd>O</kbd> открыть изображение</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd> сохранить проект JSON</span><span><kbd>Ctrl</kbd>+<kbd>E</kbd> открыть экспорт</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> отменить</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> повторить</span><span><kbd>V</kbd> оригинал / результат</span><span><kbd>C</kbd> сравнение до / после</span><span><kbd>[</kbd> / <kbd>]</kbd> предыдущий / следующий алгоритм</span><span><kbd>Space</kbd> играть / пауза анимации</span><span><kbd>G</kbd> скачать анимированный GIF из текущей шкалы</span><span><kbd>?</kbd> этот гид · <kbd>Esc</kbd> закрыть окно</span></div></section></div><div class="modalactions"><button class="btn primary" id="helpDone" type="button">Понятно, за работу</button></div></div></div><div class="modalbg hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle"><div class="modal export-modal"><h2 id="exportModalTitle">Экспорт результата</h2><p>Выберите формат и проверьте параметры перед сохранением файла.</p><div class="export-fields"><div><label for="exportFormat">Что экспортировать</label><select id="exportFormat" class="select full"><option value="png">PNG — изображение с прозрачностью</option><option value="jpeg">JPEG — фотография, сжатие</option><option value="webp">WebP — компактный веб-формат</option><option value="svgColor">SVG — цветной вектор</option><option value="svgBlack">SVG — чёрно-белый вектор</option><option value="svgCmyk">SVG — CMYK-пластины</option><option value="project">Проект TGRMLither (JSON)</option><option value="copy">Копировать результат</option></select></div><div class="hidden" id="exportJpegSettings"><label for="exportJpegQuality">Качество JPEG · <output id="exportJpegQualityValue">94%</output></label><input type="range" id="exportJpegQuality" min="70" max="100" value="94"></div><div id="exportScaleSettings"><label for="exportScale">Масштаб растрового экспорта</label><select id="exportScale" class="select full"><option value="1" selected>1× · исходный размер</option><option value="2">2× · чёткие пиксели</option><option value="4">4× · пиксель-арт</option><option value="8">8× · крупные пиксели</option></select></div><div class="export-note" id="exportSummary">Локальная обработка · файл не загружается на сервер.</div></div><div class="modalactions"><button class="btn" id="exportCancel" type="button">Отмена</button><button class="btn primary" id="exportConfirm" type="button">Экспортировать</button></div></div></div><div class="modalbg hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><h2 id="modalTitle">Сохранить пресет</h2><p>Название будет сохранено локально в браузере.</p><input id="presetName" maxlength="48" placeholder="Например, Moss print"><div class="modalactions"><button class="btn" id="modalCancel">Отмена</button><button class="btn primary" id="modalSave">Сохранить</button></div></div></div>
 <script src="./gif-encoder.js"></script>
 <script src="./animation-engine.js"></script>
 <script>
@@ -1251,8 +1303,33 @@ function withTrackedScratchCanvases(operation){
  else for(const canvas of allocated)if(canvas!==result)releaseCanvasBuffer(canvas);
  return result;
 }
+const mainBaseCache={source:null,signature:"",canvas:null,hits:0,misses:0};
+function clearMainBaseCache(){
+ if(mainBaseCache.canvas){try{mainBaseCache.canvas.width=0;mainBaseCache.canvas.height=0}catch(error){}}
+ mainBaseCache.source=null;mainBaseCache.signature="";mainBaseCache.canvas=null;
+}
 function renderProcessingCanvas(image,cfg,renderMode){
- return withTrackedScratchCanvases(()=>renderMode==="script"||(renderMode==="batch"&&cfg?.algorithm==="ascii")?makeAscii(image,cfg):rasterPipeline(image,cfg));
+ if(renderMode==="script"||(renderMode==="batch"&&cfg?.algorithm==="ascii"))return withTrackedScratchCanvases(()=>makeAscii(image,cfg));
+ if((renderMode==="editor"||renderMode==="shape")&&cfg?.algorithm!=="ascii"){
+  return withTrackedScratchCanvases(()=>{
+   const signature=rasterBaseSignature(cfg,paletteColorsFor(cfg));
+   let base=null;
+   if(mainBaseCache.canvas&&mainBaseCache.source===image&&mainBaseCache.signature===signature){base=mainBaseCache.canvas;mainBaseCache.hits++;}
+   else{
+    mainBaseCache.misses++;
+    const fresh=rasterBase(image,cfg),cache=mainBaseCache.canvas||nativeDocumentCreateElement("canvas");
+    if(cache.width!==fresh.width)cache.width=fresh.width;
+    if(cache.height!==fresh.height)cache.height=fresh.height;
+    const cacheContext=cache.getContext("2d");
+    if(!cacheContext)throw new Error("Canvas 2D context unavailable");
+    cacheContext.clearRect(0,0,cache.width,cache.height);cacheContext.drawImage(fresh,0,0);
+    releaseCanvasBuffer(fresh);
+    mainBaseCache.source=image;mainBaseCache.signature=signature;mainBaseCache.canvas=cache;base=cache;
+   }
+   return finishRasterPipeline(base,image,cfg);
+  });
+ }
+ return withTrackedScratchCanvases(()=>rasterPipeline(image,cfg));
 }
 function mergeWorkerResourceMetrics(snapshot){
  if(snapshot&&typeof snapshot==="object")resourceMetrics.workerResources={...snapshot};
@@ -1527,6 +1604,10 @@ function buildWorkflowEffectsPanels(){
  createPanel("live","04 / Эффекты Live Camera","LIVE FX",videoPanel);
  createPanel("shape","05 / Эффекты Shape Lab","SHAPE FX",$("shapeControl"));
  createPanel("script","05 / Эффекты Script Slayer","SCRIPT FX",$("asciiControl"));
+ // Keep the advanced algorithm stack after workspace-specific sections so numbering follows
+ // the visible workflow order in Shape Lab while staying directly after Effects in Editor.
+ const stackPanel=$("algorithmStackControl");
+ if(stackPanel&&$("exportControl"))$("exportControl").insertAdjacentElement("beforebegin",stackPanel);
 }
 let out=$("output");
 const labels={"floyd":"Floyd–Steinberg","atkinson":"Atkinson","jarvis":"Jarvis–Judice–Ninke","stucki":"Stucki","burkes":"Burkes","sierra":"Sierra","sierra2":"Sierra Two-Row","sierraLite":"Sierra Lite","fan":"Fan","shiau2":"Shiau 2","shiau3":"Shiau 3","stevenson":"Stevenson–Arce","falseFloyd":"False Floyd–Steinberg","twoRow":"Two-row diffusion","simpleDiff":"Simple diffusion","bayer2":"Bayer 2×2","bayer4":"Bayer 4×4","bayer8":"Bayer 8×8","bayer16":"Bayer 16×16","blueNoise":"Blue Noise · Rank 16×16","beehive":"Beehive · Hexagonal Dither","clustered4":"Clustered Dot 4×4","clustered8":"Clustered Dot 8×8","halftone":"Halftone Dots","shape":"Shape Shifter","spiral":"Spiral Dither","crosshatch":"Crosshatch","diagonal":"Diagonal Hatch","waves":"Wave Dither","concentric":"Concentric Rings","lines":"Modulation Bars","modulation":"Modulation Lines","glitch_jpeg":"JPEG Glitch","glitch_chromatic":"Chromatic Aberration","glitch_scanlines":"CRT Scanlines","glitch_rows":"Row Displacement","glitch_pixels":"Pixel Sort","glitch_blocks":"Block Glitch","glitch_tearing":"Signal Tearing","glitch_static":"Digital Static","glitch_bitcrush":"Bitcrush","glitch_interlace":"Interlacing","glitch_vhs":"VHS Tracking","glitch_wave":"Wave Distortion","glitch_sort":"Luminance Sort","glitch_mosh":"Data Mosh","glitch_color":"Color Bars","glitch_negative":"Negative Bands","glitch_shift":"RGB Shift","special_cmyk":"CMYK Halftone","special_threshold":"Threshold","special_posterize":"Posterize","special_edges":"Edge Dither","special_emboss":"Emboss","special_contour":"Contour Map","special_mosaic":"Mosaic","special_stipple":"Stipple","special_thermal":"Thermal Map","special_xray":"X-Ray","special_relief":"Relief Print","special_ditherMask":"Dither Mask","special_grainMap":"Grain Map","special_invertBands":"Inverted Bands","special_woodcut":"Woodcut","special_outline":"Outline","pixel":"Pixel Poster","ascii":"Script Slayer / ASCII"};
@@ -1738,7 +1819,7 @@ function exportUserBackup(){
   data["tgrmlither-favorite-algorithms"]=[...algorithmFavorites];
   data["ditherlab-colors"]=[...(s.customColors||pal.custom.c)];
   data[ANIMATION_STORAGE_KEY]=animationClip;data[PREVIEW_BEHAVIOUR_KEY]=previewBehaviour;data[PALETTE_LOCKS_KEY]=paletteLocks;
-  const doc={format:"tgrmlither-user-backup",version:1,createdAt:new Date().toISOString(),appVersion:"2.1.0",data};
+  const doc={format:"tgrmlither-user-backup",version:1,createdAt:new Date().toISOString(),appVersion:"2.2.0",data};
   const json=JSON.stringify(doc,null,2);
   if(json.length>MAX_USER_BACKUP_BYTES)throw Error("Резервная копия превышает лимит 10 МБ");
   download(new Blob([json],{type:"application/json;charset=utf-8"}),"TGRMLither-backup.json");
@@ -1962,13 +2043,26 @@ function applyEffectLayer(c,key,a,step,cfg={}){
   x.save();x.globalAlpha=clamp(.4+p2*.8,0,1)*a;x.imageSmoothingEnabled=false;x.drawImage(t,0,0,w,h);x.restore();return;
  }
  if(key==="stress"){
-  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);x.clearRect(0,0,w,h);
+  const im=x.getImageData(0,0,w,h),d=im.data,source=new Uint8ClampedArray(d);
   const row=Math.max(2,Math.round(step*(.35+p2*.9))),amplitude=step*3*a*(.2+p1*1.8);
-  for(let y=0;y<h;y+=row){
-   const sh=Math.round(Math.sin(y*.13*(.4+p2*1.4))*amplitude);
-   x.drawImage(t,0,y,w,Math.min(row,h-y),sh,y,w,Math.min(row,h-y));
+  for(let y0=0;y0<h;y0+=row){
+   const sh=Math.round(Math.sin(y0*.13*(.4+p2*1.4))*amplitude);
+   if(!sh)continue;
+   const yEnd=Math.min(h,y0+row);
+   for(let y=y0;y<yEnd;y++){
+    const start=y*w*4;
+    if(sh>=w||sh<=-w){d.fill(0,start,start+w*4);continue}
+    if(sh>0){
+     d.set(source.subarray(start,start+(w-sh)*4),start+sh*4);
+     d.fill(0,start,start+sh*4);
+    }else{
+     const k=-sh;
+     d.set(source.subarray(start+k*4,start+w*4),start);
+     d.fill(0,start+(w-k)*4,start+w*4);
+    }
+   }
   }
-  return;
+  x.putImageData(im,0,0);return;
  }
  if(key==="lick"){
   const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
@@ -1982,15 +2076,24 @@ function applyEffectLayer(c,key,a,step,cfg={}){
   x.restore();return;
  }
  if(key==="ripple"){
-  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
-  x.clearRect(0,0,w,h);
+  const im=x.getImageData(0,0,w,h),d=im.data,source=new Uint8ClampedArray(d);
   const amplitude=step*a*(.4+p1*2.8),period=Math.max(4,step*(3.2-p2*2));
   const phase=Number.isFinite(Number(cfg.temporalPhase))?Number(cfg.temporalPhase)*Math.PI*2:0;
   for(let y=0;y<h;y++){
    const sh=Math.round(Math.sin(y/period*Math.PI*2+phase)*amplitude);
-   x.drawImage(t,0,y,w,1,sh,y,w,1);
+   if(!sh)continue;
+   const start=y*w*4;
+   if(sh>=w||sh<=-w){d.fill(0,start,start+w*4);continue}
+   if(sh>0){
+    d.set(source.subarray(start,start+(w-sh)*4),start+sh*4);
+    d.fill(0,start,start+sh*4);
+   }else{
+    const k=-sh;
+    d.set(source.subarray(start+k*4,start+w*4),start);
+    d.fill(0,start+(w-k)*4,start+w*4);
+   }
   }
-  return;
+  x.putImageData(im,0,0);return;
  }
  if(key==="crtBend"){
   const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
@@ -2066,7 +2169,7 @@ if(alg==="lines"){x.fillStyle="rgb("+light.join(",")+")";x.fillRect(xx*step,cy-s
 if((alg==="halftone"||alg==="beehive")&&v<.03)continue;if(alg==="halftone"||alg==="beehive")sz=step*v*markScale;
 x.save();x.translate(cx,cy);x.rotate((Number(cfg.patternAngle)||0)*Math.PI/180);drawShapeGlyph(x,sh,sz,step);x.restore()}}
 else{}if(patternAlgorithms.includes(alg)){if((cfg.effects||[]).length){const post=document.createElement("canvas");post.width=w;post.height=h;const px=post.getContext("2d",{willReadFrequently:true});px.imageSmoothingEnabled=false;px.drawImage(c,0,0,w,h);applyEffects(post,cfg,1);x.clearRect(0,0,c.width,c.height);x.imageSmoothingEnabled=false;x.drawImage(post,0,0,c.width,c.height)}}else{if(specialAlgorithms.includes(alg))applySpecial(low,alg,1);if(glitchAlgorithms.includes(alg))applyGlitch(low,alg,1,cfg);applyEffects(low,cfg,1);x.drawImage(low,0,0,c.width,c.height)}return c}
-function rasterPipeline(image,cfg){
+function rasterBase(image,cfg){
  let current=raster(image,{...cfg,effects:[],algorithmLayers:[]});
  const layers=(cfg.algorithmLayers||[]).filter(layer=>layer&&layer.enabled!==false&&Number(layer.opacity)>0).slice(0,4);
  for(const layer of layers){
@@ -2076,12 +2179,41 @@ function rasterPipeline(image,cfg){
   ctx.globalCompositeOperation=({"normal":"source-over","multiply":"multiply","screen":"screen","overlay":"overlay","darken":"darken","lighten":"lighten","difference":"difference"})[layer.blend]||"source-over";
   ctx.drawImage(rendered,0,0);ctx.restore();
  }
+ return current;
+}
+function finishRasterPipeline(base,image,cfg){
+ let current=document.createElement("canvas");current.width=base.width;current.height=base.height;
+ current.getContext("2d").drawImage(base,0,0);
  applyEffectsBounded(current,cfg,Math.max(1,Number(cfg.scale)||5));
  const smoothing=clamp(Number(cfg.smoothing??0),0,100)/100;
- if(smoothing>0){const softened=document.createElement("canvas");softened.width=current.width;softened.height=current.height;softened.getContext("2d").drawImage(current,0,0);const ctx=current.getContext("2d");ctx.save();ctx.globalAlpha=smoothing*.78;ctx.filter="blur("+Math.max(.2,Math.min(5,(Number(cfg.scale)||5)*.36*smoothing))+"px)";ctx.drawImage(softened,0,0);ctx.restore();ctx.filter="none"}
+ if(smoothing>0){
+  const softened=document.createElement("canvas");softened.width=current.width;softened.height=current.height;
+  softened.getContext("2d").drawImage(current,0,0);
+  const ctx=current.getContext("2d");ctx.save();ctx.globalAlpha=smoothing*.78;
+  ctx.filter="blur("+Math.max(.2,Math.min(5,(Number(cfg.scale)||5)*.36*smoothing))+"px)";
+  ctx.drawImage(softened,0,0);ctx.restore();ctx.filter="none";
+ }
  const blend=clamp(Number(cfg.blend??100),0,100)/100;
- if(blend<1){const mixed=document.createElement("canvas");mixed.width=image.width;mixed.height=image.height;const ctx=mixed.getContext("2d");ctx.drawImage(image,0,0);ctx.globalAlpha=blend;ctx.drawImage(current,0,0);ctx.globalAlpha=1;current=mixed}
+ if(blend<1){
+  const mixed=document.createElement("canvas");mixed.width=image.width;mixed.height=image.height;
+  const ctx=mixed.getContext("2d");ctx.drawImage(image,0,0);ctx.globalAlpha=blend;ctx.drawImage(current,0,0);ctx.globalAlpha=1;current=mixed;
+ }
  return current;
+}
+function rasterBaseSignature(cfg,paletteColors){
+ const relevant={
+  algorithm:cfg.algorithm,scale:cfg.scale,qualityMode:cfg.qualityMode,threshold:cfg.threshold,markScale:cfg.markScale,
+  contrast:cfg.contrast,brightness:cfg.brightness,midtones:cfg.midtones,highlights:cfg.highlights,blur:cfg.blur,
+  invert:cfg.invert,serpentine:cfg.serpentine,levels:cfg.levels,palette:cfg.colorMode==="source"?null:cfg.palette,colorMode:cfg.colorMode,
+  customColors:cfg.customColors,patternAngle:cfg.patternAngle,patternShape:cfg.patternShape,depth:cfg.depth,
+  jitter:cfg.jitter,shape:cfg.shape,shapeDistribution:cfg.shapeDistribution,shapeRotation:cfg.shapeRotation,
+  shapeThresholds:cfg.shapeThresholds,shapeBands:cfg.shapeBands,customShapePath:cfg.customShapePath,
+  customShapeViewBox:cfg.customShapeViewBox,algorithmLayers:cfg.algorithmLayers
+ };
+ return JSON.stringify(relevant)+"|"+JSON.stringify(paletteColors||[]);
+}
+function rasterPipeline(image,cfg){
+ return finishRasterPipeline(rasterBase(image,cfg),image,cfg);
 }
 function applySpecial(c,alg,step){const x=c.getContext("2d",{willReadFrequently:true}),w=c.width,h=c.height;if(alg==="special_mosaic"){const t=document.createElement("canvas"),q=Math.max(2,Math.round(step*1.8));t.width=Math.max(1,w/q|0);t.height=Math.max(1,h/q|0);t.getContext("2d").drawImage(c,0,0,t.width,t.height);x.imageSmoothingEnabled=false;x.clearRect(0,0,w,h);x.drawImage(t,0,0,w,h);return}if(alg==="special_cmyk"){const srcCan=document.createElement("canvas");srcCan.width=w;srcCan.height=h;const sc=srcCan.getContext("2d",{willReadFrequently:true});sc.drawImage(c,0,0);const src=sc.getImageData(0,0,w,h).data,cell=Math.max(4,Math.round(step)),angles=[Math.PI/4,Math.PI/4+Math.PI/3,Math.PI/4+2*Math.PI/3,0],inks=["#00a8e0","#e6007e","#f2d400","#1d1d1b"];x.fillStyle="#f3efe5";x.fillRect(0,0,w,h);for(let y=0;y<h;y+=cell)for(let xx=0;xx<w;xx+=cell){const i=(Math.min(h-1,y+(cell>>1))*w+Math.min(w-1,xx+(cell>>1)))*4,R=src[i]/255,G=src[i+1]/255,B=src[i+2]/255,K=1-Math.max(R,G,B),vals=[(1-R-K)/(1-K||1),(1-G-K)/(1-K||1),(1-B-K)/(1-K||1),K];for(let k=0;k<4;k++){const radius=cell*.48*clamp(vals[k],0,1);x.fillStyle=inks[k];x.beginPath();x.arc(xx+cell/2+Math.cos(angles[k])*cell*.04,y+cell/2+Math.sin(angles[k])*cell*.04,radius,0,Math.PI*2);x.fill()}}return}const im=x.getImageData(0,0,w,h),d=im.data,src=new Uint8ClampedArray(d);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const i=(y*w+xx)*4,l=(src[i]*.2126+src[i+1]*.7152+src[i+2]*.0722)/255;let v=l;if(alg==="special_threshold")v=l>.5?1:0;else if(alg==="special_posterize")v=Math.round(l*3)/3;else if(alg==="special_invertBands")v=Math.floor(l*6)%2?1-l:l;else if(alg==="special_thermal"){const r=[[8,8,56],[44,63,159],[28,177,168],[236,215,80],[255,100,20],[255,250,220]],p=l*5,a=p|0,b=Math.min(5,a+1),t=p-a;for(let k=0;k<3;k++)d[i+k]=Math.round(r[a][k]*(1-t)+r[b][k]*t);continue}else if(alg==="special_xray"){d[i]=255*(1-l);d[i+1]=100+155*l;d[i+2]=255;continue}else if(alg==="special_grainMap")v=clamp(l+((((xx*17+y*29+(xx*y)%23)%19)-9)*5)/255,0,1);else if(["special_edges","special_contour","special_emboss","special_relief","special_woodcut","special_outline"].includes(alg)){const le=(y*w+Math.max(0,xx-1))*4,ri=(y*w+Math.min(w-1,xx+1))*4,up=(Math.max(0,y-1)*w+xx)*4,dn=(Math.min(h-1,y+1)*w+xx)*4,gx=src[ri]*.2126+src[ri+1]*.7152+src[ri+2]*.0722-(src[le]*.2126+src[le+1]*.7152+src[le+2]*.0722),gy=src[dn]*.2126+src[dn+1]*.7152+src[dn+2]*.0722-(src[up]*.2126+src[up+1]*.7152+src[up+2]*.0722),edge=clamp(Math.hypot(gx,gy)*1.7,0,255)/255;if(alg==="special_emboss"||alg==="special_relief")v=clamp(.5+(gx+gy)/255*2,0,1);else if(alg==="special_contour"){const bands=8,leftL=lumin(src[le],src[le+1],src[le+2])/255,upL=lumin(src[up],src[up+1],src[up+2])/255,band=Math.floor(l*bands),boundary=band!==Math.floor(leftL*bands)||band!==Math.floor(upL*bands);v=boundary?0:clamp((band+.5)/bands,0,1)}else if(alg==="special_edges")v=edge>.14?1:0;else if(alg==="special_outline")v=edge>.12?0:1;else if(alg==="special_woodcut")v=edge>.14?0:l;else v=edge>.16?0:l}else if(alg==="special_ditherMask")v=l+getBayer(4,xx,y)*.4>.68?1:0;else if(alg==="special_stipple")v=l>getBlueNoise(xx,y)?1:0;for(let k=0;k<3;k++)d[i+k]=Math.round(clamp(v*255+(alg==="special_emboss"||alg==="special_relief"?(k===0?12:k===2?-12:0):0),0,255))}x.putImageData(im,0,0)}
 function applyGlitch(c,alg,step,cfg){const x=c.getContext("2d"),w=c.width,h=c.height,a=clamp(Number(cfg.depth??70)/100,.1,1),tmp=document.createElement("canvas");tmp.width=w;tmp.height=h;tmp.getContext("2d").drawImage(c,0,0);if(["glitch_chromatic","glitch_shift"].includes(alg)){const im=x.getImageData(0,0,w,h),d=im.data,src=new Uint8ClampedArray(d),sh=Math.max(1,Math.round(step*(1+a*3)));for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){let i=(y*w+xx)*4,l=(y*w+Math.max(0,xx-sh))*4,r=(y*w+Math.min(w-1,xx+sh))*4;d[i]=src[l];d[i+2]=src[r+2]}x.putImageData(im,0,0);return}if(["glitch_scanlines","glitch_interlace"].includes(alg)){x.save();x.globalAlpha=.45*a;x.fillStyle="#050505";for(let y=0;y<h;y+=Math.max(2,Math.round(step*.8)))x.fillRect(0,y,w,Math.max(1,step*.13));if(alg==="glitch_interlace"){x.globalAlpha=.22;x.drawImage(tmp,step,0)}x.restore();return}if(["glitch_rows","glitch_tearing","glitch_wave","glitch_mosh"].includes(alg)){x.clearRect(0,0,w,h);const row=Math.max(2,Math.round(step*(alg==="glitch_wave"?1.5:.7)));for(let y=0;y<h;y+=row){let sh=alg==="glitch_wave"?Math.sin(y/Math.max(4,step*3))*step*4*a:(((Math.floor(y/row)*17)%13)-6)*step*a*(alg==="glitch_tearing"?2:1);if(alg==="glitch_mosh"&&Math.floor(y/row)%5===0)sh*=2.8;x.drawImage(tmp,0,y,w,Math.min(row,h-y),clamp(Math.round(sh),-w*.3,w*.3),y,w,Math.min(row,h-y))}return}if(["glitch_pixels","glitch_sort"].includes(alg)){const sm=document.createElement("canvas");sm.width=Math.min(400,w);sm.height=Math.max(1,Math.round(sm.width*h/w));const q=sm.getContext("2d",{willReadFrequently:true});q.drawImage(tmp,0,0,sm.width,sm.height);const im=q.getImageData(0,0,sm.width,sm.height),d=im.data;for(let y=0;y<sm.height;y++){let start=(y*7)%Math.max(1,sm.width),len=Math.min(sm.width-start,Math.max(4,Math.round(step*(2+a*8)))),r=[];for(let xx=start;xx<start+len;xx++){let i=(y*sm.width+xx)*4;r.push([d[i],d[i+1],d[i+2],d[i+3],d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722])}if(alg==="glitch_sort")r.sort((p,q)=>p[4]-q[4]);else r.reverse();r.forEach((v,k)=>{let i=(y*sm.width+start+k)*4;d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];d[i+3]=v[3]})}q.putImageData(im,0,0);x.imageSmoothingEnabled=false;x.globalAlpha=.9;x.drawImage(sm,0,0,w,h);x.globalAlpha=1;return}if(["glitch_blocks","glitch_color"].includes(alg)){x.save();x.globalAlpha=.5*a;for(let i=0;i<26;i++){let bx=(i*97)%Math.max(1,w),by=(i*53)%Math.max(1,h),bw=Math.min(w-bx,Math.max(2,step*(2+i%6))),bh=Math.min(h-by,Math.max(2,step*(1+i%4)));if(alg==="glitch_color"){x.fillStyle=["#ff426f","#43f6e8","#f9ec5d","#6e52ff"][i%4];x.fillRect(bx,by,bw,bh)}else x.drawImage(tmp,bx,by,bw,bh,clamp(bx+(i%2?1:-1)*step*3*a,0,w-bw),by,bw,bh)}x.restore();return}if(["glitch_static","glitch_vhs"].includes(alg)){const im=x.getImageData(0,0,w,h),d=im.data;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const i=(y*w+xx)*4,n=(((xx*37+y*17+(xx*y)%31)%23)-11)*a*3;for(let k=0;k<3;k++)d[i+k]=clamp(d[i+k]+n,0,255);if(alg==="glitch_vhs"&&y%Math.max(4,step*4)<step){d[i]=Math.min(255,d[i]+30*a);d[i+2]=Math.min(255,d[i+2]+55*a)}}x.putImageData(im,0,0);return}if(alg==="glitch_bitcrush"){const im=x.getImageData(0,0,w,h),d=im.data,n=Math.max(2,Math.round(10-8*a));for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)d[i+k]=Math.round(d[i+k]/255*(n-1))*255/(n-1);x.putImageData(im,0,0);return}if(alg==="glitch_negative"){const im=x.getImageData(0,0,w,h),d=im.data;for(let y=0;y<h;y++)if(Math.floor(y/Math.max(4,step*2))%4===0)for(let xx=0;xx<w;xx++){let i=(y*w+xx)*4;for(let k=0;k<3;k++)d[i+k]=255-d[i+k]}x.putImageData(im,0,0);return}if(alg==="glitch_jpeg"){const sm=document.createElement("canvas"),q=Math.max(2,Math.round(step*(1+a*3)));sm.width=Math.max(1,Math.floor(w/q));sm.height=Math.max(1,Math.floor(h/q));sm.getContext("2d").drawImage(tmp,0,0,sm.width,sm.height);x.imageSmoothingEnabled=false;x.globalAlpha=.85*a;x.drawImage(sm,0,0,w,h);x.globalAlpha=1;return}}
@@ -2612,6 +2744,33 @@ function bindShellControls(){
  }
  const picker=$("shellPicker");if(picker)picker.onchange=()=>{const previous=loadStore("tgrmlither-shell","xp");if(!setShell(picker.value,true)){setShell(previous,false);return}if(!store("tgrmlither-shell-default-xp-v1",true)){setShell(previous,true);return}say(picker.value==="xp"?"Включена оболочка Windows XP Luna":"Включена современная оболочка")};
 }
+function renumberInspectorSections(){
+ const sections=Array.from(document.querySelectorAll("#inspector > .control")).filter(section=>!section.classList.contains("hidden"));
+ let index=0;
+ for(const section of sections){
+  const title=Array.from(section.children).find(child=>child.classList.contains("controltitle"));if(!title)continue;
+  const span=Array.from(title.children).find(child=>child.tagName==="SPAN");if(!span)continue;
+  if(span.dataset.baseTitle===undefined)span.dataset.baseTitle=span.textContent.trim().replace(/^\d+\s*\/\s*/,"");
+  span.textContent=String(++index).padStart(2,"0")+" / "+span.dataset.baseTitle;
+ }
+}
+function initInspectorSections(){
+ document.querySelectorAll("#inspector > .control").forEach(section=>{
+  if(section.dataset.sectionToggle==="true")return;section.dataset.sectionToggle="true";
+  const title=Array.from(section.children).find(child=>child.classList.contains("controltitle"));if(!title)return;
+  const labelSpan=Array.from(title.children).find(child=>child.tagName==="SPAN");
+  const label=()=>((labelSpan?.textContent||"раздел").trim().replace(/^\d+\s*\/\s*/,""));
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="section-toggle";toggle.setAttribute("aria-expanded","true");toggle.title="Свернуть раздел";
+  const chevron=document.createElement("span");chevron.className="section-chevron";chevron.setAttribute("aria-hidden","true");chevron.textContent="▾";toggle.append(chevron);
+  toggle.setAttribute("aria-label","Свернуть раздел: "+label());
+  toggle.addEventListener("click",()=>{
+   const collapsed=section.classList.toggle("is-collapsed");
+   toggle.setAttribute("aria-expanded",String(!collapsed));toggle.title=collapsed?"Развернуть раздел":"Свернуть раздел";
+   toggle.setAttribute("aria-label",(collapsed?"Развернуть раздел: ":"Свернуть раздел: ")+label());
+  });
+  title.append(toggle);
+ });
+}
 function setInspectorLevel(level,persist=true){
  const value=level==="advanced"?"advanced":"basic";
  document.body.dataset.inspectorLevel=value;
@@ -3132,8 +3291,9 @@ function setMode(m){
   const panel=$(id);if(panel)panel.classList.toggle("hidden",m!==scope);
  }
  if($("algorithmPickerField"))$("algorithmPickerField").classList.toggle("hidden",m==="shape"||m==="script");
- $("inspectorTitle").textContent=m==="script"?"Script Slayer · символы и эффекты":m==="shape"?"Shape Lab · формы и собственные эффекты":m==="video"?"Video Lab · алгоритм и эффекты":m==="live"?"Live Camera · алгоритм и эффекты":m==="batch"?"Пакетная обработка · собственные эффекты":"Эффекты и настройки";
- $("randomize").classList.toggle("hidden",m!=="editor");$("shuffle").classList.toggle("hidden",m!=="editor");$("topExport").classList.toggle("hidden",m==="video"||m==="live");
+ $("inspectorTitle").textContent=m==="script"?"Script Slayer":m==="shape"?"Shape Lab":m==="video"?"Video Lab":m==="live"?"Live Camera":m==="batch"?"Пакет":"Настройки";
+ $("randomize").classList.toggle("hidden",m!=="editor");$("shuffle").classList.toggle("hidden",m!=="editor");if($("creativeActions"))$("creativeActions").classList.toggle("hidden",m!=="editor");$("topExport").classList.toggle("hidden",m==="video"||m==="live");
+ renumberInspectorSections();
  if(m==="shape"){
   $("pageTitle").innerHTML='Shape Lab<span style="color:var(--acid)">.</span>';
   $("pageSubtitle").textContent="Настройте формы, распределение, тональные полосы и отдельный стек эффектов.";
@@ -3765,7 +3925,7 @@ function releasePageResources(){
  }
  if(asciiRecorder&&asciiRecorder.state!=="inactive")try{asciiRecorder.stop()}catch(error){}
  if(temporalRecorder&&temporalRecorder.state!=="inactive")try{temporalRecorder.stop()}catch(error){}
- releaseVideoSource();revokeBatchDownloadUrls();releaseTransientDownloadUrls();
+ releaseVideoSource();clearMainBaseCache();revokeBatchDownloadUrls();releaseTransientDownloadUrls();
  batchResultsData=[];batchResultsBytes=0;resourceMetrics.batchResultBytes=0;
  const previous=src;src=null;if(previous)releaseCanvasBuffer(previous,{source:true});
  try{out.width=1;out.height=1;$("beforeOutput").width=1;$("beforeOutput").height=1}catch(error){}
@@ -3785,6 +3945,7 @@ function resourceStatus(){
   sourcePixels:src?Math.max(0,Number(src.width)||0)*Math.max(0,Number(src.height)||0):0,
   workerSourceCount:worker.sourceCount||0,workerSourcePixels:worker.sourcePixels||0,
   videoFramePixels:videoFrameCanvas?Math.max(0,videoFrameCanvas.width)*Math.max(0,videoFrameCanvas.height):0,
+  mainBaseCacheHits:mainBaseCache.hits,mainBaseCacheMisses:mainBaseCache.misses,
   canvasRecovery:canvasRecoveryActive?"recovering":"idle"
  };
 }
@@ -4301,6 +4462,13 @@ function initAnimationStudio(){
   if(target)animationCommitManualEdit(target,true);
  });
  $("animationDock").classList.toggle("hidden",!ANIMATION_MODES.includes(mode));
+ const animationDockToggle=$("animationDockToggle");
+ if(animationDockToggle)animationDockToggle.onclick=()=>{
+  const collapsed=$("animationDock").classList.toggle("is-collapsed");
+  animationDockToggle.setAttribute("aria-expanded",String(!collapsed));
+  animationDockToggle.textContent=collapsed?"▸ Развернуть":"▾ Свернуть";
+  animationDockToggle.title=collapsed?"Развернуть Animation Studio":"Свернуть Animation Studio";
+ };
  window.__tgrmAnimationStatus=()=>({clip:AnimationEngine.normalise(animationClip),timeMs:animationCurrentMs,playing:animationPlaying,previewBehaviour,videoMode:mode==="video",videoTimeMs:mode==="video"?videoAnimationTimeMs($("videoSource")):null});
  window.addEventListener("pagehide",()=>{if(animationRaf)cancelAnimationFrame(animationRaf);animationRaf=0;animationPlaying=false;animationCancelRequested=true;if(previewRenderTimer)clearTimeout(previewRenderTimer);previewRenderTimer=0});
 }
@@ -4358,7 +4526,7 @@ function init(){initProcessingWorker();bindUserBackupControls();bindCanvasRecove
    imageDecodeTimeoutMs=clamp(Math.round(value),100,180000);
    return true;
   };
- }buildWorkflowEffectsPanels();initPalettes();initAlgorithmStack();renderPaletteLibrary();controls();bindPaletteEditorControls();bindShapePresetControls();bindThemeControls();bindShellControls();bindInspectorLevel();initAlgorithmSearch();sync();updateGlyphPreview();$("temporalStop").disabled=true;loadImage(drawDemo(),"demo-image",true);recordHistorySnapshot();initAnimationStudio();presets.forEach(p=>{});renderPresets();renderBatch();
+ }buildWorkflowEffectsPanels();initInspectorSections();renumberInspectorSections();initPalettes();initAlgorithmStack();renderPaletteLibrary();controls();bindPaletteEditorControls();bindShapePresetControls();bindThemeControls();bindShellControls();bindInspectorLevel();initAlgorithmSearch();sync();updateGlyphPreview();$("temporalStop").disabled=true;loadImage(drawDemo(),"demo-image",true);recordHistorySnapshot();initAnimationStudio();presets.forEach(p=>{});renderPresets();renderBatch();
 $("openImage").onclick=$("emptyOpen").onclick=openImage;$("paletteExtractCount").onchange=()=>{const value=clamp(Number($("paletteExtractCount").value)||6,2,16);s.levels=value;if($("levels"))$("levels").value=String(value);if($("levelsV"))$("levelsV").textContent=String(value);if(WORKSPACE_NAMES.includes(mode))saveWorkspaceSettings(mode);queueRender()};$("helpBtn").onclick=toggleHelpModal;$("helpClose").onclick=closeHelpModal;$("helpDone").onclick=closeHelpModal;$("helpModal").onclick=e=>{if(e.target===$("helpModal"))closeHelpModal()};$("shapeSvgImportBtn").onclick=()=>$("shapeSvgInput").click();$("shapeSvgInput").onchange=async e=>{const file=e.target.files[0];if(file)try{const text=await readLimitedText(file,MAX_SHAPE_SVG_BYTES,"SVG слишком большой");const doc=new DOMParser().parseFromString(text,"image/svg+xml"),root=doc.documentElement,path=doc.querySelector("path[d]");if(doc.querySelector("parsererror")||!path)throw Error("В SVG должен быть элемент path с атрибутом d");const raw=(root.getAttribute("viewBox")||"0 0 100 100").trim().split(/[\s,]+/).map(Number);if(raw.length!==4||raw.some(v=>!Number.isFinite(v))||raw[2]<=0||raw[3]<=0)throw Error("Некорректный viewBox");const index=clamp(Number($("shapeImportBand").value)||0,0,3),customPath=boundedShapePath(path.getAttribute("d"));if(!customPath)throw Error("Контур SVG слишком сложный или пустой");s.shapeBands=(s.shapeBands||def.shapeBands).map((b,i)=>i===index?({...b,shape:"custom",customPath,customViewBox:raw}):({...b}));s.customShapePath=customPath;s.customShapeViewBox=raw;const saved=WORKSPACE_NAMES.includes(mode)&&saveWorkspaceSettings(mode);$("shapeSvgStatus").textContent=file.name+" · SVG → диапазон "+(index+1);sync();render();say(saved?"SVG назначен диапазону "+(index+1):"SVG назначен, но не удалось сохранить профиль. Проверьте свободное место в хранилище.")}catch(err){$("shapeSvgStatus").textContent=err.message||"SVG не распознан";say("Не удалось импортировать SVG-форму")}e.target.value=""};$("videoOpen").onclick=$("videoEmptyOpen").onclick=()=>$("videoInput").click();$("videoInput").onchange=e=>{const file=e.target.files[0];if(file)loadVideo(file);e.target.value=""};$("videoSource").addEventListener("loadeddata",renderVideoFrame);$("videoSource").addEventListener("seeked",renderVideoFrame);$("videoSource").addEventListener("timeupdate",()=>{if(mode==="video"&&$("videoSource").paused)renderVideoFrame()});$("videoSource").addEventListener("ended",()=>{if(mode!=="video")return;animationPlaying=false;const play=$("animationPlay"),stop=$("animationStop");if(play)play.disabled=false;if(stop)stop.disabled=true;animationCurrentMs=videoAnimationTimeMs($("videoSource"));if($("animationScrub"))$("animationScrub").value=String(animationCurrentMs);if($("animationTimeLabel"))$("animationTimeLabel").textContent=animationFormatTime(animationCurrentMs)});$("videoTimeline").oninput=e=>{const v=$("videoSource");if(v.duration){v.currentTime=Number(e.target.value);renderVideoFrame()}};$("videoPlay").onclick=()=>{const v=$("videoSource");if(videoExportStarting){v.pause();stopVideoExport(true);return}if(!v.src){$("videoInput").click();return}if(videoRecorder&&videoRecorder.state!=="inactive"){v.pause();stopVideoExport(true);$("videoPlay").textContent="▶ Воспроизвести";return}if(v.paused){if(v.ended)v.currentTime=0;v.play().then(()=>{if(!videoRaf)videoRaf=requestAnimationFrame(videoLoop);$("videoPlay").textContent="Ⅱ Пауза";if(mode==="video"&&animationHasContent()){animationPlaying=true;if($("animationPlay"))$("animationPlay").disabled=true;if($("animationStop"))$("animationStop").disabled=false}}).catch(()=>say("Не удалось запустить видео"))}else{v.pause();if(mode==="video"){animationPlaying=false;if($("animationPlay"))$("animationPlay").disabled=false;if($("animationStop"))$("animationStop").disabled=true}$("videoPlay").textContent="▶ Воспроизвести";renderVideoFrame()}};$("videoExport").onclick=exportProcessedVideo;$("videoPlay").disabled=true;$("videoExport").disabled=true;$("liveStart").onclick=toggleLiveCamera;$("liveEmptyStart").onclick=toggleLiveCamera;$("liveSwitch").onclick=switchLiveCamera;$("liveSnapshot").onclick=liveSnapshotToEditor;$("liveRecord").onclick=toggleLiveRecording;$("liveMirror").onclick=()=>{if(!liveStream)return;liveMirror=!liveMirror;updateLiveUI();renderLiveFrame()};updateLiveUI();$("imageInput").onchange=async e=>{const f=e.target.files?.[0];if(f)await loadImageFile(f);e.target.value=""};
 window.addEventListener("paste",async e=>{
  const items=Array.from(e.clipboardData?.items||[]),item=items.find(entry=>String(entry.type||"").startsWith("image/"));
@@ -4377,6 +4545,7 @@ $("fullscreenBtn").onclick=async()=>{
 };
 document.addEventListener("fullscreenchange",updateFullscreenButton);
 updateFullscreenButton();
+renumberInspectorSections();
 $("reset").onclick=()=>{if(!WORKSPACE_NAMES.includes(mode))return;if(!confirm("Сбросить настройки только текущего пространства? Остальные пространства и пресеты не изменятся."))return;const previous=cloneSettings(s),algo=mode==="shape"?"shape":mode==="script"?"ascii":"bayer4";s=cloneSettings({...def,algorithm:algo,effects:[]});if(!saveWorkspaceSettings(mode)){s=previous;sync();render();return}sync();render();say("Настройки текущего пространства сброшены")};
 $("randomize").onclick=()=>{if(!WORKSPACE_NAMES.includes(mode))return;const previous=cloneSettings(s),a=Object.keys(labels).filter(k=>k!=="ascii"&&k!=="shape"),p=Object.keys(pal);s.algorithm=a[Math.floor(Math.random()*a.length)];s.palette=p[Math.floor(Math.random()*p.length)];s.scale=2+Math.floor(Math.random()*15);s.levels=2+Math.floor(Math.random()*15);s.contrast=80+Math.floor(Math.random()*70);s.threshold=-25+Math.floor(Math.random()*51);s.effects=randomEffectSelection(.68);if(!saveWorkspaceSettings(mode)){s=previous;sync();render();return}sync();render();say("Случайная комбинация готова")};$("shuffle").onclick=()=>{if(!WORKSPACE_NAMES.includes(mode))return;const previous=cloneSettings(s),rnd=(a,b)=>Math.round(a+Math.random()*(b-a));s.scale=rnd(2,16);s.levels=rnd(2,16);s.threshold=rnd(-50,50);s.contrast=rnd(70,160);s.brightness=rnd(-35,35);s.midtones=rnd(20,80);s.highlights=rnd(20,80);s.blur=rnd(0,3);s.depth=rnd(25,100);s.patternAngle=rnd(0,180);s.jitter=rnd(0,70);s.effectStrength=Object.fromEntries(EFFECT_KEYS.map(k=>[k,rnd(10,100)]));if(!s.effects?.length)s.effects=randomEffectSelection(.78);if(!saveWorkspaceSettings(mode)){s=previous;sync();render();return}sync();render();say("Параметры перемешаны")};
 $("toggleOriginal").onclick=()=>{original=!original;$("toggleOriginal").textContent=original?"◉ Показать результат":"◉ Показать оригинал";updateCompareUI();render()};$("compareToggle").onclick=()=>{const wasOriginal=original;compareEnabled=!compareEnabled;if(compareEnabled)original=false;$("toggleOriginal").textContent=original?"◉ Показать результат":"◉ Показать оригинал";if(wasOriginal)render();else updateCompareUI()};$("compareRange").oninput=e=>{comparePosition=clamp(Number(e.target.value)||0,0,100);updateCompareUI()};window.addEventListener("resize",()=>requestAnimationFrame(updateCompareUI));$("zoom").onchange=zoom;$("undo").onclick=undoAction;$("redo").onclick=redoAction;

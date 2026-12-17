@@ -1,4 +1,4 @@
-TGRMLither Portable v2.1.0
+TGRMLither Portable v2.2.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,11 +10,13 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.1
+HIGHLIGHTS IN 2.2
 - Editor: 65+ algorithms, 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
 - Presets: 24 curated looks with category filters, search, user presets and JSON sharing.
 - Shape Lab, Script Slayer, Batch processing and Video Lab with keyframe animation and WebM recording.
 - Live Camera workspace: dithered webcam preview, snapshot to Editor and WebM recording (camera permission is requested only when you click "Включить камеру").
+- Speed in 2.2: cached pre-effect dithering base in main thread and Worker (fast effect toggles/sliders on 4K and halftone), plus fast pixel-row Ripple/Stress effects (up to 100x faster than the old per-row canvas draw calls).
+- UI in 2.2: random style/settings buttons lead the toolbar as a highlighted creative group, inspector sections are foldable with workspace-aware numbering, palettes use three readable columns, Animation Studio can be folded.
 - Export: PNG, JPEG, WebP, 1x-8x nearest-neighbour raster scaling, SVG, black-vector SVG, CMYK plates, project JSON, PNG frame ZIP, deterministic animated GIF (GIF89a, up to 300 frames) and MP4/WebM where supported.
 
 PRIVACY

@@ -2223,6 +2223,32 @@ async function downloadFrom(page, selector) {
     assert.equal(await v2Page.locator("#coreAlgorithmControl .fieldtop .val").first().isVisible(), false,
       "redundant value output should hide when an exact number input already displays the value");
 
+    // v2.2 UI hierarchy: creative actions lead the toolbar, sections collapse, numbering follows the workspace.
+    const creativeLayout = await v2Page.evaluate(() => ({
+      firstGroup: document.querySelector(".stageactions")?.firstElementChild?.id,
+      creativeVisible: !document.querySelector("#creativeActions")?.classList.contains("hidden"),
+      creativeButtons: [...document.querySelectorAll("#creativeActions .creative-btn")].map(button => button.id),
+      title: document.querySelector("#inspectorTitle")?.textContent,
+      sections: [...document.querySelectorAll("#inspector > .control:not(.hidden) > .controltitle > span")].map(span => span.textContent),
+      sectionToggles: document.querySelectorAll("#inspector > .control > .controltitle > .section-toggle").length
+    }));
+    assert.equal(creativeLayout.firstGroup, "creativeActions", "random style/settings group should lead the stage toolbar");
+    assert.equal(creativeLayout.creativeVisible, true);
+    assert.deepEqual(creativeLayout.creativeButtons, ["randomize", "shuffle"]);
+    assert.equal(creativeLayout.title, "Настройки");
+    assert.deepEqual(creativeLayout.sections, ["01 / Алгоритм", "02 / Тональность", "03 / Палитра", "04 / Эффекты", "05 / Стек алгоритмов"]);
+    assert.equal(creativeLayout.sectionToggles, 12, "every inspector section and cloned workflow panel should expose a collapse toggle");
+    await v2Page.locator("#paletteControl .section-toggle").click();
+    assert.equal(await v2Page.locator("#palettes").isVisible(), false, "collapsing an inspector section should hide its controls");
+    assert.equal(await v2Page.locator("#paletteControl .section-toggle").getAttribute("aria-expanded"), "false");
+    await v2Page.locator("#paletteControl .section-toggle").click();
+    assert.equal(await v2Page.locator("#palettes").isVisible(), true, "expanding an inspector section should restore its controls");
+    await v2Page.locator("#animationDock").scrollIntoViewIfNeeded();
+    await v2Page.locator("#animationDockToggle").click();
+    assert.equal(await v2Page.locator("#animationDock .animation-toolbar").isVisible(), false, "Animation Studio collapse should hide its timeline controls");
+    await v2Page.locator("#animationDockToggle").click();
+    assert.equal(await v2Page.locator("#animationDock .animation-toolbar").isVisible(), true, "Animation Studio should expand again");
+
     await v2Page.locator('.topnav [data-mode="presets"]').click();
     assert.equal(await v2Page.locator("#animationDock").isVisible(), false,
       "Animation Studio must not leak into the Presets workspace");
@@ -2246,6 +2272,7 @@ async function downloadFrom(page, selector) {
     await v2Page.locator("#advancedToggle").click();
     if (await v2Page.locator("#effect-ripple").getAttribute("aria-checked") === "true") await v2Page.locator("#effect-ripple").click();
     const beforeRipple = await v2Page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    const cacheBeforeEffects = await v2Page.evaluate(() => window.__tgrmlitherResourceStatus?.());
     await v2Page.locator("#effect-ripple").click();
     await v2Page.waitForFunction(() => document.querySelector("#effect-ripple")?.getAttribute("aria-checked") === "true");
     const rippleParams = v2Page.locator('#generalEffectsControl [data-effect-params="ripple"]');
@@ -2257,6 +2284,11 @@ async function downloadFrom(page, selector) {
     await v2Page.evaluate(() => window.__tgrmlitherWaitForPreview());
     assert.notEqual(await v2Page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png")), beforeRipple,
       "changing an effect parameter must change the rendered output");
+    const cacheAfterEffects = await v2Page.evaluate(() => window.__tgrmlitherResourceStatus?.());
+    assert.ok(cacheAfterEffects.mainBaseCacheHits >= cacheBeforeEffects.mainBaseCacheHits + 2,
+      "toggling effects and changing their parameters should reuse the cached pre-effect raster");
+    assert.equal(cacheAfterEffects.mainBaseCacheMisses, cacheBeforeEffects.mainBaseCacheMisses,
+      "post-effect changes must not recompute the expensive dithering base on the main thread");
     assert.equal(await v2Page.evaluate(() => JSON.parse(localStorage.getItem("tgrmlithering-workspaces")).editor.effectParams.ripple.a), 100,
       "effect parameters should persist in workspace settings");
     await v2Page.locator("#effect-ripple").click();
@@ -2438,6 +2470,8 @@ async function downloadFrom(page, selector) {
     await workerFeaturePage.waitForFunction(() => document.querySelector("#filename")?.textContent.includes("worker-feature-fixture.png"));
     await workerFeaturePage.waitForFunction(() => document.body.dataset.processingEngine === "worker" && document.body.dataset.processingPending === "false", null, { timeout: 30000 });
     await workerFeaturePage.locator("#colorMode").selectOption("source");
+    await settleWorkerRender();
+    const cacheBeforePaletteSwap = await workerFeaturePage.evaluate(() => window.__tgrmlitherResourceStatus?.());
     await workerFeaturePage.locator('.palette[data-palette="cyber"]').click();
     await settleWorkerRender();
     const sourceCyberShot = await workerFeaturePage.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
@@ -2446,6 +2480,11 @@ async function downloadFrom(page, selector) {
     const sourceVaporShot = await workerFeaturePage.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
     assert.equal(sourceCyberShot, sourceVaporShot,
       "source-derived palette mode must ignore the selected built-in palette in the Worker just as it does on the main thread");
+    const cacheAfterPaletteSwap = await workerFeaturePage.evaluate(() => window.__tgrmlitherResourceStatus?.());
+    assert.ok(cacheAfterPaletteSwap.workerResources.baseCacheHits >= cacheBeforePaletteSwap.workerResources.baseCacheHits + 2,
+      "Worker previews should reuse the cached raster base when only post-effects/palette selection changes");
+    assert.equal(cacheAfterPaletteSwap.workerResources.baseCacheMisses, cacheBeforePaletteSwap.workerResources.baseCacheMisses,
+      "post-effect or source-palette selection changes must not recompute the Worker raster base");
     await workerFeaturePage.locator("#effect-scanlines").click();
     await workerFeaturePage.locator('#generalEffectsControl [data-effect-strength="scanlines"]').evaluate(el => {
       el.value = "100"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));

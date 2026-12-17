@@ -30,7 +30,7 @@ function releaseWorkerBitmap(bitmap,kind="process"){
 function workerResourceSnapshot(){
   let sourcePixels=0;
   for(const bitmap of sourceImages.values())sourcePixels+=Math.max(0,Number(bitmap.width)||0)*Math.max(0,Number(bitmap.height)||0);
-  return {...workerResourceMetrics,sourceCount:sourceImages.size,sourcePixels};
+  return {...workerResourceMetrics,sourceCount:sourceImages.size,sourcePixels,baseCacheHits:workerBaseCacheHits,baseCacheMisses:workerBaseCacheMisses};
 }
 function runTrackedProcess(bitmap,cfg,paletteColors,kind){
   const previousScope=activeCanvasAllocation,allocated=[];
@@ -38,6 +38,36 @@ function runTrackedProcess(bitmap,cfg,paletteColors,kind){
   let result=null;
   try{result=processImage(bitmap,cfg,paletteColors,kind)}
   catch(error){for(const canvas of allocated)releaseWorkerCanvas(canvas);throw error}
+  finally{activeCanvasAllocation=previousScope}
+  for(const canvas of allocated)if(canvas!==result?.canvas)releaseWorkerCanvas(canvas);
+  return {result,releaseOutput:()=>releaseWorkerCanvas(result?.canvas)};
+}
+function runTrackedPreview(bitmap,sourceId,cfg,paletteColors,kind){
+  const previousScope=activeCanvasAllocation,allocated=[];
+  activeCanvasAllocation=allocated;
+  let result=null;
+  try{
+    configure(cfg,paletteColors);
+    let canvas;
+    if(kind==="script"||(kind==="batch"&&s.algorithm==="ascii"))canvas=makeAscii(bitmap,s);
+    else if(kind==="video")canvas=rasterPipeline(bitmap,s);
+    else{
+      const signature=rasterBaseSignature(s,paletteColors);
+      let base=null;
+      if(workerBaseCache.canvas&&workerBaseCache.sourceId===sourceId&&workerBaseCache.sourceRef===bitmap&&workerBaseCache.signature===signature){base=workerBaseCache.canvas;workerBaseCacheHits++;}
+      else{
+        workerBaseCacheMisses++;
+        const freshBase=rasterBase(bitmap,s),cacheCanvas=new OffscreenCanvas(freshBase.width,freshBase.height),cacheContext=cacheCanvas.getContext("2d");
+        if(!cacheContext)throw new Error("Worker cache 2D context unavailable");
+        cacheContext.drawImage(freshBase,0,0);
+        clearWorkerBaseCache();
+        workerBaseCache.sourceId=sourceId;workerBaseCache.sourceRef=bitmap;workerBaseCache.signature=signature;workerBaseCache.canvas=cacheCanvas;
+        base=cacheCanvas;
+      }
+      canvas=finishRasterPipeline(base,bitmap,s);
+    }
+    result={canvas,ascii,width:canvas.width,height:canvas.height,asciiRowsLimited:!!canvas.tgrmlitherAsciiRowsLimited,asciiNaturalRows:canvas.tgrmlitherAsciiNaturalRows||0,asciiRows:canvas.tgrmlitherAsciiRows||0};
+  }catch(error){for(const canvas of allocated)releaseWorkerCanvas(canvas);throw error}
   finally{activeCanvasAllocation=previousScope}
   for(const canvas of allocated)if(canvas!==result?.canvas)releaseWorkerCanvas(canvas);
   return {result,releaseOutput:()=>releaseWorkerCanvas(result?.canvas)};
@@ -50,6 +80,12 @@ const def={shapeBands:[
   {shape:"circle",size:100,color:"#d9efad",rotation:0,customPath:"",customViewBox:[0,0,100,100]}
 ]};
 const sourceImages=new Map();
+const workerBaseCache={sourceId:0,sourceRef:null,signature:"",canvas:null};
+let workerBaseCacheHits=0,workerBaseCacheMisses=0;
+function clearWorkerBaseCache(){
+  if(workerBaseCache.canvas){try{workerBaseCache.canvas.width=0;workerBaseCache.canvas.height=0}catch(error){}}
+  workerBaseCache.sourceId=0;workerBaseCache.sourceRef=null;workerBaseCache.signature="";workerBaseCache.canvas=null;
+}
 
 function configure(cfg,paletteColors){
   s=cfg&&typeof cfg==="object"?cfg:{};
@@ -99,6 +135,7 @@ async function handleMessage(data){
   if(type==="set-source"){
     const bitmap=data.bitmap,pixels=Math.max(0,Number(bitmap?.width)||0)*Math.max(0,Number(bitmap?.height)||0);
     if(!bitmap||!pixels||pixels>MAX_WORKER_IMAGE_PIXELS){releaseWorkerBitmap(bitmap,"source");throw new Error("Worker source image exceeds the pixel budget")}
+    clearWorkerBaseCache();
     for(const [oldId,old] of sourceImages){releaseWorkerBitmap(old,"source");sourceImages.delete(oldId)}
     sourceImages.set(data.sourceId,bitmap);
     self.postMessage({id,type:"source-ready",sourceId:data.sourceId,workerResources:workerResourceSnapshot()});
@@ -108,6 +145,7 @@ async function handleMessage(data){
     const old=sourceImages.get(data.sourceId);
     if(old)releaseWorkerBitmap(old,"source");
     sourceImages.delete(data.sourceId);
+    clearWorkerBaseCache();
     self.postMessage({id,type:"source-cleared",sourceId:data.sourceId,workerResources:workerResourceSnapshot()});
     return;
   }
@@ -118,7 +156,7 @@ async function handleMessage(data){
   if(type==="render"){
     const image=sourceImages.get(data.sourceId);
     if(!image)throw new Error("Worker source image is missing");
-    const task=runTrackedProcess(image,data.cfg,data.paletteColors,data.kind||"preview");
+    const task=runTrackedPreview(image,data.sourceId,data.cfg,data.paletteColors,data.kind||"preview");
     try{sendBitmap(id,task.result,{sourceId:data.sourceId,renderRevision:data.renderRevision})}
     finally{task.releaseOutput()}
     return;
@@ -283,13 +321,26 @@ function applyEffectLayer(c,key,a,step,cfg={}){
   x.save();x.globalAlpha=clamp(.4+p2*.8,0,1)*a;x.imageSmoothingEnabled=false;x.drawImage(t,0,0,w,h);x.restore();return;
  }
  if(key==="stress"){
-  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);x.clearRect(0,0,w,h);
+  const im=x.getImageData(0,0,w,h),d=im.data,source=new Uint8ClampedArray(d);
   const row=Math.max(2,Math.round(step*(.35+p2*.9))),amplitude=step*3*a*(.2+p1*1.8);
-  for(let y=0;y<h;y+=row){
-   const sh=Math.round(Math.sin(y*.13*(.4+p2*1.4))*amplitude);
-   x.drawImage(t,0,y,w,Math.min(row,h-y),sh,y,w,Math.min(row,h-y));
+  for(let y0=0;y0<h;y0+=row){
+   const sh=Math.round(Math.sin(y0*.13*(.4+p2*1.4))*amplitude);
+   if(!sh)continue;
+   const yEnd=Math.min(h,y0+row);
+   for(let y=y0;y<yEnd;y++){
+    const start=y*w*4;
+    if(sh>=w||sh<=-w){d.fill(0,start,start+w*4);continue}
+    if(sh>0){
+     d.set(source.subarray(start,start+(w-sh)*4),start+sh*4);
+     d.fill(0,start,start+sh*4);
+    }else{
+     const k=-sh;
+     d.set(source.subarray(start+k*4,start+w*4),start);
+     d.fill(0,start+(w-k)*4,start+w*4);
+    }
+   }
   }
-  return;
+  x.putImageData(im,0,0);return;
  }
  if(key==="lick"){
   const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
@@ -303,15 +354,24 @@ function applyEffectLayer(c,key,a,step,cfg={}){
   x.restore();return;
  }
  if(key==="ripple"){
-  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
-  x.clearRect(0,0,w,h);
+  const im=x.getImageData(0,0,w,h),d=im.data,source=new Uint8ClampedArray(d);
   const amplitude=step*a*(.4+p1*2.8),period=Math.max(4,step*(3.2-p2*2));
   const phase=Number.isFinite(Number(cfg.temporalPhase))?Number(cfg.temporalPhase)*Math.PI*2:0;
   for(let y=0;y<h;y++){
    const sh=Math.round(Math.sin(y/period*Math.PI*2+phase)*amplitude);
-   x.drawImage(t,0,y,w,1,sh,y,w,1);
+   if(!sh)continue;
+   const start=y*w*4;
+   if(sh>=w||sh<=-w){d.fill(0,start,start+w*4);continue}
+   if(sh>0){
+    d.set(source.subarray(start,start+(w-sh)*4),start+sh*4);
+    d.fill(0,start,start+sh*4);
+   }else{
+    const k=-sh;
+    d.set(source.subarray(start+k*4,start+w*4),start);
+    d.fill(0,start+(w-k)*4,start+w*4);
+   }
   }
-  return;
+  x.putImageData(im,0,0);return;
  }
  if(key==="crtBend"){
   const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
@@ -387,7 +447,7 @@ if(alg==="lines"){x.fillStyle="rgb("+light.join(",")+")";x.fillRect(xx*step,cy-s
 if((alg==="halftone"||alg==="beehive")&&v<.03)continue;if(alg==="halftone"||alg==="beehive")sz=step*v*markScale;
 x.save();x.translate(cx,cy);x.rotate((Number(cfg.patternAngle)||0)*Math.PI/180);drawShapeGlyph(x,sh,sz,step);x.restore()}}
 else{}if(patternAlgorithms.includes(alg)){if((cfg.effects||[]).length){const post=document.createElement("canvas");post.width=w;post.height=h;const px=post.getContext("2d",{willReadFrequently:true});px.imageSmoothingEnabled=false;px.drawImage(c,0,0,w,h);applyEffects(post,cfg,1);x.clearRect(0,0,c.width,c.height);x.imageSmoothingEnabled=false;x.drawImage(post,0,0,c.width,c.height)}}else{if(specialAlgorithms.includes(alg))applySpecial(low,alg,1);if(glitchAlgorithms.includes(alg))applyGlitch(low,alg,1,cfg);applyEffects(low,cfg,1);x.drawImage(low,0,0,c.width,c.height)}return c}
-function rasterPipeline(image,cfg){
+function rasterBase(image,cfg){
  let current=raster(image,{...cfg,effects:[],algorithmLayers:[]});
  const layers=(cfg.algorithmLayers||[]).filter(layer=>layer&&layer.enabled!==false&&Number(layer.opacity)>0).slice(0,4);
  for(const layer of layers){
@@ -397,12 +457,41 @@ function rasterPipeline(image,cfg){
   ctx.globalCompositeOperation=({"normal":"source-over","multiply":"multiply","screen":"screen","overlay":"overlay","darken":"darken","lighten":"lighten","difference":"difference"})[layer.blend]||"source-over";
   ctx.drawImage(rendered,0,0);ctx.restore();
  }
+ return current;
+}
+function finishRasterPipeline(base,image,cfg){
+ let current=document.createElement("canvas");current.width=base.width;current.height=base.height;
+ current.getContext("2d").drawImage(base,0,0);
  applyEffectsBounded(current,cfg,Math.max(1,Number(cfg.scale)||5));
  const smoothing=clamp(Number(cfg.smoothing??0),0,100)/100;
- if(smoothing>0){const softened=document.createElement("canvas");softened.width=current.width;softened.height=current.height;softened.getContext("2d").drawImage(current,0,0);const ctx=current.getContext("2d");ctx.save();ctx.globalAlpha=smoothing*.78;ctx.filter="blur("+Math.max(.2,Math.min(5,(Number(cfg.scale)||5)*.36*smoothing))+"px)";ctx.drawImage(softened,0,0);ctx.restore();ctx.filter="none"}
+ if(smoothing>0){
+  const softened=document.createElement("canvas");softened.width=current.width;softened.height=current.height;
+  softened.getContext("2d").drawImage(current,0,0);
+  const ctx=current.getContext("2d");ctx.save();ctx.globalAlpha=smoothing*.78;
+  ctx.filter="blur("+Math.max(.2,Math.min(5,(Number(cfg.scale)||5)*.36*smoothing))+"px)";
+  ctx.drawImage(softened,0,0);ctx.restore();ctx.filter="none";
+ }
  const blend=clamp(Number(cfg.blend??100),0,100)/100;
- if(blend<1){const mixed=document.createElement("canvas");mixed.width=image.width;mixed.height=image.height;const ctx=mixed.getContext("2d");ctx.drawImage(image,0,0);ctx.globalAlpha=blend;ctx.drawImage(current,0,0);ctx.globalAlpha=1;current=mixed}
+ if(blend<1){
+  const mixed=document.createElement("canvas");mixed.width=image.width;mixed.height=image.height;
+  const ctx=mixed.getContext("2d");ctx.drawImage(image,0,0);ctx.globalAlpha=blend;ctx.drawImage(current,0,0);ctx.globalAlpha=1;current=mixed;
+ }
  return current;
+}
+function rasterBaseSignature(cfg,paletteColors){
+ const relevant={
+  algorithm:cfg.algorithm,scale:cfg.scale,qualityMode:cfg.qualityMode,threshold:cfg.threshold,markScale:cfg.markScale,
+  contrast:cfg.contrast,brightness:cfg.brightness,midtones:cfg.midtones,highlights:cfg.highlights,blur:cfg.blur,
+  invert:cfg.invert,serpentine:cfg.serpentine,levels:cfg.levels,palette:cfg.colorMode==="source"?null:cfg.palette,colorMode:cfg.colorMode,
+  customColors:cfg.customColors,patternAngle:cfg.patternAngle,patternShape:cfg.patternShape,depth:cfg.depth,
+  jitter:cfg.jitter,shape:cfg.shape,shapeDistribution:cfg.shapeDistribution,shapeRotation:cfg.shapeRotation,
+  shapeThresholds:cfg.shapeThresholds,shapeBands:cfg.shapeBands,customShapePath:cfg.customShapePath,
+  customShapeViewBox:cfg.customShapeViewBox,algorithmLayers:cfg.algorithmLayers
+ };
+ return JSON.stringify(relevant)+"|"+JSON.stringify(paletteColors||[]);
+}
+function rasterPipeline(image,cfg){
+ return finishRasterPipeline(rasterBase(image,cfg),image,cfg);
 }
 function applySpecial(c,alg,step){const x=c.getContext("2d",{willReadFrequently:true}),w=c.width,h=c.height;if(alg==="special_mosaic"){const t=document.createElement("canvas"),q=Math.max(2,Math.round(step*1.8));t.width=Math.max(1,w/q|0);t.height=Math.max(1,h/q|0);t.getContext("2d").drawImage(c,0,0,t.width,t.height);x.imageSmoothingEnabled=false;x.clearRect(0,0,w,h);x.drawImage(t,0,0,w,h);return}if(alg==="special_cmyk"){const srcCan=document.createElement("canvas");srcCan.width=w;srcCan.height=h;const sc=srcCan.getContext("2d",{willReadFrequently:true});sc.drawImage(c,0,0);const src=sc.getImageData(0,0,w,h).data,cell=Math.max(4,Math.round(step)),angles=[Math.PI/4,Math.PI/4+Math.PI/3,Math.PI/4+2*Math.PI/3,0],inks=["#00a8e0","#e6007e","#f2d400","#1d1d1b"];x.fillStyle="#f3efe5";x.fillRect(0,0,w,h);for(let y=0;y<h;y+=cell)for(let xx=0;xx<w;xx+=cell){const i=(Math.min(h-1,y+(cell>>1))*w+Math.min(w-1,xx+(cell>>1)))*4,R=src[i]/255,G=src[i+1]/255,B=src[i+2]/255,K=1-Math.max(R,G,B),vals=[(1-R-K)/(1-K||1),(1-G-K)/(1-K||1),(1-B-K)/(1-K||1),K];for(let k=0;k<4;k++){const radius=cell*.48*clamp(vals[k],0,1);x.fillStyle=inks[k];x.beginPath();x.arc(xx+cell/2+Math.cos(angles[k])*cell*.04,y+cell/2+Math.sin(angles[k])*cell*.04,radius,0,Math.PI*2);x.fill()}}return}const im=x.getImageData(0,0,w,h),d=im.data,src=new Uint8ClampedArray(d);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const i=(y*w+xx)*4,l=(src[i]*.2126+src[i+1]*.7152+src[i+2]*.0722)/255;let v=l;if(alg==="special_threshold")v=l>.5?1:0;else if(alg==="special_posterize")v=Math.round(l*3)/3;else if(alg==="special_invertBands")v=Math.floor(l*6)%2?1-l:l;else if(alg==="special_thermal"){const r=[[8,8,56],[44,63,159],[28,177,168],[236,215,80],[255,100,20],[255,250,220]],p=l*5,a=p|0,b=Math.min(5,a+1),t=p-a;for(let k=0;k<3;k++)d[i+k]=Math.round(r[a][k]*(1-t)+r[b][k]*t);continue}else if(alg==="special_xray"){d[i]=255*(1-l);d[i+1]=100+155*l;d[i+2]=255;continue}else if(alg==="special_grainMap")v=clamp(l+((((xx*17+y*29+(xx*y)%23)%19)-9)*5)/255,0,1);else if(["special_edges","special_contour","special_emboss","special_relief","special_woodcut","special_outline"].includes(alg)){const le=(y*w+Math.max(0,xx-1))*4,ri=(y*w+Math.min(w-1,xx+1))*4,up=(Math.max(0,y-1)*w+xx)*4,dn=(Math.min(h-1,y+1)*w+xx)*4,gx=src[ri]*.2126+src[ri+1]*.7152+src[ri+2]*.0722-(src[le]*.2126+src[le+1]*.7152+src[le+2]*.0722),gy=src[dn]*.2126+src[dn+1]*.7152+src[dn+2]*.0722-(src[up]*.2126+src[up+1]*.7152+src[up+2]*.0722),edge=clamp(Math.hypot(gx,gy)*1.7,0,255)/255;if(alg==="special_emboss"||alg==="special_relief")v=clamp(.5+(gx+gy)/255*2,0,1);else if(alg==="special_contour"){const bands=8,leftL=lumin(src[le],src[le+1],src[le+2])/255,upL=lumin(src[up],src[up+1],src[up+2])/255,band=Math.floor(l*bands),boundary=band!==Math.floor(leftL*bands)||band!==Math.floor(upL*bands);v=boundary?0:clamp((band+.5)/bands,0,1)}else if(alg==="special_edges")v=edge>.14?1:0;else if(alg==="special_outline")v=edge>.12?0:1;else if(alg==="special_woodcut")v=edge>.14?0:l;else v=edge>.16?0:l}else if(alg==="special_ditherMask")v=l+getBayer(4,xx,y)*.4>.68?1:0;else if(alg==="special_stipple")v=l>getBlueNoise(xx,y)?1:0;for(let k=0;k<3;k++)d[i+k]=Math.round(clamp(v*255+(alg==="special_emboss"||alg==="special_relief"?(k===0?12:k===2?-12:0):0),0,255))}x.putImageData(im,0,0)}
 function applyGlitch(c,alg,step,cfg){const x=c.getContext("2d"),w=c.width,h=c.height,a=clamp(Number(cfg.depth??70)/100,.1,1),tmp=document.createElement("canvas");tmp.width=w;tmp.height=h;tmp.getContext("2d").drawImage(c,0,0);if(["glitch_chromatic","glitch_shift"].includes(alg)){const im=x.getImageData(0,0,w,h),d=im.data,src=new Uint8ClampedArray(d),sh=Math.max(1,Math.round(step*(1+a*3)));for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){let i=(y*w+xx)*4,l=(y*w+Math.max(0,xx-sh))*4,r=(y*w+Math.min(w-1,xx+sh))*4;d[i]=src[l];d[i+2]=src[r+2]}x.putImageData(im,0,0);return}if(["glitch_scanlines","glitch_interlace"].includes(alg)){x.save();x.globalAlpha=.45*a;x.fillStyle="#050505";for(let y=0;y<h;y+=Math.max(2,Math.round(step*.8)))x.fillRect(0,y,w,Math.max(1,step*.13));if(alg==="glitch_interlace"){x.globalAlpha=.22;x.drawImage(tmp,step,0)}x.restore();return}if(["glitch_rows","glitch_tearing","glitch_wave","glitch_mosh"].includes(alg)){x.clearRect(0,0,w,h);const row=Math.max(2,Math.round(step*(alg==="glitch_wave"?1.5:.7)));for(let y=0;y<h;y+=row){let sh=alg==="glitch_wave"?Math.sin(y/Math.max(4,step*3))*step*4*a:(((Math.floor(y/row)*17)%13)-6)*step*a*(alg==="glitch_tearing"?2:1);if(alg==="glitch_mosh"&&Math.floor(y/row)%5===0)sh*=2.8;x.drawImage(tmp,0,y,w,Math.min(row,h-y),clamp(Math.round(sh),-w*.3,w*.3),y,w,Math.min(row,h-y))}return}if(["glitch_pixels","glitch_sort"].includes(alg)){const sm=document.createElement("canvas");sm.width=Math.min(400,w);sm.height=Math.max(1,Math.round(sm.width*h/w));const q=sm.getContext("2d",{willReadFrequently:true});q.drawImage(tmp,0,0,sm.width,sm.height);const im=q.getImageData(0,0,sm.width,sm.height),d=im.data;for(let y=0;y<sm.height;y++){let start=(y*7)%Math.max(1,sm.width),len=Math.min(sm.width-start,Math.max(4,Math.round(step*(2+a*8)))),r=[];for(let xx=start;xx<start+len;xx++){let i=(y*sm.width+xx)*4;r.push([d[i],d[i+1],d[i+2],d[i+3],d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722])}if(alg==="glitch_sort")r.sort((p,q)=>p[4]-q[4]);else r.reverse();r.forEach((v,k)=>{let i=(y*sm.width+start+k)*4;d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];d[i+3]=v[3]})}q.putImageData(im,0,0);x.imageSmoothingEnabled=false;x.globalAlpha=.9;x.drawImage(sm,0,0,w,h);x.globalAlpha=1;return}if(["glitch_blocks","glitch_color"].includes(alg)){x.save();x.globalAlpha=.5*a;for(let i=0;i<26;i++){let bx=(i*97)%Math.max(1,w),by=(i*53)%Math.max(1,h),bw=Math.min(w-bx,Math.max(2,step*(2+i%6))),bh=Math.min(h-by,Math.max(2,step*(1+i%4)));if(alg==="glitch_color"){x.fillStyle=["#ff426f","#43f6e8","#f9ec5d","#6e52ff"][i%4];x.fillRect(bx,by,bw,bh)}else x.drawImage(tmp,bx,by,bw,bh,clamp(bx+(i%2?1:-1)*step*3*a,0,w-bw),by,bw,bh)}x.restore();return}if(["glitch_static","glitch_vhs"].includes(alg)){const im=x.getImageData(0,0,w,h),d=im.data;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const i=(y*w+xx)*4,n=(((xx*37+y*17+(xx*y)%31)%23)-11)*a*3;for(let k=0;k<3;k++)d[i+k]=clamp(d[i+k]+n,0,255);if(alg==="glitch_vhs"&&y%Math.max(4,step*4)<step){d[i]=Math.min(255,d[i]+30*a);d[i+2]=Math.min(255,d[i+2]+55*a)}}x.putImageData(im,0,0);return}if(alg==="glitch_bitcrush"){const im=x.getImageData(0,0,w,h),d=im.data,n=Math.max(2,Math.round(10-8*a));for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)d[i+k]=Math.round(d[i+k]/255*(n-1))*255/(n-1);x.putImageData(im,0,0);return}if(alg==="glitch_negative"){const im=x.getImageData(0,0,w,h),d=im.data;for(let y=0;y<h;y++)if(Math.floor(y/Math.max(4,step*2))%4===0)for(let xx=0;xx<w;xx++){let i=(y*w+xx)*4;for(let k=0;k<3;k++)d[i+k]=255-d[i+k]}x.putImageData(im,0,0);return}if(alg==="glitch_jpeg"){const sm=document.createElement("canvas"),q=Math.max(2,Math.round(step*(1+a*3)));sm.width=Math.max(1,Math.floor(w/q));sm.height=Math.max(1,Math.floor(h/q));sm.getContext("2d").drawImage(tmp,0,0,sm.width,sm.height);x.imageSmoothingEnabled=false;x.globalAlpha=.85*a;x.drawImage(sm,0,0,w,h);x.globalAlpha=1;return}}

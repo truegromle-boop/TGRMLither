@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "tgrmlither-";
-const CACHE = "tgrmlither-v23";
+const CACHE = "tgrmlither-v24";
 const ASSETS = ["./", "./index.html", "./processing-worker.js", "./animation-engine.js", "./gif-encoder.js", "./manifest.webmanifest", "./icon.svg"];
 
 function inScope(url) {
