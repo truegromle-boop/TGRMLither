@@ -891,7 +891,8 @@ async function downloadFrom(page, selector) {
     assert.equal(safeSettings.editor.shapeBands[0].shape, "circle", "invalid shape values should use the default");
     assert.equal(safeSettings.editor.shapeBands[0].size, 180, "shape sizes should be bounded");
     assert.equal(safeSettings.editor.shapeBands[0].color, "#334b2b", "invalid shape colours should use a safe default");
-    assert.equal(safeSettings.editor.customShapePath.length, 20000, "global custom paths should be capped before rendering");
+    assert.ok(safeSettings.editor.customShapePath.length <= 20000, "global custom paths should be capped before rendering");
+    assert.equal(safeSettings.editor.customShapePath, "", "over-complex custom paths should be rejected instead of replayed for every cell");
     assert.deepEqual(safeSettings.editor.customShapeViewBox, [0, 0, 100, 100], "invalid global viewBoxes should be replaced");
     assert.deepEqual(safeSettings.editor.shapeBands[0].customViewBox, [0, 0, 100, 100], "invalid viewBoxes should be replaced");
     assert.equal("unknownInjectedProperty" in safeSettings.editor, false, "unknown project settings should not persist");
@@ -1029,7 +1030,40 @@ async function downloadFrom(page, selector) {
 
     const offline = await downloadFrom(page, "#offlineBtn");
     assert.match(offline.download.suggestedFilename(), /TGRMLither-offline\.html$/);
-    assert.ok(offline.bytes.toString("utf8").includes("TGRMLither — Browser Image Studio"));
+    const offlineHtml = offline.bytes.toString("utf8");
+    assert.ok(offlineHtml.includes("TGRMLither — Browser Image Studio"));
+    assert.ok(offlineHtml.includes("TGRMGifEncoder") && offlineHtml.includes("TGRMAnimationEngine"),
+      "standalone HTML should inline both the GIF encoder and the animation engine");
+    assert.equal(offlineHtml.includes('<script src="./gif-encoder.js">'), false,
+      "standalone HTML must not leave the GIF encoder as an external script");
+    assert.equal(offlineHtml.includes('data-panels-built="true"'), false,
+      "standalone HTML template must be captured before runtime panel generation");
+    assert.equal(offlineHtml.includes('id="liveEffectsControl"'), false,
+      "standalone HTML template must not contain cloned workflow effect panels");
+    const offlinePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const offlineErrors = [];
+    offlinePage.on("pageerror", error => offlineErrors.push(error.stack || error.message));
+    offlinePage.on("console", message => { if (message.type() === "error") offlineErrors.push("console: " + message.text()); });
+    await offlinePage.route(baseURL + "offline-test.html", route => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: offlineHtml }));
+    await offlinePage.goto(baseURL + "offline-test.html", { waitUntil: "load", timeout: 30000 });
+    await offlinePage.waitForFunction(() => document.querySelector("#output")?.width > 0 && typeof window.__tgrmAnimationStatus === "function", null, { timeout: 20000 });
+    await offlinePage.waitForTimeout(250);
+    const offlineRuntime = await offlinePage.evaluate(() => ({
+      canvas: [document.querySelector("#output").width, document.querySelector("#output").height],
+      effects: document.querySelectorAll("#generalEffectsControl .effect-control").length,
+      locks: document.querySelectorAll("#generalEffectsControl .effect-lock").length,
+      orders: document.querySelectorAll("#generalEffectsControl .effect-order-actions").length,
+      livePanels: document.querySelectorAll("#liveEffectsControl").length,
+      gifEncoder: !!window.TGRMGifEncoder, animationEngine: !!window.TGRMAnimationEngine
+    }));
+    assert.ok(offlineRuntime.canvas[0] > 0 && offlineRuntime.canvas[1] > 0, "offline HTML should boot and render the demo");
+    assert.equal(offlineRuntime.effects, 12);
+    assert.equal(offlineRuntime.locks, 12, "offline startup must not duplicate effect lock buttons");
+    assert.equal(offlineRuntime.orders, 12, "offline startup must not duplicate effect order actions");
+    assert.equal(offlineRuntime.livePanels, 1, "offline startup should build workflow effect panels exactly once");
+    assert.equal(offlineRuntime.gifEncoder && offlineRuntime.animationEngine, true, "offline HTML should expose both embedded engines");
+    assert.deepEqual(offlineErrors, [], "standalone HTML should boot without runtime or CSP errors");
+    await offlinePage.close();
     assert.equal(await page.locator("#fullscreenBtn").count(), 1, "editor should provide an explicit full-screen control");
     assert.match(await page.locator("#fullscreenBtn").getAttribute("aria-label"), /весь экран/i);
     if (await page.evaluate(() => !!document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === "function")) {
@@ -1933,13 +1967,50 @@ async function downloadFrom(page, selector) {
     );
 
     await animationPage.locator("#animationDuration").fill("0.25");
+    await animationPage.locator("#animationDuration").evaluate(el => el.dispatchEvent(new Event("change", { bubbles: true })));
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.durationMs === 250);
     await animationPage.locator("#animationFps").selectOption("12");
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.fps === 12);
     const sequenceDownload = await downloadFrom(animationPage, "#animationExportFrames");
     assert.match(sequenceDownload.download.suggestedFilename(), /animation-frames\.zip$/i);
     assert.equal(sequenceDownload.bytes.subarray(0, 4).toString("binary"), "PK\x03\x04",
       "PNG sequence export should produce a valid ZIP local-file header");
+    const gifDownload = await downloadFrom(animationPage, "#animationExportGif");
+    assert.match(gifDownload.download.suggestedFilename(), /animation\.gif$/i);
+    assert.equal(gifDownload.bytes.subarray(0, 6).toString("ascii"), "GIF89a",
+      "GIF animation export should produce a GIF89a stream");
+    assert.equal(gifDownload.bytes[gifDownload.bytes.length - 1], 0x3b,
+      "GIF animation export should end with the 0x3B trailer");
+    assert.ok(gifDownload.bytes.includes(Buffer.from("NETSCAPE2.0")),
+      "looping animation clip should write the NETSCAPE loop extension");
+    const gifProbe = await animationPage.evaluate(async base64 => {
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      if (typeof ImageDecoder === "undefined") {
+        const image = new Image();
+        image.src = URL.createObjectURL(new Blob([bytes], { type: "image/gif" }));
+        await image.decode();
+        return { width: image.naturalWidth, height: image.naturalHeight, frames: 0, delays: [] };
+      }
+      const decoder = new ImageDecoder({ data: bytes, type: "image/gif" });
+      await decoder.tracks.ready; await decoder.completed;
+      const count = decoder.tracks.selectedTrack.frameCount, delays = [];
+      let width = 0, height = 0;
+      for (let index = 0; index < count; index++) {
+        const { image } = await decoder.decode({ frameIndex: index });
+        width = image.displayWidth; height = image.displayHeight; delays.push(image.duration);
+        image.close();
+      }
+      decoder.close();
+      return { width, height, frames: count, delays };
+    }, gifDownload.bytes.toString("base64"));
+    assert.ok(gifProbe.width > 0 && gifProbe.height > 0, "exported GIF should decode to a non-empty image");
+    if (gifProbe.frames) {
+      assert.equal(gifProbe.frames, 3, "0.25 s at 12 fps should encode three GIF frames");
+      assert.ok(gifProbe.delays.every(delay => delay === 80000),
+        "GIF frame delays should follow the clip frame rate (83 ms rounded to 8 centiseconds)");
+    }
     assert.deepEqual(animationErrors, [],
-      "animation project restore and frame-sequence export should not throw runtime errors");
+      "animation project restore, frame-sequence and GIF exports should not throw runtime errors");
 
     // Scrubbing is a preview, not a workspace edit. Leaving the workspace must
     // persist the base settings while retaining the clip for the next visit.
@@ -2222,7 +2293,26 @@ async function downloadFrom(page, selector) {
     await v2Page.waitForFunction(previous => document.querySelector("#algorithm")?.value !== previous, algorithmBeforeShortcut);
     assert.notEqual(await v2Page.locator("#algorithm").inputValue(), algorithmBeforeShortcut,
       "the ] shortcut should step to the next algorithm");
-    assert.deepEqual(v2Errors, [], "v2.0 UI, presets, effect parameters and export flows should not throw runtime errors");
+
+    // Settings edited before the first scrub become the animation base, and native switches toggle once.
+    await v2Page.locator("#threshold").evaluate(el => {
+      el.value = "35"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await v2Page.locator("#animationScrub").evaluate(el => { el.value = "500"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    await v2Page.waitForTimeout(200);
+    assert.equal(await v2Page.locator("#threshold").inputValue(), "35",
+      "a setting edited before the first scrub should become the animation base instead of rolling back");
+    if (await v2Page.locator("#invert").isChecked()) await v2Page.locator("#invert").click();
+    await v2Page.locator("#invert").click();
+    assert.equal(await v2Page.locator("#invert").isChecked(), true,
+      "invert should toggle once per click without the workspace click handler resetting it");
+    const invertedBg = await v2Page.locator("#invert").evaluate(el => getComputedStyle(el).backgroundImage);
+    assert.notEqual(invertedBg, "none", "checked invert switch should visibly change its background state");
+    assert.equal(await v2Page.evaluate(() => JSON.parse(localStorage.getItem("tgrmlithering-workspaces")).editor.invert), true,
+      "invert checkbox state should persist to the editor workspace");
+    assert.equal(await v2Page.evaluate(() => document.body.hasAttribute("onclick") || typeof document.body.onclick === "function"), false,
+      "the body element must not receive a workspace navigation click handler");
+    assert.deepEqual(v2Errors, [], "v2.1 UI, presets, effect parameters and export flows should not throw runtime errors");
     await v2Page.close();
 
     // Video Lab: Animation Studio keyframes are evaluated at the video's current time.
@@ -2253,6 +2343,7 @@ async function downloadFrom(page, selector) {
     await videoAnimPage.waitForFunction(() => window.__tgrmAnimationStatus?.().videoMode === true);
     assert.equal(await videoAnimPage.locator("#animationDock").isVisible(), true, "Video Lab should show the Animation Studio timeline");
     assert.equal(await videoAnimPage.locator("#animationExportFrames").isHidden(), true, "video timeline should defer export to Video Lab WebM");
+    assert.equal(await videoAnimPage.locator("#animationExportGif").isHidden(), true, "GIF frame animation export should be hidden in Video Lab");
     assert.equal(await videoAnimPage.locator("#topExport").isVisible(), false, "global still-image export should stay hidden in Video Lab");
     const scrubVideoTimeline = async value => videoAnimPage.locator("#animationScrub").evaluate((el, next) => { el.value = String(next); el.dispatchEvent(new Event("input", { bubbles: true })); }, value);
     await videoAnimPage.locator("#animationTrack").selectOption("threshold");
@@ -2292,8 +2383,16 @@ async function downloadFrom(page, selector) {
     assert.equal(await livePage.locator("#exportControl").isVisible(), false, "still-image export controls belong outside Live Camera");
     assert.equal(await livePage.locator("#topExport").isVisible(), false, "global still-image export should stay hidden in Live Camera");
     await livePage.locator("#liveStart").click();
-    await livePage.waitForFunction(() => document.querySelector("#liveStage")?.classList.contains("is-live") && document.querySelector("#liveOutput")?.width > 1, null, { timeout: 15000 });
-    await livePage.waitForFunction(() => !document.querySelector("#liveRecord")?.disabled, null, { timeout: 10000 });
+    try {
+      await livePage.waitForFunction(() => {
+        const status = window.__tgrmLiveStatus?.();
+        return status && status.active && status.ready && status.sourceWidth >= 16 && !document.querySelector("#liveRecord")?.disabled;
+      }, null, { timeout: 25000 });
+    } catch (error) {
+      const diagnostics = await livePage.evaluate(() => ({ status: window.__tgrmLiveStatus?.(), toast: document.querySelector("#toast")?.textContent }));
+      console.error("Live Camera readiness diagnostics:", JSON.stringify(diagnostics), "page errors:", JSON.stringify(liveErrors));
+      throw error;
+    }
     const liveState = await livePage.evaluate(() => ({ width: document.querySelector("#liveOutput").width, height: document.querySelector("#liveOutput").height, engine: document.body.dataset.liveProcessingEngine }));
     assert.ok(liveState.width > 1 && liveState.height > 1 && ["worker", "main"].includes(liveState.engine), "Live Camera should render frames through the bounded processing pipeline");
     await livePage.locator("#liveMirror").click();
@@ -2311,6 +2410,61 @@ async function downloadFrom(page, selector) {
     assert.equal(await livePage.locator("#topExport").isVisible(), true, "Editor export button should return after a camera snapshot");
     assert.deepEqual(liveErrors, [], "Live Camera preview, recording and snapshot should not throw runtime errors");
     await liveContext.close();
+
+    // Worker parity: source-derived palettes and animated temporal phase must reach the Worker renderer.
+    const workerFeaturePage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const workerFeatureErrors = [];
+    workerFeaturePage.on("pageerror", error => workerFeatureErrors.push(error.stack || error.message));
+    await workerFeaturePage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await workerFeaturePage.waitForFunction(() => document.querySelector("#output")?.width > 0 && typeof window.__tgrmlitherWaitForPreview === "function");
+    const workerFixture = await workerFeaturePage.evaluate(() => {
+      const canvas = document.createElement("canvas"); canvas.width = 1024; canvas.height = 900;
+      const context = canvas.getContext("2d"), gradient = context.createLinearGradient(0, 0, 1024, 900);
+      gradient.addColorStop(0, "#132a4a"); gradient.addColorStop(.5, "#d07a26"); gradient.addColorStop(1, "#f3e3ab");
+      context.fillStyle = gradient; context.fillRect(0, 0, 1024, 900);
+      for (let index = 0; index < 60; index++) {
+        context.fillStyle = `hsl(${index * 37} 70% ${35 + index % 40}%)`;
+        context.beginPath(); context.arc((index * 173) % 1024, (index * 131) % 900, 25 + (index * 7) % 90, 0, 7); context.fill();
+      }
+      return canvas.toDataURL("image/png");
+    });
+    const settleWorkerRender = async () => {
+      await workerFeaturePage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await workerFeaturePage.evaluate(() => window.__tgrmlitherWaitForPreview());
+      await workerFeaturePage.waitForFunction(() => document.body.dataset.processingPending !== "true");
+      await workerFeaturePage.waitForTimeout(120);
+    };
+    await workerFeaturePage.locator("#imageInput").setInputFiles({ name: "worker-feature-fixture.png", mimeType: "image/png", buffer: Buffer.from(workerFixture.split(",")[1], "base64") });
+    await workerFeaturePage.waitForFunction(() => document.querySelector("#filename")?.textContent.includes("worker-feature-fixture.png"));
+    await workerFeaturePage.waitForFunction(() => document.body.dataset.processingEngine === "worker" && document.body.dataset.processingPending === "false", null, { timeout: 30000 });
+    await workerFeaturePage.locator("#colorMode").selectOption("source");
+    await workerFeaturePage.locator('.palette[data-palette="cyber"]').click();
+    await settleWorkerRender();
+    const sourceCyberShot = await workerFeaturePage.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    await workerFeaturePage.locator('.palette[data-palette="vapor"]').click();
+    await settleWorkerRender();
+    const sourceVaporShot = await workerFeaturePage.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    assert.equal(sourceCyberShot, sourceVaporShot,
+      "source-derived palette mode must ignore the selected built-in palette in the Worker just as it does on the main thread");
+    await workerFeaturePage.locator("#effect-scanlines").click();
+    await workerFeaturePage.locator('#generalEffectsControl [data-effect-strength="scanlines"]').evaluate(el => {
+      el.value = "100"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settleWorkerRender();
+    const scrubWorkerFrame = async timeMs => {
+      await workerFeaturePage.locator("#animationScrub").evaluate((el, value) => { el.value = String(value); el.dispatchEvent(new Event("input", { bubbles: true })); }, timeMs);
+      await workerFeaturePage.waitForFunction(value => window.__tgrmAnimationStatus().timeMs === value, timeMs);
+      await workerFeaturePage.waitForTimeout(180);
+      await settleWorkerRender();
+      return workerFeaturePage.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    };
+    const workerShot0 = await scrubWorkerFrame(0), workerShot250 = await scrubWorkerFrame(250);
+    assert.notEqual(workerShot0, workerShot250,
+      "temporal animation phase must survive the Worker request so scanline motion animates on large images");
+    assert.equal(await workerFeaturePage.evaluate(() => document.body.dataset.processingEngine), "worker",
+      "large-image animation checks should execute through the Worker renderer");
+    assert.deepEqual(workerFeatureErrors, [], "Worker palette and temporal parity checks should not throw runtime errors");
+    await workerFeaturePage.close();
 
     assert.deepEqual(errors, [], "the app should not throw uncaught browser runtime errors");
     console.log("TGRMLither smoke tests passed: workspace isolation, click-tested effects, responsive layout, every algorithm, project/palette/image exports, video timeline/WebM export, and batch processing.");

@@ -1,10 +1,21 @@
-# TGRMLither 2.0
+# TGRMLither 2.1
 
-**Браузерная студия графики: дизеринг, пиксель-арт, полутона, глитч, ASCII, видео и живая камера.**
+**Браузерная студия графики: дизеринг, пиксель-арт, полутона, глитч, ASCII, GIF/видео и живая камера.**
 
 Всё обрабатывается локально на вашем устройстве: изображения, кадры видео и камера никуда не загружаются.
 
 [Открыть онлайн](https://truegromle-boop.github.io/TGRMLither/) · [Скачать Portable-релиз](https://github.com/truegromle-boop/TGRMLither/releases/latest) · [Исходники](https://github.com/truegromle-boop/TGRMLither)
+
+---
+
+## Что нового в 2.1
+
+- **Анимированный GIF-экспорт** — детерминированная запись GIF89a прямо в браузере, без кодеков и MediaRecorder: точная палитра для кадров до 256 цветов, медианное квантование для богатых оттенков, прозрачность, зацикливание, прогресс и отмена. Кнопка «↓ GIF · анимация» в Animation Studio и горячая клавиша `G`.
+- **Исправлено удаление ключевого кадра** — если на дорожке оставался Temporal Variation (осциллятор), он больше не пропадает вместе с последним ключевым кадром.
+- **Защита от расхождения рендерера** — новый `tools/check-engine-sync.cjs` в CI сравнивает 13 общих функций и ordered-ветку между `index.html` и `processing-worker.js`.
+- **Автономный HTML** теперь встраивает и `gif-encoder.js`, поэтому GIF-экспорт работает в офлайн-файле.
+- **Доступность** — исправлен контраст технических подписей в современной теме (проверено axe-core).
+- Portable-релиз включает `gif-encoder.js` и проверяет его наличие при сборке.
 
 ---
 
@@ -43,7 +54,7 @@
 
 - **Растр:** PNG (альфа-канал), JPEG (качество 70–100%), WebP; масштаб 1×, 2×, 4×, 8× без сглаживания.
 - **Вектор:** цветной SVG, чёрно-белый SVG с порогом, CMYK-пластины (C/M/Y/K отдельными слоями Inkscape) с настройкой DPI (72–1200) и размера точки.
-- **Движение:** PNG-серия в ZIP (до 600 кадров, 48 МБ), MP4/WebM через MediaRecorder (если кодек поддерживается браузером), WebM из Video Lab и Live Camera.
+- **Движение:** PNG-серия в ZIP (до 600 кадров, 48 МБ), анимированный GIF (до 300 кадров, 96 МБ, без зависимости от видеокодека), MP4/WebM через MediaRecorder (если кодек поддерживается браузером), WebM из Video Lab и Live Camera.
 - **Проект:** `.tgrmlither.json` с исходником, настройками всех пространств и клипом анимации; автономный `TGRMLither-offline.html`.
 
 ---
@@ -60,6 +71,7 @@
 | `C` | Сравнение до / после (Редактор) |
 | `[` / `]` | Предыдущий / следующий алгоритм |
 | `Space` | Воспроизвести / остановить анимацию |
+| `G` | Скачать анимированный GIF из текущей шкалы (Редактор, Shape Lab, Script Slayer) |
 | `?` | Открыть гид · `Esc` — закрыть окна |
 | `Ctrl+V` | Вставить изображение из буфера обмена |
 
@@ -75,7 +87,7 @@
 
 ### Portable-релиз
 
-Скачайте `TGRMLither-Portable-v2.0.0.zip` со страницы [Releases](https://github.com/truegromle-boop/TGRMLither/releases/latest) и распакуйте:
+Скачайте `TGRMLither-Portable-v2.1.0.zip` со страницы [Releases](https://github.com/truegromle-boop/TGRMLither/releases/latest) и распакуйте:
 
 - **Windows:** запустите `Launch-TGRMLither.bat`;
 - **macOS/Linux:** `./Launch-TGRMLither.sh`;
@@ -89,7 +101,7 @@ python -m http.server 8080
 # затем откройте http://127.0.0.1:8080/
 ```
 
-Или просто откройте `index.html` в браузере. Сборка не требуется: приложение состоит из `index.html`, `processing-worker.js` и `animation-engine.js`.
+Или просто откройте `index.html` в браузере. Сборка не требуется: приложение состоит из `index.html`, `processing-worker.js`, `animation-engine.js` и `gif-encoder.js`.
 
 ---
 
@@ -98,7 +110,7 @@ python -m http.server 8080
 - Изображения, видео, кадры камеры и аудио (только при записи со звуком) обрабатываются в браузере и не отправляются на сервер.
 - Шрифты Google Fonts (`Onest`, `IBM Plex Mono`) загружаются при наличии сети; без сети используются системные шрифты.
 - Service Worker (`sw.js`) кэширует оболочку, worker и движок анимации для офлайн-работы; при обновлении версии старые кэши `tgrmlither-*` очищаются.
-- Кнопка «Офлайн HTML» сохраняет один автономный файл со встроенным `animation-engine.js` (для работы всё равно нужен `processing-worker.js` рядом или fallback на основном потоке).
+- Кнопка «Офлайн HTML» сохраняет один автономный файл со встроенными `gif-encoder.js` и `animation-engine.js` (для фоновой обработки всё равно нужен `processing-worker.js` рядом или используется fallback на основном потоке).
 
 ---
 
@@ -110,7 +122,7 @@ python -m http.server 8080
 | Проект JSON | до 160 МБ; исходник только как data URL (PNG/JPEG/WebP), внешние ссылки не загружаются |
 | Пакетная обработка | до 500 файлов, суммарные результаты до 128 МБ, ZIP до 64 МБ |
 | Видео / камера | до 2,4 Мп на кадр, живой темп ~24 fps; кодек записи зависит от браузера |
-| Анимация | до 600 кадров, PNG-серия до 48 МБ, видео до 128 МБ |
+| Анимация | до 600 кадров, PNG-серия до 48 МБ, GIF до 300 кадров / 200 млн пикселей / 96 МБ, видео до 128 МБ |
 | Worker | включается для крупных изображений (≥ 786 432 px); при ошибке/таймауте автоматически используется основной поток |
 | Восстановление | Canvas context loss/restore, тайм-ауты декодирования и worker-запросов, резервные копии localStorage с проверкой контрольной суммы |
 
@@ -129,10 +141,10 @@ TGRMLither — независимая реализация, вдохновлён
 | Цветные палитры | встроенные, извлечение, обмен | 27 встроенных, Color Cat (2–16 цветов, 3 режима), редактор, блокировка цветов, библиотека, JSON |
 | Кисти/формы | Shape Shifter | Shape Lab: 4 полосы, формы, SVG-контур, библиотека, обмен кодами |
 | ASCII | Script Slayer | Script Slayer: 48 наборов, Neo Glow, TXT/WebM |
-| Видео и анимация | таймлайн, живой предпросмотр | Video Lab + Animation Studio по времени видео, ключевые кадры/осцилляторы, PNG ZIP, MP4/WebM, WebM со звуком |
+| Видео и анимация | таймлайн, живой предпросмотр | Video Lab + Animation Studio по времени видео, ключевые кадры/осцилляторы, PNG ZIP, детерминированный GIF, MP4/WebM, WebM со звуком |
 | Живая камера | не заявлена | **Live Camera**: дизеринг потока, зеркало, снимок в Редактор, запись WebM |
 | Печать | CMYK Halftone, чёрные векторы | CMYK-растр и 4 векторные пластины, SVG цвет/Ч-Б, DPI, порог |
-| Дополнительно | — | WebP и масштаб 1×–8×, офлайн-PWA, автономный HTML, русский интерфейс, гид и горячие клавиши |
+| Дополнительно | — | WebP и масштаб 1×–8×, детерминированный GIF-экспорт, офлайн-PWA, автономный HTML, русский интерфейс, гид и горячие клавиши |
 
 ---
 
@@ -140,10 +152,16 @@ TGRMLither — независимая реализация, вдохновлён
 
 ```bash
 node tests/animation-engine.test.cjs   # модульные тесты движка анимации
+node tests/gif-encoder.test.cjs        # структура GIF, палитры, LZW, лимиты
+node tools/check-engine-sync.cjs       # синхронность index.html и processing-worker.js
 # браузерные smoke-тесты (нужен Playwright и запущенный сервер на 127.0.0.1:4173):
 python -m http.server 4173 --bind 127.0.0.1
 PLAYWRIGHT_MODULE=/path/to/playwright node tests/smoke.cjs
+# доступность (нужен пакет axe-core; в CI устанавливается рядом с Playwright):
+AXE_MODULE=/path/to/axe-core/axe.min.js PLAYWRIGHT_MODULE=/path/to/playwright node tests/accessibility.cjs
 ```
+
+Подробный план развития до 3.0, аудит рисков и матрица сложностей — в [docs/DEVELOPMENT_PLAN_3.0.md](docs/DEVELOPMENT_PLAN_3.0.md).
 
 Для локального запуска smoke-тестов с системным Chrome можно задать `PLAYWRIGHT_EXECUTABLE_PATH`. Кросс-браузерный набор `tests/compat.cjs` запускается в CI для Chromium, Firefox и WebKit. CI также проверяет синтаксис встроенного JS, worker, launcher-скриптов и собирает Portable-релиз.
 
@@ -153,15 +171,17 @@ PLAYWRIGHT_MODULE=/path/to/playwright node tests/smoke.cjs
 index.html                интерфейс, стили и основной рендерер
 processing-worker.js      OffscreenCanvas-worker (копия алгоритмов для больших кадров)
 animation-engine.js       ключевые кадры, кривые, осцилляторы
+gif-encoder.js            потоковый GIF89a-кодировщик (exact palette + median cut + LZW)
 sw.js                     service worker и офлайн-кэш
 manifest.webmanifest      PWA-манифест
 portable/                 лаунчеры и README Portable-сборки
+tools/                    проверка синхронности рендерера и служебные скрипты
 tests/                    модульные и браузерные тесты
-docs/                     журнал проектирования Animation Studio
+docs/                     журнал Animation Studio и план развития 3.0
 .github/workflows/        деплой на GitHub Pages и сборка релиза
 ```
 
-> Алгоритмы в `index.html` и `processing-worker.js` должны оставаться синхронными: worker получает готовый `cfg` и выполняет ту же функцию `rasterPipeline`. При изменении рендерера обновляйте оба файла и прогоняйте smoke-тесты.
+> Алгоритмы в `index.html` и `processing-worker.js` должны оставаться синхронными: worker получает готовый `cfg` и выполняет ту же функцию `rasterPipeline`. `node tools/check-engine-sync.cjs` (запускается в CI) сверяет 13 общих функций и ordered-ветку; при изменении рендерера обновляйте оба файла и прогоняйте smoke-тесты.
 
 ---
 

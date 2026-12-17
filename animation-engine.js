@@ -184,7 +184,7 @@
     const track = clip.tracks[path];
     if (!track) return clip;
     track.keyframes = track.keyframes.filter(frame => frame.timeMs !== Math.round(Number(timeMs)));
-    if (!track.keyframes.length) delete clip.tracks[path];
+    if (!track.keyframes.length && !track.oscillator) delete clip.tracks[path];
     return clip;
   }
 

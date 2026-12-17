@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "tgrmlither-";
-const CACHE = "tgrmlither-v22";
-const ASSETS = ["./", "./index.html", "./processing-worker.js", "./animation-engine.js", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "tgrmlither-v23";
+const ASSETS = ["./", "./index.html", "./processing-worker.js", "./animation-engine.js", "./gif-encoder.js", "./manifest.webmanifest", "./icon.svg"];
 
 function inScope(url) {
   return url.origin === self.location.origin && url.href.startsWith(self.registration.scope);
@@ -32,27 +32,26 @@ self.addEventListener("fetch", event => {
   const navigation = request.mode === "navigate";
   if (!navigation && !appAssetPath(url)) return;
 
-  if (navigation) {
-    event.respondWith(fetch(request).catch(async () => {
-      const cache = await caches.open(CACHE);
-      const cached = await cache.match(new URL("./index.html", self.registration.scope).href);
-      if (cached) return cached;
-      return new Response("TGRMLither is offline and no cached app copy is available.", {
-        status: 503,
-        headers: { "Content-Type": "text/plain; charset=utf-8" }
-      });
-    }));
-    return;
-  }
-
+  // Network-first for the app shell and runtime assets: online users immediately get the new
+  // index/worker/engine matching a release; the versioned cache remains the offline fallback.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    const response = await fetch(request);
-    if (response.ok && response.type === "basic") {
-      try { await cache.put(request, response.clone()); } catch (error) { /* A cache failure must not block the app. */ }
+    try {
+      const response = await fetch(request, { cache: "no-store" });
+      if (response.ok && response.type === "basic") {
+        try { await cache.put(navigation ? new URL("./index.html", self.registration.scope).href : request, response.clone()); } catch (error) { /* A cache failure must not block the app. */ }
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(navigation ? new URL("./index.html", self.registration.scope).href : request);
+      if (cached) return cached;
+      if (navigation) {
+        return new Response("TGRMLither is offline and no cached app copy is available.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+      throw error;
     }
-    return response;
   })());
 });

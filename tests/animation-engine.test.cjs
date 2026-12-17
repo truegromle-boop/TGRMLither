@@ -160,4 +160,19 @@ assert.equal(hostileResult.shapeBands[0].size, 77,
 assert.equal(Object.prototype.polluted, undefined,
   "hostile imported tracks must not pollute Object.prototype");
 
-console.log("Animation engine tests passed: interpolation, easing, discrete tracks, nested paths, oscillators, limits and unsafe-path rejection.");
+// Removing the last keyframe must preserve a Temporal Variation oscillator on the same track.
+let oscillatorOnly = Engine.setOscillator(
+  Engine.setKeyframe(Engine.createClip({ durationMs: 1000 }), "brightness", 0, 0),
+  "brightness", { wave: "sine", amount: 12, frequency: 1 }
+);
+oscillatorOnly = Engine.removeKeyframe(oscillatorOnly, "brightness", 0);
+assert.ok(oscillatorOnly.tracks.brightness && oscillatorOnly.tracks.brightness.oscillator,
+  "removing the final keyframe must not discard an attached oscillator");
+assert.equal(oscillatorOnly.tracks.brightness.keyframes.length, 0);
+assert.notEqual(Engine.evaluate({ brightness: 0 }, oscillatorOnly, 250).brightness, 0,
+  "oscillator-only tracks must keep modulating values after keyframe removal");
+const withoutOscillator = Engine.setOscillator(oscillatorOnly, "brightness", null);
+assert.equal(withoutOscillator.tracks.brightness, undefined,
+  "removing the oscillator from an empty track should delete the track");
+
+console.log("Animation engine tests passed: interpolation, easing, discrete tracks, nested paths, oscillators, oscillator-preserving keyframe removal, limits and unsafe-path rejection.");

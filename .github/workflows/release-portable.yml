@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version without the v prefix (for example 2.0.0)"
+        description: "Release version without the v prefix (for example 2.1.0)"
         required: true
-        default: "2.0.0"
+        default: "2.1.0"
         type: string
 
 permissions:
@@ -24,15 +24,36 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
+          persist-credentials: false
+
+      - name: Validate release version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Release version must use the MAJOR.MINOR.PATCH form (for example 2.1.0)." >&2
+            exit 1
+          fi
+
+      - name: Validate source before packaging
+        run: |
+          set -euo pipefail
+          node --check animation-engine.js
+          node --check gif-encoder.js
+          node --check processing-worker.js
+          node tests/animation-engine.test.cjs
+          node tests/gif-encoder.test.cjs
+          node tools/check-engine-sync.cjs
 
       - name: Prepare portable folder
         shell: bash
         env:
-          VERSION: ${{ inputs.version || '2.0.0' }}
+          VERSION: ${{ inputs.version || '2.1.0' }}
         run: |
           set -euo pipefail
           mkdir -p "dist/TGRMLither-Portable"
-          cp index.html processing-worker.js animation-engine.js manifest.webmanifest icon.svg sw.js LICENSE "dist/TGRMLither-Portable/"
+          cp index.html processing-worker.js animation-engine.js gif-encoder.js manifest.webmanifest icon.svg sw.js LICENSE "dist/TGRMLither-Portable/"
           cp portable/README-PORTABLE.txt portable/Launch-TGRMLither.bat portable/Launch-TGRMLither.sh "dist/TGRMLither-Portable/"
           cd dist
           zip -qr "TGRMLither-Portable-v${VERSION}.zip" "TGRMLither-Portable"
@@ -41,7 +62,7 @@ jobs:
       - name: Validate portable package contents
         shell: bash
         env:
-          VERSION: ${{ inputs.version || '2.0.0' }}
+          VERSION: ${{ inputs.version || '2.1.0' }}
         run: |
           set -euo pipefail
           test -x portable/Launch-TGRMLither.sh
@@ -66,6 +87,7 @@ jobs:
           unzip -p "dist/TGRMLither-Portable-v${VERSION}.zip" TGRMLither-Portable/Launch-TGRMLither.bat | grep -q 'http.server 8765'
           unzip -l "dist/TGRMLither-Portable-v${VERSION}.zip" | grep -q 'TGRMLither-Portable/processing-worker.js'
           unzip -l "dist/TGRMLither-Portable-v${VERSION}.zip" | grep -q 'TGRMLither-Portable/animation-engine.js'
+          unzip -l "dist/TGRMLither-Portable-v${VERSION}.zip" | grep -q 'TGRMLither-Portable/gif-encoder.js'
           python - <<'PY'
           import os
           import zipfile
@@ -80,24 +102,24 @@ jobs:
       - name: Create GitHub Release with portable archive
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version || '2.0.0' }}
+          tag_name: v${{ inputs.version || '2.1.0' }}
           target_commitish: main
-          name: TGRMLither v${{ inputs.version || '2.0.0' }}
+          name: TGRMLither v${{ inputs.version || '2.1.0' }}
           draft: false
           prerelease: false
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            dist/TGRMLither-Portable-v${{ inputs.version || '2.0.0' }}.zip
-            dist/TGRMLither-Portable-v${{ inputs.version || '2.0.0' }}.zip.sha256
+            dist/TGRMLither-Portable-v${{ inputs.version || '2.1.0' }}.zip
+            dist/TGRMLither-Portable-v${{ inputs.version || '2.1.0' }}.zip.sha256
           body: |
-            ## TGRMLither v${{ inputs.version || '2.0.0' }} Portable
+            ## TGRMLither v${{ inputs.version || '2.1.0' }} Portable
 
             - **Windows:** extract the ZIP and run `Launch-TGRMLither.bat`.
             - **macOS/Linux:** extract the ZIP and run `./Launch-TGRMLither.sh`.
             - Requires Python 3 for the local launcher; no app installer or Python packages are needed.
             - The editor processes images, video, camera frames and exports locally in your browser. Nothing is uploaded to a TGRMLither server.
             - If Python is unavailable, open `index.html` directly; some browser storage and offline features may be limited.
-            - Included in the archive: `index.html`, `processing-worker.js`, `animation-engine.js`, PWA assets and local launchers.
+            - Included in the archive: `index.html`, `processing-worker.js`, `animation-engine.js`, `gif-encoder.js`, PWA assets and local launchers.
 
             The SHA-256 checksum is included alongside the ZIP archive.
