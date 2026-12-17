@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Onest:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
-<meta name="description" content="TGRMLither — локальная мастерская дизеринга, пиксель-арта, полутонов, глитча и символьной графики.">
+<meta name="description" content="TGRMLither — локальная браузерная мастерская дизеринга, пиксель-арта, полутонов, глитча, ASCII, видео и живой камеры.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>TGRMLither — Browser Image Studio</title>
@@ -335,6 +335,8 @@ body[data-theme="paper"] .btn,body[data-theme="paper"] .select,body[data-theme="
 .range-number{width:60px;min-width:48px;flex:0 0 60px;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font:500 11px/1.3 var(--mono-font);font-variant-numeric:tabular-nums}
 .fieldtop label{flex:1;min-width:0}
 .fieldtop .val{flex:0 0 auto}
+/* The exact-value number field already shows the unit; keep the decorative output only as a fallback. */
+.fieldtop:has(.range-number) .val{display:none!important}
 .export-modal input[type=range]{width:100%;accent-color:var(--acid)}
 
 /* Restored shared component styling, now themed independently from the optional XP shell. */
@@ -995,19 +997,69 @@ body[data-shell="xp"] .effect-control{border-radius:0!important}
 .animation-progress{width:100%;height:5px;margin-top:9px;overflow:hidden;border-radius:5px;background:var(--panel2)}.animation-progress>span{display:block;width:0;height:100%;background:var(--acid);transition:width .1s linear}.animation-export{margin-top:10px}.animation-export .btn{min-height:34px}
 @media(max-width:740px){.animation-dock{padding:10px;margin:12px 0 18px}.animation-head{align-items:flex-start;flex-direction:column}.animation-toolbar{grid-template-columns:1fr 1fr}.animation-track-field{grid-column:1/-1}.animation-modulators .animation-field{flex:1 1 90px;width:auto}.animation-lane{grid-template-columns:100px minmax(0,1fr);gap:5px}.animation-scrub{grid-template-columns:48px minmax(0,1fr) 48px;padding:7px}.animation-lanes{max-height:180px}}
 .active-palette-row{grid-template-columns:24px minmax(0,1fr) 64px 30px 30px!important}.active-palette-lock[aria-pressed=true]{border-color:var(--acid);color:var(--acid)}
+/* Granular effect controls: visible in Advanced mode for enabled effects. */
+.effect-params{display:none;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);gap:5px}
+body[data-inspector-level="advanced"] .effect-control.is-active .effect-params{display:grid}
+.effect-param{display:grid;grid-template-columns:minmax(78px,1fr) minmax(0,1.35fr) 36px;gap:6px;align-items:center;min-width:0;font:500 10px/1.3 var(--ui-font);color:var(--muted)}
+.effect-param>span{min-width:0;overflow-wrap:anywhere}
+.effect-param input[type="range"]{width:100%;min-width:0;height:4px;accent-color:var(--acid);cursor:pointer;touch-action:pan-y}
+.effect-param output{text-align:right;font:600 10px/1.3 var(--mono-font);color:var(--acid);font-variant-numeric:tabular-nums}
+body[data-shell="xp"] .effect-params{border-top-color:#b5c7da}
+body[data-shell="xp"] .effect-param{font:11px/1.3 Tahoma,"Microsoft Sans Serif",Arial,sans-serif;color:#304b68}
+body[data-shell="xp"] .effect-param output{font:600 10px/1.3 Tahoma,Arial,sans-serif;color:#174f8c}
+body[data-shell="xp"] .effect-param input[type="range"]{accent-color:#316ac5}
+@media(max-width:740px){.effect-param{grid-template-columns:minmax(82px,1fr) minmax(0,1.2fr) 38px;font-size:11px}}
+.color-cat-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.color-cat-row label{display:grid;gap:3px;min-width:0;font:600 9px/1.3 var(--ui-font);color:var(--muted)}
+.color-cat-row .select{width:100%;min-width:0;max-width:none;padding:6px;font-size:11px}
+body[data-shell="xp"] .color-cat-row label{font:11px/1.3 Tahoma,Arial,sans-serif;color:#304b68}
+.preset-cats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.preset-cat{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:6px 12px;min-height:32px;font:650 11px/1.3 var(--ui-font);cursor:pointer}
+.preset-cat:hover{border-color:var(--acid);color:var(--text)}
+.preset-cat.active{background:var(--acid);border-color:var(--acid);color:#14170f}
+body[data-shell="xp"] .preset-cat{border-radius:0;border-color:#8fa5be;background:linear-gradient(#fff,#e1e8f0);color:#174f8c;font:600 11px/1.3 Tahoma,Arial,sans-serif;box-shadow:inset 1px 1px #fff}
+body[data-shell="xp"] .preset-cat:hover{border-color:#4b88c9;background:linear-gradient(#edf6ff,#cfe4ff);color:#003c74}
+body[data-shell="xp"] .preset-cat.active{border-color:#3c7ec4;background:linear-gradient(#cfe4ff,#9dc4ef);color:#002f63}
+.help-modal{max-width:860px;width:100%;max-height:88vh;max-height:88dvh;overflow:auto;padding:20px}
+.help-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.help-head h2{margin:4px 0 5px}
+.help-head p{margin:0}
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.help-grid section{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:12px;min-width:0}
+.help-grid h3{margin:0 0 8px;font:800 12px/1.35 var(--ui-font);color:var(--text);letter-spacing:.02em}
+.help-grid ol,.help-grid ul{margin:0;padding-left:17px;display:grid;gap:6px;color:var(--muted);font-size:11px;line-height:1.5}
+.help-grid b{color:var(--text);font-weight:650}
+.help-keys{display:grid;gap:6px;font-size:11px;color:var(--muted)}
+.help-keys span{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.help-keys kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;padding:2px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--panel);color:var(--text);font:600 10px/1.3 var(--mono-font)}
+.help-modal .modalactions{margin-top:14px}
+body[data-shell="xp"] .help-grid section{background:#f3f4f0;border-color:#9aaec4;border-radius:0}
+body[data-shell="xp"] .help-grid h3{font:700 12px/1.35 Tahoma,Arial,sans-serif;color:#174f8c}
+body[data-shell="xp"] .help-grid ol,body[data-shell="xp"] .help-grid ul,body[data-shell="xp"] .help-keys{font:11px/1.5 Tahoma,Arial,sans-serif;color:#304b68}
+body[data-shell="xp"] .help-keys kbd{font:600 10px/1.3 Tahoma,Arial,sans-serif;border-radius:0;border-color:#8fa5be;background:linear-gradient(#fff,#e1e8f0);color:#174f8c}
+@media(max-width:740px){.help-grid{grid-template-columns:1fr}.help-modal{padding:14px}.help-head h2{font-size:15px}#liveEmpty{max-width:260px;padding:10px}#liveHint{font-size:11px}}
+#liveOutput{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated;background:var(--panel2);border:1px solid var(--line);box-shadow:0 8px 30px #0003}
+.live-stage:not(.is-live) #liveOutput{display:none}
+.live-stage.is-live #liveEmpty{display:none!important}
+#liveEmpty{display:block;position:absolute;max-width:370px}
+#liveRecord.recording{background:#c93827;border-color:#c93827;color:#fff}
+#liveRecord.recording:hover{background:#dc4635}
+body[data-shell="xp"] #liveOutput{border-color:#7f9db9;box-shadow:none;background:#fff}
+body[data-shell="xp"] #liveRecord.recording{background:linear-gradient(#f39a88,#c93827);border-color:#8f2a1d;color:#fff}
+body[data-shell="xp"] #liveMirror[aria-pressed="true"]{border-color:#4b88c9;background:linear-gradient(#edf6ff,#cfe4ff);color:#003c74}
 </style>
 </head>
 <body data-mode="editor" data-shell="xp" data-inspector-level="basic">
 <header>
 <a class="brand" href="#" id="homeLogo" aria-label="TGRMLither"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span><b>TGRMLither</b><small>PIXEL IMAGE STUDIO</small></span></a>
 <button class="btn primary" id="openImage" title="Загрузить изображение" aria-label="Загрузить изображение">▣ Загрузить</button>
-<nav class="topnav" aria-label="Рабочие пространства"><button class="navbtn active" data-mode="editor">Редактор</button><button class="navbtn" data-mode="presets">Пресеты</button><button class="navbtn" data-mode="shape">Shape Lab</button><button class="navbtn" data-mode="script">Script Slayer</button><button class="navbtn" data-mode="batch">Пакетно</button><button class="navbtn" data-mode="video">Видео</button></nav>
-<div class="topright"><span class="local"><i class="live"></i>локально</span><details class="theme-menu" id="themeMenu"><summary class="btn sm" title="Тема интерфейса и код обмена">◐</summary><div class="theme-menu-panel"><label for="themePicker">Тема интерфейса</label><select id="themePicker" class="select full"><option value="night">Acid Night</option><option value="terminal">Terminal Green</option><option value="violet">Violet Signal</option><option value="paper">Paper Studio</option><option value="custom">Моя тема</option></select><label for="shellPicker">Оболочка интерфейса</label><select id="shellPicker" class="select full"><option value="xp" selected>Windows XP Luna</option><option value="studio">Современная студия</option></select><div class="theme-custom-grid" id="themeCustomColors"><label>Фон<input type="color" id="themeColorBg" value="#11130f"></label><label>Панель<input type="color" id="themeColorPanel" value="#191c17"></label><label>Вложенная<input type="color" id="themeColorPanel2" value="#20241e"></label><label>Границы<input type="color" id="themeColorLine" value="#30372c"></label><label>Текст<input type="color" id="themeColorText" value="#eff3e9"></label><label>Вторичный<input type="color" id="themeColorMuted" value="#9aa393"></label><label>Акцент<input type="color" id="themeColorAcid" value="#cafa6a"></label><label>Второй акцент<input type="color" id="themeColorPurple" value="#b5a3ff"></label></div><button class="btn sm full" id="applyCustomTheme" type="button">Применить мои цвета</button><button class="btn sm full" id="makeThemeCode" type="button">↗ Создать / скопировать код темы</button><label for="themeCodeInput">Код темы для импорта</label><input type="text" id="themeCodeInput" placeholder="TGRMTHEME1:…" autocomplete="off"><button class="btn sm full" id="applyThemeCode" type="button">Применить код темы</button><div class="theme-custom-grid" style="margin-top:9px"><button class="btn sm" id="exportUserBackup" type="button">↓ Резервная копия</button><button class="btn sm" id="importUserBackup" type="button">↑ Восстановить</button></div><small class="theme-status" id="themeStatus">Тема сохраняется в этом браузере.</small></div></details><button class="btn" id="offlineBtn" title="Скачать автономную HTML-версию">↓ Офлайн HTML</button><button class="btn primary" id="topExport">↓ Экспорт</button></div>
+<nav class="topnav" aria-label="Рабочие пространства"><button class="navbtn active" data-mode="editor">Редактор</button><button class="navbtn" data-mode="presets">Пресеты</button><button class="navbtn" data-mode="shape">Shape Lab</button><button class="navbtn" data-mode="script">Script Slayer</button><button class="navbtn" data-mode="batch">Пакетно</button><button class="navbtn" data-mode="video">Видео</button><button class="navbtn" data-mode="live">Камера</button></nav>
+<div class="topright"><span class="local"><i class="live"></i>локально</span><button class="btn sm" id="helpBtn" type="button" title="Гид и горячие клавиши" aria-label="Гид и горячие клавиши">?</button><details class="theme-menu" id="themeMenu"><summary class="btn sm" title="Тема интерфейса и код обмена">◐</summary><div class="theme-menu-panel"><label for="themePicker">Тема интерфейса</label><select id="themePicker" class="select full"><option value="night">Acid Night</option><option value="terminal">Terminal Green</option><option value="violet">Violet Signal</option><option value="paper">Paper Studio</option><option value="custom">Моя тема</option></select><label for="shellPicker">Оболочка интерфейса</label><select id="shellPicker" class="select full"><option value="xp" selected>Windows XP Luna</option><option value="studio">Современная студия</option></select><div class="theme-custom-grid" id="themeCustomColors"><label>Фон<input type="color" id="themeColorBg" value="#11130f"></label><label>Панель<input type="color" id="themeColorPanel" value="#191c17"></label><label>Вложенная<input type="color" id="themeColorPanel2" value="#20241e"></label><label>Границы<input type="color" id="themeColorLine" value="#30372c"></label><label>Текст<input type="color" id="themeColorText" value="#eff3e9"></label><label>Вторичный<input type="color" id="themeColorMuted" value="#9aa393"></label><label>Акцент<input type="color" id="themeColorAcid" value="#cafa6a"></label><label>Второй акцент<input type="color" id="themeColorPurple" value="#b5a3ff"></label></div><button class="btn sm full" id="applyCustomTheme" type="button">Применить мои цвета</button><button class="btn sm full" id="makeThemeCode" type="button">↗ Создать / скопировать код темы</button><label for="themeCodeInput">Код темы для импорта</label><input type="text" id="themeCodeInput" placeholder="TGRMTHEME1:…" autocomplete="off"><button class="btn sm full" id="applyThemeCode" type="button">Применить код темы</button><div class="theme-custom-grid" style="margin-top:9px"><button class="btn sm" id="exportUserBackup" type="button">↓ Резервная копия</button><button class="btn sm" id="importUserBackup" type="button">↑ Восстановить</button></div><small class="theme-status" id="themeStatus">Тема сохраняется в этом браузере.</small></div></details><button class="btn" id="offlineBtn" title="Скачать автономную HTML-версию">↓ Офлайн HTML</button><button class="btn primary" id="topExport">↓ Экспорт</button></div>
 </header>
 <div class="layout">
 <main>
 <section id="editorView">
-<div class="heading"><div><div class="eyebrow" id="eyebrow">CREATIVE TOOLKIT / 01</div><h1 id="pageTitle">Редактор изображения<span style="color:var(--acid)">.</span></h1><p id="pageSubtitle">Изображение → алгоритм → собственный визуальный язык.</p></div><div class="badges"><span class="pill green">● ЖИВОЙ ПРОСМОТР</span><span class="pill">ОБРАБОТКА ЛОКАЛЬНО</span></div></div>
+<div class="heading"><div><div class="eyebrow" id="eyebrow">CREATIVE TOOLKIT / 01</div><h1 id="pageTitle">Редактор изображения<span style="color:var(--acid)">.</span></h1><p id="pageSubtitle">65 стилистических режимов, 27 палитр, 12 эффектов и независимый стек постобработки.</p></div><div class="badges"><span class="pill green">● ЖИВОЙ ПРОСМОТР</span><span class="pill">ОБРАБОТКА ЛОКАЛЬНО</span></div></div>
 <div class="stagebar"><span class="filename" id="filename">demo-image / 960 × 620</span><div class="stageactions" aria-label="Действия редактора"><div class="action-group" role="group" aria-label="История изменений"><button class="btn sm" id="undo" title="Отменить (Ctrl/Cmd+Z)" aria-label="Отменить" disabled>↶</button><button class="btn sm" id="redo" title="Повторить (Ctrl/Cmd+Shift+Z)" aria-label="Повторить" disabled>↷</button></div><div class="action-group" role="group" aria-label="Вид"><select class="select" id="zoom" aria-label="Масштаб"><option value="fit">Вписать</option><option value="100">100%</option><option value="50">50%</option><option value="150">150%</option></select><button class="btn sm" type="button" id="fullscreenBtn" title="Редактор на весь экран" aria-label="Редактор на весь экран">⛶</button></div><div class="action-group" role="group" aria-label="Творческие действия"><button class="btn sm" id="randomize" title="Случайный стиль">⤨ Случайный стиль</button><button class="btn sm" id="shuffle" title="Случайные настройки">⇄ Случайные настройки</button></div><div class="action-group" role="group" aria-label="Пресеты и проекты"><button class="btn sm" id="savePresetMenu" title="Сохранить настройки как пресет">☆ Пресет</button><button class="btn sm" id="saveProjectMenu" title="Сохранить проект">↓ Проект</button><button class="btn sm" id="openProjectMenu" title="Открыть проект">↑ Проект</button></div></div></div>
 <div class="stage" id="stage" aria-busy="false"><div class="canvaswrap" id="canvaswrap"><canvas id="output" aria-label="Предпросмотр"></canvas><canvas id="beforeOutput" class="compare-before hidden" aria-label="Оригинал для сравнения"></canvas><div id="compareDivider" class="compare-divider hidden" aria-hidden="true"></div></div><div class="image-loading hidden" id="imageLoading" role="status" aria-live="polite" aria-atomic="true"><span class="image-loading-spinner" aria-hidden="true"></span><span class="image-loading-copy"><strong id="imageLoadingTitle">Открываем изображение…</strong><small id="imageLoadingDetail">Файл обрабатывается локально</small></span></div><div class="empty" id="empty"><div class="emptyicon">▧</div><h2>Начните с изображения</h2><p>Загрузите фотографию, иллюстрацию или перетащите файл в это окно.</p><button class="btn primary" id="emptyOpen">Открыть изображение</button></div></div>
 <div class="stagefoot"><div class="stats"><span>Режим <b id="statAlgorithm">Bayer 4×4</b></span><span>Палитра <b id="statPalette">Moss Green</b></span><span>Шаг <b id="statScale">×5</b></span><span class="file-status" id="fileStatus" data-state="demo">Демо-пример</span></div><div><button class="textbtn" id="compareToggle" aria-pressed="false">↔ До / после</button><button class="textbtn" id="toggleOriginal">◉ Показать оригинал</button><label class="compare-controls hidden" id="compareControls"><span>Оригинал</span><input type="range" id="compareRange" min="0" max="100" value="50" aria-label="Граница сравнения до и после"><output id="compareValue">50%</output><span>Результат</span></label><span id="dimensions">960 × 620 px</span></div></div>
@@ -1020,13 +1072,19 @@ body[data-shell="xp"] .effect-control{border-radius:0!important}
 <div class="animation-scrub"><output id="animationTimeLabel">00:00.0</output><input id="animationScrub" type="range" min="0" max="5000" step="1" value="0" aria-label="Позиция в клипе"><output id="animationEndLabel">00:05.0</output></div><div id="animationLanes" class="animation-lanes"><div class="animation-empty">Добавьте ключевой кадр для создания первой дорожки.</div></div>
 <div class="animation-modulators"><div class="animation-status" id="animationSelectedTrackInfo">Выберите параметр и добавьте ключевые кадры.</div><div class="animation-field"><label for="animationWave">Temporal Variation</label><select id="animationWave"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="saw">Saw</option><option value="square">Square</option></select></div><div class="animation-field"><label for="animationAmplitude">Амплитуда</label><input id="animationAmplitude" type="number" min="-100" max="100" step="1" value="12"></div><div class="animation-field"><label for="animationFrequency">Частота · Hz</label><input id="animationFrequency" type="number" min="0.1" max="8" step="0.1" value="1"></div><button class="btn sm" id="animationOscillator" type="button">＋ Осциллятор</button></div>
 <div class="animation-export"><button class="btn sm" id="animationExportFrames" type="button">↓ PNG Sequence · ZIP</button><button class="btn sm" id="animationExportVideo" type="button">↓ Видео · MP4 / WebM</button><button class="btn sm" id="animationCancelExport" type="button" disabled>Отмена экспорта</button><span class="animation-status" id="animationExportStatus" role="status">Экспорт выполняется локально в браузере.</span></div><div class="animation-progress" aria-hidden="true"><span id="animationProgress"></span></div></section>
-<section id="presetsView" class="hidden"><div class="heading"><div><div class="eyebrow">КАТАЛОГ / ПРЕСЕТЫ</div><h1>Библиотека пресетов<span style="color:var(--acid)">.</span></h1><p>Выберите стиль и продолжайте редактировать настройки.</p></div><div class="preset-toolbar"><input class="select preset-search" id="presetSearch" type="search" placeholder="Поиск пресетов…" aria-label="Поиск пресетов"><button class="btn sm" id="savePresetLibrary">＋ Мой пресет</button><button class="btn sm" id="exportPresets">↓ JSON</button><button class="btn sm" id="importPresets">↑ Импорт</button></div></div><div class="presetgrid" id="presetGrid"></div><div class="card" style="margin-top:17px"><h2>Мои пресеты</h2><p>Ваши конфигурации сохраняются в этом браузере.</p><div class="filelist" id="customPresets"></div></div></section>
+<section id="presetsView" class="hidden"><div class="heading"><div><div class="eyebrow">КАТАЛОГ / ПРЕСЕТЫ</div><h1>Библиотека пресетов<span style="color:var(--acid)">.</span></h1><p>24 кураторских образа: дизеринг, ретро, глитч, принт, цвет и ASCII. Выберите стиль и продолжайте редактировать настройки.</p></div><div class="preset-toolbar"><input class="select preset-search" id="presetSearch" type="search" placeholder="Поиск: стиль, тег, название…" aria-label="Поиск пресетов"><button class="btn sm" id="savePresetLibrary">＋ Мой пресет</button><button class="btn sm" id="exportPresets">↓ JSON</button><button class="btn sm" id="importPresets">↑ Импорт</button></div></div><div class="preset-cats" id="presetCategories" role="group" aria-label="Категории пресетов"></div><div class="presetgrid" id="presetGrid"></div><div class="card" style="margin-top:17px"><h2>Мои пресеты</h2><p>Ваши конфигурации сохраняются в этом браузере.</p><div class="filelist" id="customPresets"></div></div></section>
 <section id="batchView" class="hidden"><div class="heading"><div><div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО / ПАКЕТЫ</div><h1>Пакетная обработка<span style="color:var(--acid)">.</span></h1><p>Одна конфигурация — несколько файлов. Локальная обработка.</p></div></div><div class="card"><h2>01 / Добавьте изображения</h2><p>Текущие параметры будут применены к каждому выбранному файлу.</p><div class="drop" id="batchDrop"><div style="font-size:25px;color:var(--acid)">⇧</div><strong>Перетащите файлы сюда</strong><p>PNG · JPG · WEBP · несколько изображений</p><button class="btn" id="batchBrowse">Выбрать файлы</button></div><div class="filelist" id="batchList"></div><div class="batch-progress-meta"><span id="batchProgressLabel" role="status" aria-live="polite">Ожидает файлов</span><span id="batchProgressCount">0 / 0</span></div><div class="progress" id="batchProgressTrack" role="progressbar" aria-label="Прогресс пакетной обработки" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="batchProgress"></i></div><div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="runBatch">▶ Обработать всё</button><button class="btn" id="cancelBatch" type="button" hidden>Отменить</button><button class="btn" id="downloadBatchZip" disabled>↓ Скачать всё ZIP</button><button class="btn" id="clearBatch">Очистить</button></div></div><div class="card"><h2>02 / Результаты</h2><p>Скачивайте PNG по отдельности или соберите все готовые изображения в один ZIP-архив.</p><div class="filelist" id="batchResults"><span style="font-size:10px;color:var(--muted)">Пока нет результатов.</span></div></div></section>
 <section id="videoView" class="hidden">
   <div class="heading"><div><div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО / ВИДЕО</div><h1>Обработка видео<span style="color:var(--acid)">.</span></h1><p>Обработка видеокадров на лету, перемотка и экспорт результата.</p></div></div>
   <div class="stagebar"><span class="filename" id="videoFilename">Видео не загружено</span><div class="stageactions"><button class="btn sm" id="videoOpen">▣ Открыть видео</button><button class="btn sm" id="videoPlay">▶ Воспроизвести</button><button class="btn sm" id="videoExport">↓ WebM</button></div></div>
   <div class="stage video-stage" id="videoStage"><canvas id="videoOutput" aria-label="Предпросмотр обработанного видео"></canvas><div class="empty" id="videoEmpty"><div class="emptyicon">▤</div><h2>Откройте видео</h2><p>MP4 и WebM; MOV — если браузер поддерживает его контейнер и кодеки. Для стабильной работы обработка ограничена 2,4 Мп на кадр; Full HD остаётся без уменьшения. Выберите алгоритм и эффекты справа, затем просмотрите результат или запишите обработанное видео в WebM.</p><button class="btn primary" id="videoEmptyOpen">Выбрать видео</button></div></div>
   <div class="video-timeline"><div class="video-time-row"><span id="videoTimeLabel">00:00.0</span><input id="videoTimeline" type="range" min="0" max="0" step="0.01" value="0" aria-label="Позиция на временной шкале"><span id="videoDurationLabel">00:00.0</span></div><div class="video-hint">Перемещайте ползунок, чтобы точно выбрать кадр. Экспорт записывает обработанное изображение с холста.</div></div>
+</section>
+<section id="liveView" class="hidden">
+  <div class="heading"><div><div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО / LIVE CAMERA</div><h1>Камера в прямом эфире<span style="color:var(--acid)">.</span></h1><p>Живой дизеринг веб-камеры: кадры обрабатываются локально и никуда не отправляются.</p></div></div>
+  <div class="stagebar"><span class="filename" id="liveFilename">Камера не активна</span><div class="stageactions"><button class="btn sm" id="liveStart">● Включить камеру</button><button class="btn sm" id="liveSwitch" disabled>⇄ Сменить камеру</button><button class="btn sm" id="liveMirror" aria-pressed="false" disabled>Зеркало</button><button class="btn sm" id="liveSnapshot" disabled>▣ Снимок в редактор</button><button class="btn sm" id="liveRecord" disabled>● Запись WebM</button></div></div>
+  <div class="stage video-stage live-stage" id="liveStage"><canvas id="liveOutput" aria-label="Обработанный поток камеры"></canvas><div class="empty" id="liveEmpty"><div class="emptyicon">◉</div><h2>Включите камеру</h2><p>Браузер запросит разрешение на доступ к веб-камере. Поток обрабатывается выбранным алгоритмом, палитрой и эффектами в реальном времени; звук и видео не покидают устройство. Снимок можно продолжить редактировать в Редакторе, а запись сохранить в WebM.</p><button class="btn primary" id="liveEmptyStart">Включить камеру</button></div></div>
+  <div class="video-timeline"><div class="video-hint" id="liveHint">Совет: выберите алгоритм и эффекты справа — изменения применятся к живому потоку сразу. «Снимок в редактор» переносит текущий обработанный кадр, «Запись WebM» записывает поток (со звуком микрофона, если разрешён). Нажмите «Остановить», чтобы завершить запись и скачать файл.</div></div>
 </section>
 </main>
 <aside class="right" id="inspector">
@@ -1060,7 +1118,7 @@ body[data-shell="xp"] .effect-control{border-radius:0!important}
 <div class="field" style="margin-top:12px"><div class="fieldtop"><label for="colorMode">Цветовой режим</label></div><select class="select full" id="colorMode"><option value="color">Цветная палитра</option><option value="source">Палитра исходника</option><option value="mono">Монохром</option><option value="duo">Два тона</option></select></div>
 <div class="custom-colors"><div class="custom-colors-head"><span>Собственные цвета</span><span>4 цвета</span></div><div class="color-grid">
 <label class="color-pick">Тень<input type="color" id="customColor1" value="#10160f"></label><label class="color-pick">Тёмный<input type="color" id="customColor2" value="#334b2b"></label><label class="color-pick">Светлый<input type="color" id="customColor3" value="#7a9a47"></label><label class="color-pick">Свет<input type="color" id="customColor4" value="#d9efad"></label>
-</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px"><button class="btn sm" id="useCustomPalette">Моя палитра</button><button class="btn sm" id="extractPalette">Извлечь из фото</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px"><button class="btn sm" id="exportPalette">↓ Палитра JSON</button><button class="btn sm" id="importPalette">↑ Палитра JSON</button></div></div>
+</div><div class="color-cat-row"><label>Color Cat · цветов<select id="paletteExtractCount" class="select"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option></select></label><label>Режим<select id="paletteExtractMode" class="select"><option value="balanced">Баланс</option><option value="vibrant">Яркие</option><option value="tonal">Полутона</option></select></label></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px"><button class="btn sm" id="extractPalette">Color Cat · извлечь</button><button class="btn sm" id="useCustomPalette">Моя палитра</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px"><button class="btn sm" id="exportPalette">↓ Палитра JSON</button><button class="btn sm" id="importPalette">↑ Палитра JSON</button></div></div>
 <div class="palette-library">
  <div class="palette-library-head"><strong>Библиотека палитр</strong><small id="paletteLibraryCount">0 сохранено</small></div>
  <input type="text" id="paletteLibraryName" maxlength="48" placeholder="Название активной палитры">
@@ -1082,6 +1140,8 @@ body[data-shell="xp"] .effect-control{border-radius:0!important}
 <div class="effect-control"><div class="effect"><button type="button" class="effect-toggle" role="checkbox" aria-checked="false" id="effect-lick" data-effect="lick" aria-label="Включить эффект lick"></button><label for="effect-lick">Lick · painterly</label><small>TEXTURE</small></div><div class="effect-intensity"><input type="range" min="0" max="100" value="50" data-effect-strength="lick" aria-label="lick intensity"><output id="strength-lick">50%</output></div></div>
 <div class="effect-control"><div class="effect"><button type="button" class="effect-toggle" role="checkbox" aria-checked="false" id="effect-stress" data-effect="stress" aria-label="Включить эффект stress"></button><label for="effect-stress">Stress Relief</label><small>WARP</small></div><div class="effect-intensity"><input type="range" min="0" max="100" value="50" data-effect-strength="stress" aria-label="stress intensity"><output id="strength-stress">50%</output></div></div>
 <div class="effect-control"><div class="effect"><button type="button" class="effect-toggle" role="checkbox" aria-checked="false" id="effect-modlines" data-effect="modlines" aria-label="Включить эффект modlines"></button><label for="effect-modlines">Modulation Lines</label><small>LINES</small></div><div class="effect-intensity"><input type="range" min="0" max="100" value="50" data-effect-strength="modlines" aria-label="modulation intensity"><output id="strength-modlines">50%</output></div></div>
+<div class="effect-control"><div class="effect"><button type="button" class="effect-toggle" role="checkbox" aria-checked="false" id="effect-ripple" data-effect="ripple" aria-label="Включить эффект ripple"></button><label for="effect-ripple">Ripple distortion</label><small>WAVE</small></div><div class="effect-intensity"><input type="range" min="0" max="100" value="50" data-effect-strength="ripple" aria-label="ripple intensity"><output id="strength-ripple">50%</output></div></div>
+<div class="effect-control"><div class="effect"><button type="button" class="effect-toggle" role="checkbox" aria-checked="false" id="effect-crtBend" data-effect="crtBend" aria-label="Включить эффект crtBend"></button><label for="effect-crtBend">CRT Bend</label><small>LENS</small></div><div class="effect-intensity"><input type="range" min="0" max="100" value="50" data-effect-strength="crtBend" aria-label="crtBend intensity"><output id="strength-crtBend">50%</output></div></div>
 </div></section><section class="control" id="algorithmStackControl">
 <div class="controltitle"><span>05 / Стек алгоритмов</span><small>COMPOSITE PIPELINE</small></div>
 <p style="font-size:10px;color:var(--muted);margin:0 0 9px">Накладывайте несколько алгоритмов друг на друга, задавайте прозрачность, смешивание и порядок. До 4 дополнительных слоёв.</p>
@@ -1129,7 +1189,7 @@ body[data-shell="xp"] .effect-control{border-radius:0!important}
 <input class="hidden" type="file" id="batchInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple>
 <input class="hidden" type="file" id="projectInput" accept=".json,application/json"><input class="hidden" type="file" id="paletteInput" accept=".json,application/json"><input class="hidden" type="file" id="presetInput" accept=".json,application/json"><input class="hidden" type="file" id="paletteLibraryInput" accept=".json,application/json"><input class="hidden" type="file" id="userBackupInput" accept=".json,application/json">
 <div class="toast" id="toast" role="status"></div>
-<div class="modalbg hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle"><div class="modal export-modal"><h2 id="exportModalTitle">Экспорт результата</h2><p>Выберите формат и проверьте параметры перед сохранением файла.</p><div class="export-fields"><div><label for="exportFormat">Что экспортировать</label><select id="exportFormat" class="select full"><option value="png">PNG — изображение с прозрачностью</option><option value="jpeg">JPEG — фотография, сжатие</option><option value="svgColor">SVG — цветной вектор</option><option value="svgBlack">SVG — чёрно-белый вектор</option><option value="svgCmyk">SVG — CMYK-пластины</option><option value="project">Проект TGRMLither (JSON)</option><option value="copy">Копировать результат</option></select></div><div class="hidden" id="exportJpegSettings"><label for="exportJpegQuality">Качество JPEG · <output id="exportJpegQualityValue">94%</output></label><input type="range" id="exportJpegQuality" min="70" max="100" value="94"></div><div class="export-note" id="exportSummary">Локальная обработка · файл не загружается на сервер.</div></div><div class="modalactions"><button class="btn" id="exportCancel" type="button">Отмена</button><button class="btn primary" id="exportConfirm" type="button">Экспортировать</button></div></div></div><div class="modalbg hidden" id="modal"><div class="modal"><h2 id="modalTitle">Сохранить пресет</h2><p>Название будет сохранено локально в браузере.</p><input id="presetName" maxlength="48" placeholder="Например, Moss print"><div class="modalactions"><button class="btn" id="modalCancel">Отмена</button><button class="btn primary" id="modalSave">Сохранить</button></div></div></div>
+<div class="modalbg hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle"><div class="modal help-modal"><div class="help-head"><div><div class="eyebrow">TGRMLither 2.0 · ЛОКАЛЬНАЯ СТУДИЯ</div><h2 id="helpModalTitle">Гид по мастерской</h2><p>Всё считается в браузере: изображения, видео и камера не отправляются на сервер.</p></div><button class="btn sm" id="helpClose" type="button" aria-label="Закрыть гид">×</button></div><div class="help-grid"><section><h3>Быстрый старт</h3><ol><li><b>Загрузите изображение</b> кнопкой «Загрузить», перетащите файл, вставьте из буфера (Ctrl+V) или нажмите «Демо» в пустом холсте.</li><li><b>Выберите алгоритм и палитру</b> в инспекторе справа. Поиск и ★ помогают держать любимые режимы под рукой.</li><li><b>Настройте характер:</b> включите эффекты, откройте «Дополнительно» для их параметров, добавьте слои алгоритмов или свои формы.</li><li><b>Экспортируйте:</b> PNG, JPEG, WebP, SVG, CMYK-пластины, проект JSON, ZIP-серию кадров или видео.</li></ol></section><section><h3>Рабочие пространства</h3><ul><li><b>Редактор</b> — 65+ алгоритмов: 15 диффузий ошибки, ordered, паттерны, глитч и специальные эффекты, стек из 12 эффектов, слои и палитры.</li><li><b>Пресеты</b> — 24 кураторских образа с категориями и поиском плюс собственные пресеты и обмен JSON.</li><li><b>Shape Lab</b> — Shape Shifter: 4 тональные полосы, формы, цвета, поворот, импорт SVG-формы и обмен кодами.</li><li><b>Script Slayer</b> — ASCII-графика: 48 наборов символов, Neo Glow, экспорт TXT и WebM.</li><li><b>Пакетно</b> — до 500 изображений одним стилем; отдельные PNG или общий ZIP.</li><li><b>Видео</b> — покадровая обработка, таймлайн, ключевые кадры Animation Studio и запись WebM со звуком.</li></ul></section><section><h3>Секреты скорости</h3><ul><li><b>Color Cat</b> в разделе палитры извлекает 2–16 цветов из фото в режимах «Баланс», «Яркие» и «Полутона».</li><li><b>До / после</b> и показ оригинала работают и на телефоне; ползунок сравнения двигается мышью или пальцем.</li><li><b>Эффекты:</b> замок фиксирует вкл/выкл для случайных стилей, стрелки меняют порядок, а в «Дополнительно» у каждого эффекта появляются два собственных параметра.</li><li><b>Экспорт 2×–8×</b> масштабирует растровый результат без размытия — идеально для пиксель-арта и печати.</li><li><b>Автономность:</b> «Офлайн HTML» сохраняет один файл со встроенным движком, PWA работает без сети.</li></ul></section><section><h3>Горячие клавиши</h3><div class="help-keys"><span><kbd>Ctrl</kbd>+<kbd>O</kbd> открыть изображение</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd> сохранить проект JSON</span><span><kbd>Ctrl</kbd>+<kbd>E</kbd> открыть экспорт</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> отменить</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> повторить</span><span><kbd>V</kbd> оригинал / результат</span><span><kbd>C</kbd> сравнение до / после</span><span><kbd>[</kbd> / <kbd>]</kbd> предыдущий / следующий алгоритм</span><span><kbd>Space</kbd> играть / пауза анимации</span><span><kbd>?</kbd> этот гид · <kbd>Esc</kbd> закрыть окно</span></div></section></div><div class="modalactions"><button class="btn primary" id="helpDone" type="button">Понятно, за работу</button></div></div></div><div class="modalbg hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle"><div class="modal export-modal"><h2 id="exportModalTitle">Экспорт результата</h2><p>Выберите формат и проверьте параметры перед сохранением файла.</p><div class="export-fields"><div><label for="exportFormat">Что экспортировать</label><select id="exportFormat" class="select full"><option value="png">PNG — изображение с прозрачностью</option><option value="jpeg">JPEG — фотография, сжатие</option><option value="webp">WebP — компактный веб-формат</option><option value="svgColor">SVG — цветной вектор</option><option value="svgBlack">SVG — чёрно-белый вектор</option><option value="svgCmyk">SVG — CMYK-пластины</option><option value="project">Проект TGRMLither (JSON)</option><option value="copy">Копировать результат</option></select></div><div class="hidden" id="exportJpegSettings"><label for="exportJpegQuality">Качество JPEG · <output id="exportJpegQualityValue">94%</output></label><input type="range" id="exportJpegQuality" min="70" max="100" value="94"></div><div id="exportScaleSettings"><label for="exportScale">Масштаб растрового экспорта</label><select id="exportScale" class="select full"><option value="1" selected>1× · исходный размер</option><option value="2">2× · чёткие пиксели</option><option value="4">4× · пиксель-арт</option><option value="8">8× · крупные пиксели</option></select></div><div class="export-note" id="exportSummary">Локальная обработка · файл не загружается на сервер.</div></div><div class="modalactions"><button class="btn" id="exportCancel" type="button">Отмена</button><button class="btn primary" id="exportConfirm" type="button">Экспортировать</button></div></div></div><div class="modalbg hidden" id="modal"><div class="modal"><h2 id="modalTitle">Сохранить пресет</h2><p>Название будет сохранено локально в браузере.</p><input id="presetName" maxlength="48" placeholder="Например, Moss print"><div class="modalactions"><button class="btn" id="modalCancel">Отмена</button><button class="btn primary" id="modalSave">Сохранить</button></div></div></div>
 <script src="./animation-engine.js"></script>
 <script>
 "use strict";
@@ -1233,14 +1293,15 @@ const paletteLibrary=(()=>{const saved=loadStore("tgrmlither-palette-library",[]
 for(const entry of paletteLibrary)pal[entry.id]={name:entry.name,c:[...entry.colors]};
 const savedPaletteOverrides=loadStore("tgrmlither-built-in-palette-overrides",{});
 for(const [key,values] of Object.entries(savedPaletteOverrides||{}))if(Object.prototype.hasOwnProperty.call(pal,key)&&key!=="custom"&&Array.isArray(values)&&values.length>=2&&values.length<=16&&values.every(c=>/^#[0-9a-f]{6}$/i.test(c)))pal[key].c=[...values.map(c=>c.toLowerCase())];
-const def={algorithm:"bayer4",scale:5,markScale:100,blend:100,smoothing:0,qualityMode:"balanced",serpentine:false,jpegQuality:94,levels:4,threshold:0,patternAngle:45,patternShape:"circle",algorithmLayers:[],depth:70,contrast:100,brightness:0,midtones:50,highlights:50,blur:0,invert:false,palette:"moss",colorMode:"color",effects:[],effectOrder:["scanlines","glow","chromatic","vignette","noise","epsilon","jpeg","lick","stress","modlines"],effectStrength:{scanlines:50,glow:50,chromatic:50,vignette:50,noise:50,epsilon:50,jpeg:50,lick:50,stress:50,modlines:50},customColors:loadStore("ditherlab-colors",["#10160f","#334b2b","#7a9a47","#d9efad"]),shape:"circle",jitter:20,shapeDistribution:"uniform",shapeRotation:0,shapeThresholds:[25,50,75],customShapePath:"",customShapeViewBox:[0,0,100,100],shapeBands:[{shape:"circle",size:55,color:"#334b2b",rotation:0,customPath:"",customViewBox:[0,0,100,100]},{shape:"circle",size:70,color:"#7a9a47",rotation:0,customPath:"",customViewBox:[0,0,100,100]},{shape:"circle",size:85,color:"#b8d785",rotation:0,customPath:"",customViewBox:[0,0,100,100]},{shape:"circle",size:100,color:"#d9efad",rotation:0,customPath:"",customViewBox:[0,0,100,100]}],asciiWidth:100,asciiSet:"classic",asciiDepth:10,asciiCellSize:8,asciiOffset:0,asciiCustomChars:"",asciiColorMode:"palette",asciiBgMode:"transparent",asciiBgColor:"#07110a",asciiTextColor:"#cafa6a",neoGlowEnabled:false,neoGlowDirection:"horizontal",neoGlowLength:18,neoGlowBrightness:90,neoGlowVisibility:12,neoGlowPhase:50,neoGlowColor:"#cafa6a"};
+const def={algorithm:"bayer4",scale:5,markScale:100,blend:100,smoothing:0,qualityMode:"balanced",serpentine:false,jpegQuality:94,levels:4,threshold:0,patternAngle:45,patternShape:"circle",algorithmLayers:[],depth:70,contrast:100,brightness:0,midtones:50,highlights:50,blur:0,invert:false,palette:"moss",colorMode:"color",effects:[],effectOrder:["scanlines","glow","chromatic","vignette","noise","epsilon","jpeg","lick","stress","modlines","ripple","crtBend"],effectStrength:{scanlines:50,glow:50,chromatic:50,vignette:50,noise:50,epsilon:50,jpeg:50,lick:50,stress:50,modlines:50,ripple:50,crtBend:50},effectParams:{scanlines:{a:50,b:25},glow:{a:50,b:25},chromatic:{a:50,b:0},vignette:{a:45,b:55},noise:{a:25,b:0},epsilon:{a:25,b:50},jpeg:{a:50,b:50},lick:{a:50,b:35},stress:{a:50,b:35},modlines:{a:50,b:50},ripple:{a:55,b:35},crtBend:{a:45,b:40}},customColors:loadStore("ditherlab-colors",["#10160f","#334b2b","#7a9a47","#d9efad"]),shape:"circle",jitter:20,shapeDistribution:"uniform",shapeRotation:0,shapeThresholds:[25,50,75],customShapePath:"",customShapeViewBox:[0,0,100,100],shapeBands:[{shape:"circle",size:55,color:"#334b2b",rotation:0,customPath:"",customViewBox:[0,0,100,100]},{shape:"circle",size:70,color:"#7a9a47",rotation:0,customPath:"",customViewBox:[0,0,100,100]},{shape:"circle",size:85,color:"#b8d785",rotation:0,customPath:"",customViewBox:[0,0,100,100]},{shape:"circle",size:100,color:"#d9efad",rotation:0,customPath:"",customViewBox:[0,0,100,100]}],asciiWidth:100,asciiSet:"classic",asciiDepth:10,asciiCellSize:8,asciiOffset:0,asciiCustomChars:"",asciiColorMode:"palette",asciiBgMode:"transparent",asciiBgColor:"#07110a",asciiTextColor:"#cafa6a",neoGlowEnabled:false,neoGlowDirection:"horizontal",neoGlowLength:18,neoGlowBrightness:90,neoGlowVisibility:12,neoGlowPhase:50,neoGlowColor:"#cafa6a"};
 pal.custom.c=def.customColors;
 let s={...def},src=null,srcName="demo-image",demo=true,original=false,ascii="",mode="editor",batch=[],batchRunning=false,batchCancelRequested=false,batchResultsData=[],batchResultsBytes=0,batchDownloadUrls=[],custom=loadStore("ditherlab-presets",[]),toastTimer=0,historyPast=[],historyFuture=[],historyCurrent=null,historyCurrentSignature="",historyTimer=0,restoringHistory=false,compareEnabled=false,comparePosition=50,algorithmFavorites=[],showFavoritesOnly=false,resultDirty=false,lastExported=false,lastRenderedSignature="",hasRendered=false,renderFrame=0;
 const MAX_SOURCE_PIXELS=24000000,MAX_SOURCE_EDGE=32767,MAX_IMAGE_FILE_BYTES=128*1024*1024,MAX_PROJECT_FILE_BYTES=160*1024*1024,MAX_ASCII_OUTPUT_PIXELS=4000000,MAX_IMPORT_JSON_BYTES=5*1024*1024,MAX_SHAPE_SVG_BYTES=500000,MAX_BATCH_FILES=500,MAX_BATCH_RESULT_BYTES=128*1024*1024;
 const DEFAULT_IMAGE_DECODE_TIMEOUT_MS=60000,DEFAULT_CANVAS_RECOVERY_TIMEOUT_MS=5000;
 let imageDecodeTimeoutMs=DEFAULT_IMAGE_DECODE_TIMEOUT_MS,canvasRecoveryTimeoutMs=DEFAULT_CANVAS_RECOVERY_TIMEOUT_MS;
 let canvasRecoveryActive=false,canvasRecoveryTimer=0,beforeCanvasRecoveryTimer=0;
-const WORKSPACE_NAMES=["editor","shape","script","batch","video"];
+const WORKSPACE_NAMES=["editor","shape","script","batch","video","live"];
+const ANIMATION_MODES=["editor","shape","script","video"];
 async function readLimitedText(file,maxBytes,errorMessage){
  if(!file||!Number.isFinite(Number(file.size))||file.size>maxBytes)throw Error(errorMessage);
  const text=await file.text();
@@ -1252,7 +1313,8 @@ const LAYER_BLEND_MODES=["normal","multiply","screen","overlay","darken","lighte
 const SHAPE_VALUES=new Set(Array.from($("shape").options).map(o=>o.value));
 const ASCII_SET_VALUES=new Set(Array.from($("asciiSet").options).map(o=>o.value));
 const ALGORITHM_VALUES=new Set([...LAYER_ALGORITHMS,"ascii"]);
-const EFFECT_KEYS=["scanlines","glow","chromatic","vignette","noise","epsilon","jpeg","lick","stress","modlines"];
+const EFFECT_KEYS=["scanlines","glow","chromatic","vignette","noise","epsilon","jpeg","lick","stress","modlines","ripple","crtBend"];
+const EFFECT_PARAM_DEFS={scanlines:{a:[50,"Шаг линий"],b:[25,"Толщина"]},glow:{a:[50,"Радиус"],b:[25,"Порог яркости"]},chromatic:{a:[50,"Сдвиг"],b:[0,"Угол"]},vignette:{a:[45,"Радиус"],b:[55,"Мягкость"]},noise:{a:[25,"Крупность зерна"],b:[0,"Цветной шум"]},epsilon:{a:[25,"Порог"],b:[50,"Радиус"]},jpeg:{a:[50,"Размер блока"],b:[50,"Смешение"]},lick:{a:[50,"Длина мазка"],b:[35,"Толщина"]},stress:{a:[50,"Амплитуда"],b:[35,"Частота"]},modlines:{a:[50,"Частота"],b:[50,"Амплитуда"]},ripple:{a:[55,"Амплитуда"],b:[35,"Частота"]},crtBend:{a:[45,"Изгиб"],b:[40,"Виньетка"]}};
 function cloneSettings(input){
  const raw=input&&typeof input==="object"?input:{},next={...def};
  for(const key of Object.keys(def))if(Object.prototype.hasOwnProperty.call(raw,key))next[key]=raw[key];
@@ -1286,6 +1348,8 @@ function cloneSettings(input){
  next.effectOrder=[...new Set([...(Array.isArray(raw.effectOrder)?raw.effectOrder:[]),...def.effectOrder].filter(k=>EFFECT_KEYS.includes(k)))];
  const strengths=raw.effectStrength&&typeof raw.effectStrength==="object"&&!Array.isArray(raw.effectStrength)?raw.effectStrength:{};
  next.effectStrength=Object.fromEntries(EFFECT_KEYS.map(k=>[k,safeNumber(strengths[k],def.effectStrength[k],0,100)]));
+ const rawParams=raw.effectParams&&typeof raw.effectParams==="object"&&!Array.isArray(raw.effectParams)?raw.effectParams:{};
+ next.effectParams=Object.fromEntries(EFFECT_KEYS.map(k=>{const source=rawParams[k]&&typeof rawParams[k]==="object"&&!Array.isArray(rawParams[k])?rawParams[k]:{};return [k,{a:safeNumber(source.a,def.effectParams[k].a,0,100),b:safeNumber(source.b,def.effectParams[k].b,0,100)}]}));
  next.algorithmLayers=(Array.isArray(raw.algorithmLayers)?raw.algorithmLayers:[]).slice(0,4).filter(layer=>layer&&typeof layer==="object"&&LAYER_ALGORITHMS.has(layer.algorithm)).map(layer=>({algorithm:layer.algorithm,opacity:safeNumber(layer.opacity,55,0,100),blend:LAYER_BLEND_MODES.includes(layer.blend)?layer.blend:"normal",enabled:layer.enabled!==false}));
  const colors=Array.isArray(raw.customColors)?raw.customColors:def.customColors;
  next.customColors=(Array.isArray(colors)?colors.filter(c=>typeof c==="string"&&/^#[0-9a-f]{6}$/i.test(c)).slice(0,16):[]).map(c=>c.toLowerCase());
@@ -1341,14 +1405,15 @@ function defaultWorkspaceSettings(){
   shape:cloneSettings({...base,algorithm:"shape",effects:[]}),
   script:cloneSettings({...base,algorithm:"ascii",effects:[]}),
   batch:cloneSettings({...base,effects:[]}),
-  video:cloneSettings({...base,effects:[]})
+  video:cloneSettings({...base,effects:[]}),
+  live:cloneSettings({...base,algorithm:"bayer4",scale:4,effects:["scanlines"],effectStrength:{...base.effectStrength,scanlines:24}})
  };
 }
 function normaliseWorkspaceSettings(raw){
  const defaults=defaultWorkspaceSettings();
  for(const name of WORKSPACE_NAMES)defaults[name]=cloneSettings(raw&&raw[name]&&typeof raw[name]==="object"?raw[name]:defaults[name]);
  if(["shape","ascii"].includes(defaults.editor.algorithm))defaults.editor.algorithm="bayer4";
- for(const name of ["batch","video"])if(["shape","ascii"].includes(defaults[name].algorithm))defaults[name].algorithm="bayer4";
+ for(const name of ["batch","video","live"])if(["shape","ascii"].includes(defaults[name].algorithm))defaults[name].algorithm="bayer4";
  defaults.shape.algorithm="shape";
  defaults.script.algorithm="ascii";
  return defaults;
@@ -1367,7 +1432,10 @@ function saveWorkspaceSettings(name=mode){
  const useAnimationBase=name===mode&&(animationScrubPreviewed||animationExporting)&&animationScrubBase;
  const next=cloneSettings(useAnimationBase?animationScrubBase:s);
  workspaceSettings[name]=next;
- if(store("tgrmlithering-workspaces",workspaceSettings))return true;
+ if(store("tgrmlithering-workspaces",workspaceSettings)){
+  if(name==="video"&&mode==="video")animationScrubBase=cloneSettings(next);
+  return true;
+ }
  workspaceSettings[name]=previous;
  return false;
 }
@@ -1396,6 +1464,20 @@ function buildWorkflowEffectsPanels(){
  if(!base||base.dataset.panelsBuilt==="true")return;
  base.dataset.panelsBuilt="true";
  base.dataset.effectScope="editor";
+ base.querySelectorAll(".effect-control").forEach(row=>{
+  if(row.querySelector(".effect-params"))return;
+  const key=row.querySelector("[data-effect]")?.dataset.effect,meta=EFFECT_PARAM_DEFS[key];if(!meta)return;
+  const box=document.createElement("div");box.className="effect-params";box.dataset.effectParams=key;
+  const effectLabel=row.querySelector("label")?.textContent.trim()||key;
+  for(const param of ["a","b"]){
+   const [defaultValue,label]=meta[param],line=document.createElement("div");line.className="effect-param";
+   const caption=document.createElement("span");caption.textContent=label;
+   const input=document.createElement("input");input.type="range";input.min="0";input.max="100";input.step="1";input.value=String(defaultValue);input.dataset.effectParam=param;input.setAttribute("aria-label",effectLabel+" · "+label);
+   const output=document.createElement("output");output.textContent=defaultValue+"%";
+   line.append(caption,input,output);box.append(line);
+  }
+  row.append(box);
+ });
  const createPanel=(scope,title,subtitle,anchor,where="afterend")=>{
   const panel=base.cloneNode(true);
   panel.id=scope+"EffectsControl";
@@ -1410,22 +1492,42 @@ function buildWorkflowEffectsPanels(){
   return panel;
  };
  const batchPanel=createPanel("batch","04 / Эффекты пакетной обработки","BATCH FX",base);
- createPanel("video","04 / Эффекты Video Lab","VIDEO FX",batchPanel);
+ const videoPanel=createPanel("video","04 / Эффекты Video Lab","VIDEO FX",batchPanel);
+ createPanel("live","04 / Эффекты Live Camera","LIVE FX",videoPanel);
  createPanel("shape","05 / Эффекты Shape Lab","SHAPE FX",$("shapeControl"));
  createPanel("script","05 / Эффекты Script Slayer","SCRIPT FX",$("asciiControl"));
 }
 let out=$("output");
 const labels={"floyd":"Floyd–Steinberg","atkinson":"Atkinson","jarvis":"Jarvis–Judice–Ninke","stucki":"Stucki","burkes":"Burkes","sierra":"Sierra","sierra2":"Sierra Two-Row","sierraLite":"Sierra Lite","fan":"Fan","shiau2":"Shiau 2","shiau3":"Shiau 3","stevenson":"Stevenson–Arce","falseFloyd":"False Floyd–Steinberg","twoRow":"Two-row diffusion","simpleDiff":"Simple diffusion","bayer2":"Bayer 2×2","bayer4":"Bayer 4×4","bayer8":"Bayer 8×8","bayer16":"Bayer 16×16","blueNoise":"Blue Noise · Rank 16×16","beehive":"Beehive · Hexagonal Dither","clustered4":"Clustered Dot 4×4","clustered8":"Clustered Dot 8×8","halftone":"Halftone Dots","shape":"Shape Shifter","spiral":"Spiral Dither","crosshatch":"Crosshatch","diagonal":"Diagonal Hatch","waves":"Wave Dither","concentric":"Concentric Rings","lines":"Modulation Bars","modulation":"Modulation Lines","glitch_jpeg":"JPEG Glitch","glitch_chromatic":"Chromatic Aberration","glitch_scanlines":"CRT Scanlines","glitch_rows":"Row Displacement","glitch_pixels":"Pixel Sort","glitch_blocks":"Block Glitch","glitch_tearing":"Signal Tearing","glitch_static":"Digital Static","glitch_bitcrush":"Bitcrush","glitch_interlace":"Interlacing","glitch_vhs":"VHS Tracking","glitch_wave":"Wave Distortion","glitch_sort":"Luminance Sort","glitch_mosh":"Data Mosh","glitch_color":"Color Bars","glitch_negative":"Negative Bands","glitch_shift":"RGB Shift","special_cmyk":"CMYK Halftone","special_threshold":"Threshold","special_posterize":"Posterize","special_edges":"Edge Dither","special_emboss":"Emboss","special_contour":"Contour Map","special_mosaic":"Mosaic","special_stipple":"Stipple","special_thermal":"Thermal Map","special_xray":"X-Ray","special_relief":"Relief Print","special_ditherMask":"Dither Mask","special_grainMap":"Grain Map","special_invertBands":"Inverted Bands","special_woodcut":"Woodcut","special_outline":"Outline","pixel":"Pixel Poster","ascii":"Script Slayer / ASCII"};
+const PRESET_CATS=[["all","Все"],["dither","Дизеринг"],["retro","Ретро"],["glitch","Глитч"],["print","Принт"],["color","Цвет"],["ascii","ASCII"]];
+let activePresetCategory="all";
 const presets=[
-{id:"moss",name:"Moss Print",desc:"Зелёная печать · ordered",tag:"EDITOR'S PICK",c:{algorithm:"bayer4",scale:5,levels:4,contrast:112,palette:"moss"}},
-{id:"ink",name:"Ink & Paper",desc:"Чернильный растр",tag:"MONOCHROME",c:{algorithm:"floyd",scale:4,levels:2,threshold:4,contrast:130,palette:"mono",colorMode:"mono"}},
-{id:"amber",name:"Amber Terminal",desc:"Тёплый фосфорный экран",tag:"CRT / RETRO",c:{algorithm:"atkinson",scale:5,levels:4,threshold:5,contrast:115,palette:"amber",effects:["scanlines","glow"]}},
-{id:"cyber",name:"Neon Fragment",desc:"RGB-акценты и глитч",tag:"GLITCH",c:{algorithm:"bayer2",scale:4,contrast:125,brightness:4,palette:"cyber",effects:["chromatic","noise"]}},
-{id:"vapor",name:"Softwave",desc:"Пастель и мягкий свет",tag:"DREAMSCAPE",c:{algorithm:"halftone",scale:9,contrast:108,brightness:8,palette:"vapor",effects:["glow","vignette"]}},
-{id:"ocean",name:"Blue Archive",desc:"Холодная цианотипия",tag:"DUOTONE",c:{algorithm:"bayer8",scale:6,contrast:122,palette:"ocean"}},
-{id:"rust",name:"Analog Oxide",desc:"Тёплая текстура",tag:"TEXTURE",c:{algorithm:"halftone",scale:7,contrast:115,palette:"rust",effects:["noise","vignette"]}},
-{id:"terminal",name:"Green Phosphor",desc:"Монохромный терминал",tag:"DIGITAL",c:{algorithm:"ascii",scale:5,contrast:120,palette:"terminal"}}
+{id:"moss",name:"Moss Print",desc:"Зелёная печать · ordered",tag:"EDITOR'S PICK",cat:"dither",c:{algorithm:"bayer4",scale:5,levels:4,contrast:112,palette:"moss"}},
+{id:"ink",name:"Ink & Paper",desc:"Чернильный растр · 2 тона",tag:"MONOCHROME",cat:"print",c:{algorithm:"floyd",scale:4,levels:2,threshold:4,contrast:130,palette:"mono",colorMode:"mono"}},
+{id:"amber",name:"Amber Terminal",desc:"Тёплый фосфорный экран",tag:"CRT / RETRO",cat:"retro",c:{algorithm:"atkinson",scale:5,levels:4,threshold:5,contrast:115,palette:"amber",effects:["scanlines","glow"],effectStrength:{scanlines:55,glow:45},effectParams:{scanlines:{a:55,b:32},glow:{a:45,b:22}}}},
+{id:"cyber",name:"Neon Fragment",desc:"RGB-акценты и глитч",tag:"GLITCH",cat:"glitch",c:{algorithm:"bayer2",scale:4,contrast:125,brightness:4,palette:"cyber",levels:8,effects:["chromatic","noise"],effectStrength:{chromatic:55,noise:35},effectParams:{chromatic:{a:62,b:0},noise:{a:35,b:50}}}},
+{id:"vapor",name:"Softwave",desc:"Пастель и мягкий свет",tag:"DREAMSCAPE",cat:"color",c:{algorithm:"halftone",scale:9,contrast:108,brightness:8,palette:"vapor",levels:6,effects:["glow","vignette"],effectStrength:{glow:45,vignette:40}}},
+{id:"ocean",name:"Blue Archive",desc:"Холодная цианотипия",tag:"DUOTONE",cat:"print",c:{algorithm:"bayer8",scale:6,contrast:122,palette:"ocean",levels:5}},
+{id:"rust",name:"Analog Oxide",desc:"Тёплая плёночная текстура",tag:"TEXTURE",cat:"print",c:{algorithm:"halftone",scale:7,contrast:115,palette:"rust",levels:5,effects:["noise","vignette"],effectStrength:{noise:38,vignette:50},effectParams:{noise:{a:45,b:15}}}},
+{id:"terminal",name:"Green Phosphor",desc:"Монохромный ASCII-терминал",tag:"ASCII ARCADE",cat:"ascii",c:{workspace:"script",algorithm:"ascii",scale:4,contrast:124,levels:4,palette:"terminal",asciiSet:"classic",asciiWidth:112,asciiDepth:10,asciiCellSize:7,asciiColorMode:"palette",asciiBgMode:"solid",asciiBgColor:"#020a05",effects:["scanlines"],effectStrength:{scanlines:26},effectParams:{scanlines:{a:45,b:22}}}},
+{id:"noir",name:"Noir Crosshatch",desc:"Гравюрная штриховка",tag:"ENGRAVING",cat:"print",c:{algorithm:"crosshatch",scale:4,levels:2,contrast:142,palette:"mono",colorMode:"mono",patternAngle:40,effects:["vignette","noise"],effectStrength:{vignette:55,noise:18},effectParams:{noise:{a:20,b:0}}}},
+{id:"riso",name:"Riso Overprint",desc:"Двухкрасочная шелкография",tag:"RISOGRAPH",cat:"color",c:{algorithm:"bayer4",scale:4,levels:4,contrast:118,palette:"risograph",effects:["jpeg","noise"],effectStrength:{jpeg:22,noise:24},effectParams:{jpeg:{a:35,b:30},noise:{a:35,b:12}}}},
+{id:"epsilon",name:"Epsilon Halo",desc:"Светящиеся контуры и ореол",tag:"EPSILON GLOW",cat:"dither",c:{algorithm:"bayer8",scale:5,levels:6,contrast:120,palette:"cyber",effects:["epsilon","glow"],effectStrength:{epsilon:82,glow:38},effectParams:{epsilon:{a:22,b:68},glow:{a:48,b:20}}}},
+{id:"jpegfever",name:"JPEG Fever",desc:"Блочные артефакты и RGB-сдвиг",tag:"GLITCH",cat:"glitch",c:{algorithm:"glitch_jpeg",scale:5,depth:86,contrast:112,palette:"vapor",levels:6,effects:["jpeg","chromatic"],effectStrength:{jpeg:58,chromatic:38},effectParams:{jpeg:{a:62,b:58},chromatic:{a:55,b:8}}}},
+{id:"crtbloom",name:"CRT Bloom",desc:"Выпуклый экран, скан-линии, bloom",tag:"CRT / RETRO",cat:"retro",c:{algorithm:"bayer4",scale:4,contrast:118,levels:5,palette:"terminal",effects:["scanlines","glow","crtBend"],effectStrength:{scanlines:48,glow:55,crtBend:45},effectParams:{scanlines:{a:52,b:34},glow:{a:58,b:18},crtBend:{a:48,b:38}}}},
+{id:"datamosh",name:"Datamosh FM",desc:"Сорванные строки и цифровой шум",tag:"GLITCH",cat:"glitch",c:{algorithm:"glitch_mosh",scale:5,depth:88,contrast:122,palette:"cyber",levels:7,effects:["stress","noise","chromatic"],effectStrength:{stress:62,noise:40,chromatic:34},effectParams:{stress:{a:64,b:46},noise:{a:45,b:35},chromatic:{a:48,b:0}}}},
+{id:"woodcut",name:"Medieval Woodcut",desc:"Средневековая гравюра на бумаге",tag:"WOODCUT",cat:"print",c:{algorithm:"special_woodcut",scale:3,levels:4,contrast:144,palette:"sepia",effects:["noise","vignette"],effectStrength:{noise:26,vignette:46},effectParams:{noise:{a:35,b:0}}}},
+{id:"colorcat",name:"Color Cat Chrome",desc:"Многокрасочная палитра из фото",tag:"COLOR CAT",cat:"color",c:{algorithm:"floyd",scale:3,levels:12,contrast:112,threshold:0,palette:"pico8",effects:["glow"],effectStrength:{glow:24},effectParams:{glow:{a:32,b:28}}}},
+{id:"gameboy",name:"Game Boy Camera",desc:"Карманная 4-оттенковая камера",tag:"HANDHELD",cat:"retro",c:{algorithm:"floyd",scale:3,levels:4,contrast:128,palette:"gameboy",effects:["scanlines","noise","vignette"],effectStrength:{scanlines:28,noise:24,vignette:34},effectParams:{scanlines:{a:42,b:22},noise:{a:55,b:0}}}},
+{id:"c64",name:"Commodore Pixel",desc:"Пиксельный экран из 80-х",tag:"8-BIT",cat:"retro",c:{algorithm:"bayer8",scale:6,levels:4,contrast:116,palette:"c64",effects:["glow","scanlines"],effectStrength:{glow:30,scanlines:22}}},
+{id:"blueprint",name:"Blueprint Plotter",desc:"Чертёжные контуры на синьке",tag:"PLOTTER",cat:"print",c:{algorithm:"special_contour",scale:4,contrast:128,levels:4,palette:"ocean",effects:["noise"],effectStrength:{noise:18},effectParams:{noise:{a:22,b:0}}}},
+{id:"thermal",name:"Thermal Imager",desc:"Тепловизионная палитра",tag:"THERMAL",cat:"color",c:{algorithm:"special_thermal",scale:2,contrast:128,brightness:2,palette:"fire",levels:8,effects:["scanlines","glow","ripple"],effectStrength:{scanlines:26,glow:36,ripple:22},effectParams:{scanlines:{a:44,b:18},ripple:{a:35,b:48}}}},
+{id:"stipple",name:"Stipple Engraving",desc:"Точечная гравюра на сепии",tag:"STIPPLE",cat:"print",c:{algorithm:"special_stipple",scale:2,contrast:132,palette:"sepia",levels:2,colorMode:"mono",effects:["noise"],effectStrength:{noise:16},effectParams:{noise:{a:22,b:0}}}},
+{id:"cmyk",name:"Printshop CMYK",desc:"Полиграфический растр CMYK",tag:"CMYK HALFTONE",cat:"print",c:{algorithm:"special_cmyk",scale:4,contrast:116,levels:4,palette:"mono",effects:["noise"],effectStrength:{noise:14},effectParams:{noise:{a:18,b:0}}}},
+{id:"arcade",name:"Pixel Poster Pop",desc:"Плакатные цвета и крупный пиксель",tag:"COLOR",cat:"color",c:{algorithm:"pixel",scale:5,levels:8,contrast:122,brightness:3,palette:"arcade",effects:["noise","glow","vignette"],effectStrength:{noise:26,glow:28,vignette:30},effectParams:{noise:{a:30,b:28}}}},
+{id:"neonmatrix",name:"Neo Glow Matrix",desc:"ASCII с бегущей неоновой полосой",tag:"NEO GLOW",cat:"ascii",c:{workspace:"script",algorithm:"ascii",palette:"terminal",asciiSet:"binaryBlocks",asciiWidth:96,asciiDepth:10,asciiCellSize:8,asciiColorMode:"palette",asciiBgMode:"solid",asciiBgColor:"#020a05",neoGlowEnabled:true,neoGlowDirection:"horizontal",neoGlowLength:20,neoGlowBrightness:92,neoGlowVisibility:16,neoGlowPhase:32,effects:["scanlines"],effectStrength:{scanlines:24}}}
 ];
+
 function storageChecksum(value){
  let hash=2166136261;
  for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619)}
@@ -1605,7 +1707,7 @@ function exportUserBackup(){
   data["tgrmlither-favorite-algorithms"]=[...algorithmFavorites];
   data["ditherlab-colors"]=[...(s.customColors||pal.custom.c)];
   data[ANIMATION_STORAGE_KEY]=animationClip;data[PREVIEW_BEHAVIOUR_KEY]=previewBehaviour;data[PALETTE_LOCKS_KEY]=paletteLocks;
-  const doc={format:"tgrmlither-user-backup",version:1,createdAt:new Date().toISOString(),appVersion:"1.4.0",data};
+  const doc={format:"tgrmlither-user-backup",version:1,createdAt:new Date().toISOString(),appVersion:"2.0.0",data};
   const json=JSON.stringify(doc,null,2);
   if(json.length>MAX_USER_BACKUP_BYTES)throw Error("Резервная копия превышает лимит 10 МБ");
   download(new Blob([json],{type:"application/json;charset=utf-8"}),"TGRMLither-backup.json");
@@ -1763,7 +1865,116 @@ const specialAlgorithms=["special_cmyk","special_threshold","special_posterize",
 function downsample(image,cfg){const budget=cfg.qualityMode==="ultra"?8294400:cfg.qualityMode==="max"?2400000:cfg.qualityMode==="detail"?1200000:480000;let step=Math.max(Number(cfg.scale)||1,Math.sqrt(image.width*image.height/budget)),w=Math.max(1,Math.ceil(image.width/step)),h=Math.max(1,Math.ceil(image.height/step));while(w*h>budget){step*=Math.sqrt((w*h)/budget)*1.01;w=Math.max(1,Math.ceil(image.width/step));h=Math.max(1,Math.ceil(image.height/step))}const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});if(cfg.blur)x.filter="blur("+cfg.blur+"px)";x.drawImage(image,0,0,w,h);x.filter="none";const im=x.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++){let v=clamp((d[i+j]-128)*cfg.contrast/100+128+cfg.brightness+Number(cfg.threshold||0)*1.25,0,255)/255;v=Math.pow(v,Math.pow(2,(50-clamp(Number(cfg.midtones??50),0,100))/50));const hi=(Number(cfg.highlights??50)-50)/50;v=clamp(v+hi*Math.max(0,v-.5)*Math.max(0,v-.5)*1.4,0,1);if(cfg.invert)v=1-v;d[i+j]=Math.round(v*255)}return {w,h,step,im,d}}
 function applyEffects(c,cfg,step){const order=[...(cfg.effectOrder||Object.keys(cfg.effectStrength||{}))];for(const k of Object.keys(cfg.effectStrength||{}))if(!order.includes(k))order.push(k);for(const key of order){if(!(cfg.effects||[]).includes(key))continue;const a=clamp(Number((cfg.effectStrength||{})[key]??50),0,100)/100;if(a)applyEffectLayer(c,key,a,step,cfg)}}
 function applyEffectsBounded(image,cfg,step){const activeEffects=(Array.isArray(cfg.effects)?cfg.effects:[]).some(key=>clamp(Number((cfg.effectStrength||{})[key]??50),0,100)>0);if(!activeEffects)return;const budget=cfg.qualityMode==="ultra"?8294400:cfg.qualityMode==="max"?2400000:cfg.qualityMode==="detail"?1200000:480000;let factor=Math.max(1,Math.sqrt(image.width*image.height/budget)),w=Math.max(1,Math.ceil(image.width/factor)),h=Math.max(1,Math.ceil(image.height/factor));while(w*h>budget){factor*=Math.sqrt((w*h)/budget)*1.01;w=Math.max(1,Math.ceil(image.width/factor));h=Math.max(1,Math.ceil(image.height/factor))}if(factor<=1){applyEffects(image,cfg,step);return}const work=document.createElement("canvas");work.width=w;work.height=h;const wx=work.getContext("2d",{willReadFrequently:true});wx.imageSmoothingEnabled=false;wx.drawImage(image,0,0,w,h);applyEffects(work,cfg,Math.max(1,step/factor));const ctx=image.getContext("2d");ctx.clearRect(0,0,image.width,image.height);ctx.imageSmoothingEnabled=false;ctx.drawImage(work,0,0,image.width,image.height)}
-function applyEffectLayer(c,key,a,step,cfg={}){const x=c.getContext("2d"),w=c.width,h=c.height;if(key==="chromatic"){const im=x.getImageData(0,0,w,h),d=im.data,s=new Uint8ClampedArray(d),sh=Math.max(1,Math.round(step*a));for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){let i=(y*w+xx)*4,l=(y*w+Math.max(0,xx-sh))*4,r=(y*w+Math.min(w-1,xx+sh))*4;d[i]=s[l];d[i+2]=s[r+2]}x.putImageData(im,0,0);return}if(key==="glow"||key==="epsilon"){const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);if(key==="epsilon"){const q=t.getContext("2d",{willReadFrequently:true}),im=q.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const l=(d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722)/255;d[i+3]=Math.round(d[i+3]*clamp((l-.18)*3.2,0,1))}q.putImageData(im,0,0)}x.save();x.globalCompositeOperation="screen";x.globalAlpha=(key==="epsilon"?.7:.5)*a;x.filter="blur("+Math.max(1,step*(key==="epsilon"?2:1.2)*a)+"px)";x.drawImage(t,0,0);x.restore();x.filter="none";return}if(key==="scanlines"||key==="modlines"){x.save();x.globalAlpha=(key==="scanlines"?.34:.45)*a;x.fillStyle="#030403";const gap=Math.max(3,Math.round(step*(key==="modlines"?.65:.9)));const offset=Number.isFinite(Number(cfg.temporalPhase))?Math.floor((((Number(cfg.temporalPhase)*2)%1)+1)%1*gap):0;for(let y=-offset;y<h;y+=gap)x.fillRect(0,y+(key==="modlines"?Math.sin((y+offset)/Math.max(4,step*3))*step*a:0),w,Math.max(1,gap*.2));x.restore();return}if(key==="vignette"){const g=x.createRadialGradient(w/2,h/2,Math.min(w,h)*.18,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,"+(.9*a)+")");x.fillStyle=g;x.fillRect(0,0,w,h);return}if(key==="noise"){const im=x.getImageData(0,0,w,h),d=im.data;let seed=Number(cfg.temporalSeed);const hasSeed=Number.isFinite(seed);const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};for(let i=0;i<d.length;i+=4){const n=((hasSeed?random():Math.random())-.5)*34*a;for(let k=0;k<3;k++)d[i+k]=clamp(d[i+k]+n,0,255)}x.putImageData(im,0,0);return}if(key==="jpeg"){const t=document.createElement("canvas"),q=Math.max(2,Math.round(step*(1+a*2)));t.width=Math.max(1,w/q|0);t.height=Math.max(1,h/q|0);t.getContext("2d").drawImage(c,0,0,t.width,t.height);x.save();x.globalAlpha=.8*a;x.imageSmoothingEnabled=false;x.drawImage(t,0,0,w,h);x.restore();return}if(key==="stress"){const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);x.clearRect(0,0,w,h);const row=Math.max(2,Math.round(step*.7));for(let y=0;y<h;y+=row){const sh=Math.round(Math.sin(y*.13)*step*3*a);x.drawImage(t,0,y,w,Math.min(row,h-y),sh,y,w,Math.min(row,h-y))}return}if(key==="lick"){const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);const q=t.getContext("2d",{willReadFrequently:true}),pixels=q.getImageData(0,0,w,h).data;x.save();x.globalAlpha=.5*a;x.lineCap="round";const stride=Math.max(4,Math.round(step*1.5));for(let y=0;y<h;y+=stride)for(let xx=0;xx<w;xx+=stride){const i=(y*w+xx)*4;x.strokeStyle="rgb("+pixels[i]+","+pixels[i+1]+","+pixels[i+2]+")";x.lineWidth=Math.max(1,stride*.22);x.beginPath();x.moveTo(xx,y);x.lineTo(xx+stride*.7,y+stride*.25);x.stroke()}x.restore();return}}
+function applyEffectLayer(c,key,a,step,cfg={}){
+ const x=c.getContext("2d"),w=c.width,h=c.height;
+ const defaults={scanlines:[50,25],glow:[50,25],chromatic:[50,0],vignette:[45,55],noise:[25,0],epsilon:[25,50],jpeg:[50,50],lick:[50,35],stress:[50,35],modlines:[50,50],ripple:[55,35],crtBend:[45,40]}[key]||[50,50];
+ const params=cfg.effectParams&&cfg.effectParams[key]||{};
+ const p1=clamp(Number(params.a??defaults[0])/100,0,1),p2=clamp(Number(params.b??defaults[1])/100,0,1);
+ if(key==="chromatic"){
+  const im=x.getImageData(0,0,w,h),d=im.data,s=new Uint8ClampedArray(d);
+  const angle=p2*Math.PI,sh=Math.max(1,Math.round(step*a*(.25+p1*1.6))),dx=Math.cos(angle)*sh,dy=Math.sin(angle)*sh;
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){
+   const i=(y*w+xx)*4;
+   const lx=clamp(Math.round(xx-dx),0,w-1),ly=clamp(Math.round(y-dy),0,h-1),rx=clamp(Math.round(xx+dx),0,w-1),ry=clamp(Math.round(y+dy),0,h-1);
+   d[i]=s[(ly*w+lx)*4];d[i+2]=s[(ry*w+rx)*4+2];
+  }
+  x.putImageData(im,0,0);return;
+ }
+ if(key==="glow"||key==="epsilon"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
+  const radiusP=key==="epsilon"?p2:p1,thresholdP=key==="epsilon"?p1:p2,threshold=.05+thresholdP*.5;
+  const q=t.getContext("2d",{willReadFrequently:true}),im=q.getImageData(0,0,w,h),d=im.data;
+  for(let i=0;i<d.length;i+=4){
+   const l=(d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722)/255;
+   const mask=key==="epsilon"?clamp((l-threshold)*3.2,0,1):clamp((l-threshold)*2.4+.28,0,1);
+   d[i+3]=Math.round(d[i+3]*mask);
+  }
+  q.putImageData(im,0,0);
+  x.save();x.globalCompositeOperation="screen";x.globalAlpha=(key==="epsilon"?.7:.5)*a;
+  x.filter="blur("+Math.max(1,step*(key==="epsilon"?2:1.2)*a*(.35+radiusP*1.3))+"px)";
+  x.drawImage(t,0,0);x.restore();x.filter="none";return;
+ }
+ if(key==="scanlines"||key==="modlines"){
+  x.save();x.globalAlpha=(key==="scanlines"?.34:.45)*a;x.fillStyle="#030403";
+  const gap=Math.max(2,Math.round(step*(key==="modlines"?.65:.9)*(.45+p1*1.1)));
+  const thickness=key==="modlines"?Math.max(1,gap*.16):Math.max(1,gap*(.08+p2*.5));
+  const offset=Number.isFinite(Number(cfg.temporalPhase))?Math.floor((((Number(cfg.temporalPhase)*2)%1)+1)%1*gap):0;
+  const amplitude=key==="modlines"?step*a*(.15+p2*1.7):0;
+  for(let y=-offset;y<h;y+=gap){
+   const wave=key==="modlines"?Math.sin((y+offset)/Math.max(4,step*3))*amplitude:0;
+   x.fillRect(0,y+wave,w,thickness);
+  }
+  x.restore();return;
+ }
+ if(key==="vignette"){
+  const g=x.createRadialGradient(w/2,h/2,Math.min(w,h)*(.05+p1*.3),w/2,h/2,Math.max(w,h)*(.35+p2*.72));
+  g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,"+(.9*a)+")");
+  x.fillStyle=g;x.fillRect(0,0,w,h);return;
+ }
+ if(key==="noise"){
+  const im=x.getImageData(0,0,w,h),d=im.data,grain=1+Math.floor(clamp(p1,0,.999)*3);
+  const chromaAmount=34*a*p2;
+  let seed=Number(cfg.temporalSeed);const hasSeed=Number.isFinite(seed);
+  const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
+  for(let by=0;by<h;by+=grain)for(let bx=0;bx<w;bx+=grain){
+   const n=((hasSeed?random():Math.random())-.5)*34*a,bxEnd=Math.min(w,bx+grain),byEnd=Math.min(h,by+grain);
+   for(let y=by;y<byEnd;y++)for(let xx=bx;xx<bxEnd;xx++){
+    const i=(y*w+xx)*4;
+    for(let k=0;k<3;k++)d[i+k]=clamp(d[i+k]+n+(p2>0?(random()-.5)*chromaAmount:0),0,255);
+   }
+  }
+  x.putImageData(im,0,0);return;
+ }
+ if(key==="jpeg"){
+  const t=document.createElement("canvas"),q=Math.max(2,Math.round(step*(.45+p1*1.3+a*1.2)));
+  t.width=Math.max(1,w/q|0);t.height=Math.max(1,h/q|0);t.getContext("2d").drawImage(c,0,0,t.width,t.height);
+  x.save();x.globalAlpha=clamp(.4+p2*.8,0,1)*a;x.imageSmoothingEnabled=false;x.drawImage(t,0,0,w,h);x.restore();return;
+ }
+ if(key==="stress"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);x.clearRect(0,0,w,h);
+  const row=Math.max(2,Math.round(step*(.35+p2*.9))),amplitude=step*3*a*(.2+p1*1.8);
+  for(let y=0;y<h;y+=row){
+   const sh=Math.round(Math.sin(y*.13*(.4+p2*1.4))*amplitude);
+   x.drawImage(t,0,y,w,Math.min(row,h-y),sh,y,w,Math.min(row,h-y));
+  }
+  return;
+ }
+ if(key==="lick"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
+  const q=t.getContext("2d",{willReadFrequently:true}),pixels=q.getImageData(0,0,w,h).data;
+  x.save();x.globalAlpha=.5*a;x.lineCap="round";
+  const stride=Math.max(4,Math.round(step*(.3+p1*2.4))),length=stride*(.4+p1*.7),width=Math.max(1,stride*(.08+p2*.5));
+  for(let y=0;y<h;y+=stride)for(let xx=0;xx<w;xx+=stride){
+   const i=(y*w+xx)*4;x.strokeStyle="rgb("+pixels[i]+","+pixels[i+1]+","+pixels[i+2]+")";x.lineWidth=width;
+   x.beginPath();x.moveTo(xx,y);x.lineTo(xx+length,y+stride*.25);x.stroke();
+  }
+  x.restore();return;
+ }
+ if(key==="ripple"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
+  x.clearRect(0,0,w,h);
+  const amplitude=step*a*(.4+p1*2.8),period=Math.max(4,step*(3.2-p2*2));
+  const phase=Number.isFinite(Number(cfg.temporalPhase))?Number(cfg.temporalPhase)*Math.PI*2:0;
+  for(let y=0;y<h;y++){
+   const sh=Math.round(Math.sin(y/period*Math.PI*2+phase)*amplitude);
+   x.drawImage(t,0,y,w,1,sh,y,w,1);
+  }
+  return;
+ }
+ if(key==="crtBend"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
+  const q=t.getContext("2d",{willReadFrequently:true}),src=new Uint8Array(q.getImageData(0,0,w,h).data);
+  const bend=p1*a*.42,vignette=p2*a,outImage=x.createImageData(w,h),out=outImage.data;
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){
+   const nx=(xx+.5)/w*2-1,ny=(y+.5)/h*2-1,r2=nx*nx+ny*ny,scale=1+bend*r2;
+   const sx=Math.round(((nx*scale+1)/2)*w-.5),sy=Math.round(((ny*scale+1)/2)*h-.5),i=(y*w+xx)*4;
+   if(sx<0||sx>=w||sy<0||sy>=h){out[i+3]=0;continue}
+   const j=(sy*w+sx)*4,shade=1-vignette*clamp((r2-.35)*.9,0,1);
+   out[i]=src[j]*shade;out[i+1]=src[j+1]*shade;out[i+2]=src[j+2]*shade;out[i+3]=src[j+3];
+  }
+  x.putImageData(outImage,0,0);return;
+ }
+}
 function drawShapeGlyph(x,shape,size,step){
  const r=Math.max(.5,size/2);
  x.beginPath();
@@ -1781,8 +1992,27 @@ function drawShapeGlyph(x,shape,size,step){
 }
 function raster(image,cfg){let customPath=null;if(cfg.customShapePath)try{customPath=new Path2D(cfg.customShapePath)}catch(e){}const shapeThresholds=(Array.isArray(cfg.shapeThresholds)?cfg.shapeThresholds:[25,50,75]).map(v=>clamp(Number(v)||0,0,100)).sort((a,b)=>a-b);const customBandShapes=(cfg.shapeBands||[]).map(b=>{if(!b?.customPath)return null;try{return {path:new Path2D(b.customPath),viewBox:b.customViewBox}}catch(e){return null}});let p=downsample(image,cfg),{w,h,step,im,d}=p,cs=colors(),n=cs.length,alg=cfg.algorithm;
 if(diffusionKernels[alg]){for(let y=0;y<h;y++){const reverse=!!cfg.serpentine&&y%2===1,start=reverse?w-1:0,stop=reverse?-1:w,inc=reverse?-1:1;for(let x=start;x!==stop;x+=inc){let i=(y*w+x)*4,old=[d[i],d[i+1],d[i+2]],co=nearest(...old,cs);for(let k=0;k<3;k++)d[i+k]=co[k];let er=old.map((v,k)=>v-co[k]);for(const [baseDx,dy,f] of diffusionKernels[alg]){const dx=reverse?-baseDx:baseDx,xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;let j=(yy*w+xx)*4;for(let k=0;k<3;k++)d[j+k]=clamp(d[j+k]+er[k]*f,0,255)}}}}
-else if(["bayer2","bayer4","bayer8","bayer16","blueNoise","clustered4","clustered8","beehive","pixel"].includes(alg)){let size=alg==="bayer2"?2:alg==="bayer8"||alg==="clustered8"?8:alg==="bayer16"||alg==="blueNoise"||alg==="beehive"?16:4;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4,v=clamp(lumin(d[i],d[i+1],d[i+2])/255,0,1),t=alg==="blueNoise"?getBlueNoise(x,y):alg==="beehive"?getBeehive(x,y):getBayer(size,x,y);if(alg.startsWith("clustered")){const mid=size/2-.5;t=clamp(1-Math.hypot(x%size-mid,y%size-mid)/(size*.72),0,1)}else if(alg==="pixel")t=.5;v=clamp(v+(t-.5)/(n-1||1),0,1);let co=cs[Math.round(v*(n-1))];for(let k=0;k<3;k++)d[i+k]=co[k]}}
-im.data.set(d);let low=document.createElement("canvas");low.width=w;low.height=h;low.getContext("2d").putImageData(im,0,0);let c=document.createElement("canvas");c.width=image.width;c.height=image.height;let x=c.getContext("2d");x.imageSmoothingEnabled=false;
+else if(["bayer2","bayer4","bayer8","bayer16","blueNoise","clustered4","clustered8","beehive","pixel"].includes(alg)){
+ // Ordered dithering keeps hue on chromatic palettes: perturb RGB together, then find the nearest palette colour in 3D.
+ // Neutral (black/white/grey) palettes keep the classic luminance ladder to avoid coloured noise.
+ const size=alg==="bayer2"?2:alg==="bayer8"||alg==="clustered8"?8:alg==="bayer16"||alg==="blueNoise"||alg==="beehive"?16:4;
+ const chromaticPalette=n>2&&cs.some(c=>Math.max(c[0],c[1],c[2])-Math.min(c[0],c[1],c[2])>24);
+ const spread=255/Math.max(1,n-1)*.9;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4;
+  let t=alg==="blueNoise"?getBlueNoise(x,y):alg==="beehive"?getBeehive(x,y):getBayer(size,x,y);
+  if(alg.startsWith("clustered")){const mid=size/2-.5;t=clamp(1-Math.hypot(x%size-mid,y%size-mid)/(size*.72),0,1)}
+  else if(alg==="pixel")t=.5;
+  if(chromaticPalette){
+   const offset=alg==="pixel"?0:(t-.5)*spread;
+   const co=nearest(clamp(d[i]+offset,0,255),clamp(d[i+1]+offset,0,255),clamp(d[i+2]+offset,0,255),cs);
+   d[i]=co[0];d[i+1]=co[1];d[i+2]=co[2];
+  }else{
+   let v=clamp(lumin(d[i],d[i+1],d[i+2])/255,0,1);v=clamp(v+(t-.5)/(n-1||1),0,1);
+   const co=cs[Math.round(v*(n-1))];d[i]=co[0];d[i+1]=co[1];d[i+2]=co[2];
+  }
+ }
+}im.data.set(d);let low=document.createElement("canvas");low.width=w;low.height=h;low.getContext("2d").putImageData(im,0,0);let c=document.createElement("canvas");c.width=image.width;c.height=image.height;let x=c.getContext("2d");x.imageSmoothingEnabled=false;
 if(patternAlgorithms.includes(alg)){let dark=cs[0],light=cs[cs.length-1];x.fillStyle="rgb("+dark.join(",")+")";x.fillRect(0,0,c.width,c.height);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){
  let i=(y*w+xx)*4,v=clamp(lumin(d[i],d[i+1],d[i+2])/255+cfg.threshold/255,0,1),markScale=clamp(Number(cfg.markScale??100),20,180)/100;
  let cx=xx*step+step/2+(alg==="beehive"&&y%2?step/2:0),cy=y*step+step/2;
@@ -2100,7 +2330,7 @@ function loadImage(c,n,isDemo=false){
  say(isDemo?"Демо-изображение готово":imageResizeMessage(c)||"Изображение загружено");
 }
 function refresh(){if(!src)return;$("filename").textContent=srcName+" / "+src.width+" × "+src.height;$("dimensions").textContent=src.width+" × "+src.height+" px";$("statAlgorithm").textContent=labels[s.algorithm];$("statPalette").textContent=pal[s.palette].name;$("statScale").textContent="×"+s.scale;const status=$("fileStatus");if(status){status.textContent=resultDirty?"Есть изменения":demo?"Демо-пример":lastExported?"Результат экспортирован":"Исходный файл";status.dataset.state=resultDirty?"dirty":demo?"demo":lastExported?"exported":"source"}}
-function queueRender(){if(renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;render()})}
+function queueRender(){if(mode==="live"){if(liveStream)renderLiveFrame();return}if(renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;render()})}
 function renderImmediate(){
  if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0}
  if(!src)return;
@@ -2139,7 +2369,7 @@ function renderImmediate(){
  settleProcessingPreview();
  if(renderMode==="video")renderVideoFrame();
 }
-function render(){if(animationPlaying||animationExporting||animationPreviewActive||previewBehaviour==="live"){if(previewRenderTimer){clearTimeout(previewRenderTimer);previewRenderTimer=0}renderImmediate();return}if(previewRenderTimer)clearTimeout(previewRenderTimer);const delay=previewBehaviour==="still"?180:48;previewRenderTimer=setTimeout(()=>{previewRenderTimer=0;renderImmediate()},delay)}
+function render(){if(mode==="live"){if(liveStream)renderLiveFrame();return}if(animationPlaying||animationExporting||animationPreviewActive||previewBehaviour==="live"){if(previewRenderTimer){clearTimeout(previewRenderTimer);previewRenderTimer=0}renderImmediate();return}if(previewRenderTimer)clearTimeout(previewRenderTimer);const delay=previewBehaviour==="still"?180:48;previewRenderTimer=setTimeout(()=>{previewRenderTimer=0;renderImmediate()},delay)}
 function zoom(){if($("zoom").value==="fit"){out.style.width="auto";out.style.height="auto";out.style.maxWidth="100%";out.style.maxHeight="100%"}else{let z=Number($("zoom").value)/100;out.style.maxWidth="none";out.style.maxHeight="none";out.style.width=Math.round(out.width*z)+"px";out.style.height=Math.round(out.height*z)+"px"}updateCompareUI()}
 function replaceLostCanvas(canvas){
  if(!canvas?.parentNode)return null;
@@ -2232,18 +2462,22 @@ function bindExactRangeInputs(){
  syncExactRangeInputs();
 }
 function updateExportFormatUI(){
- const format=$("exportFormat").value,quality=$("exportJpegSettings");
+ const format=$("exportFormat").value,quality=$("exportJpegSettings"),scaleNode=$("exportScaleSettings"),raster=["png","jpeg","webp"].includes(format);
  if(quality)quality.classList.toggle("hidden",format!=="jpeg");
+ if(scaleNode)scaleNode.classList.toggle("hidden",!raster);
+ const scale=raster?clamp(Math.round(Number($("exportScale")?.value)||1),1,8):1;
  const summaries={
   png:"PNG · сохраняет альфа-канал, если он есть в результате.",
   jpeg:"JPEG · качество можно настроить ниже. Прозрачность не поддерживается форматом.",
+  webp:"WebP · компактный формат для веба; прозрачность сохраняется.",
   svgColor:"SVG · векторная трассировка сетки пикселей. Детализация доступна в расширенных настройках.",
   svgBlack:"SVG чёрно-белый · порог трассировки настраивается в расширенных параметрах.",
   svgCmyk:"CMYK · будут сохранены четыре подписанные цветоделённые пластины.",
   project:"Проект JSON · исходное изображение и настройки для продолжения редактирования.",
   copy:"Буфер обмена · копируется обработанное изображение."
  };
- $("exportSummary").textContent=(src?srcName+" · "+src.width+" × "+src.height+" px. ":"")+(summaries[format]||"Экспорт выполняется локально, без загрузки изображения на сервер.");
+ const scaled=raster&&src&&out?" → "+(out.width*scale)+" × "+(out.height*scale)+" px (масштаб "+scale+"×)":"";
+ $("exportSummary").textContent=(src?srcName+" · "+src.width+" × "+src.height+" px. ":"")+(summaries[format]||"Экспорт выполняется локально, без загрузки изображения на сервер.")+scaled;
 }
 
 function historySnapshot(){return {mode,settings:cloneSettings(s)}}
@@ -2364,12 +2598,23 @@ function openExportModal(){
  $("exportModal").classList.remove("hidden");$("exportFormat").focus();
 }
 function closeExportModal(){$("exportModal").classList.add("hidden")}
+function openHelpModal(){const modal=$("helpModal");if(!modal)return;modal.classList.remove("hidden");$("helpClose")?.focus()}
+function closeHelpModal(){$("helpModal")?.classList.add("hidden")}
+function toggleHelpModal(){const modal=$("helpModal");if(!modal)return;if(modal.classList.contains("hidden"))openHelpModal();else closeHelpModal()}
+function stepAlgorithm(delta){
+ const select=$("algorithm");if(!select||select.disabled)return;
+ const options=Array.from(select.options).filter(option=>!option.disabled);if(options.length<2)return;
+ const index=Math.max(0,options.findIndex(option=>option.value===select.value)),next=options[(index+delta+options.length)%options.length];
+ select.value=next.value;select.dispatchEvent(new Event("change",{bubbles:true}));
+}
 async function confirmExport(){
  const format=$("exportFormat").value;closeExportModal();
  if(format!=="project"&&original){original=false;$("toggleOriginal").textContent="◉ Показать оригинал";render()}
  if(format!=="project")await waitForProcessingPreview();
- if(format==="png")exportImage("png");
- else if(format==="jpeg")exportImage("jpeg");
+ const rasterScale=clamp(Math.round(Number($("exportScale")?.value)||1),1,8);
+ if(format==="png")await exportImage("png",{scale:rasterScale});
+ else if(format==="jpeg")await exportImage("jpeg",{scale:rasterScale});
+ else if(format==="webp")await exportImage("webp",{scale:rasterScale});
  else if(format==="svgColor"){if(exportSvg(false))markResultExported()}
  else if(format==="svgBlack"){if(exportSvg(true))markResultExported()}
  else if(format==="svgCmyk"){if(exportCmykSvg())markResultExported()}
@@ -2452,6 +2697,19 @@ for(const el of document.querySelectorAll("[data-effect-strength]")){
   if(panelScope===mode)saveWorkspaceSettings(panelScope);
  });
 }
+for(const el of document.querySelectorAll("[data-effect-param]")){
+ el.addEventListener("input",()=>{
+  const panelScope=el.closest("[data-effect-scope]")?.dataset.effectScope,owner=el.closest("[data-effect-params]")?.dataset.effectParams,param=el.dataset.effectParam;
+  if(panelScope!==mode||!WORKSPACE_NAMES.includes(panelScope)||!owner||!param)return;
+  s.effectParams=s.effectParams||{};s.effectParams[owner]=s.effectParams[owner]||{};s.effectParams[owner][param]=clamp(Number(el.value)||0,0,100);
+  const output=el.closest(".effect-param")?.querySelector("output");if(output)output.textContent=el.value+"%";
+  queueRender();
+ });
+ el.addEventListener("change",()=>{
+  const panelScope=el.closest("[data-effect-scope]")?.dataset.effectScope;
+  if(panelScope===mode)saveWorkspaceSettings(panelScope);
+ });
+}
 }
 function renderAlgorithmStackUI(){
  const box=$("algorithmLayerList");if(!box)return;
@@ -2515,7 +2773,7 @@ function syncEffectOrderPanel(scope){
  });
 }
 function syncEffectOrderPanels(){for(const scope of WORKSPACE_NAMES)syncEffectOrderPanel(scope)}
-function sync(){$("serpentine").checked=!!s.serpentine;for(const k of ["algorithm","scale","markScale","blend","smoothing","qualityMode","jpegQuality","levels","threshold","patternAngle","patternShape","depth","contrast","brightness","midtones","highlights","blur","invert","colorMode","shape","jitter","shapeDistribution","shapeRotation","asciiWidth","asciiSet","asciiDepth","asciiCellSize","asciiOffset","asciiCustomChars","asciiColorMode","asciiBgMode","asciiBgColor","asciiTextColor","neoGlowDirection","neoGlowLength","neoGlowBrightness","neoGlowVisibility","neoGlowPhase","neoGlowColor"])if($(k))$(k).value=s[k]??def[k];if(["shape","ascii"].includes(s.algorithm))$("algorithm").value="bayer4";$("scaleV").textContent=s.scale+" px";$("markScaleV").textContent=(s.markScale??100)+"%";$("blendV").textContent=(s.blend??100)+"%";$("smoothingV").textContent=(s.smoothing??0)+"%";$("jpegQualityV").textContent=(s.jpegQuality??94)+"%";$("levelsV").textContent=s.levels;$("thresholdV").textContent=s.threshold;$("patternAngleV").textContent=(s.patternAngle??45)+"°";$("vectorThresholdV").textContent=$("vectorThreshold")?.value??145;if($("cmykCellV"))$("cmykCellV").textContent=($("cmykCell")?.value??8)+" px";$("depthV").textContent=(s.depth??70)+"%";$("contrastV").textContent=s.contrast+"%";$("brightnessV").textContent=s.brightness;$("midtonesV").textContent=s.midtones+"%";$("highlightsV").textContent=s.highlights+"%";$("shapeRotationV").textContent=s.shapeRotation+"°";$("blurV").textContent=s.blur+" px";$("jitterV").textContent=s.jitter+"%";$("asciiWidthV").textContent=s.asciiWidth;$("asciiDepthV").textContent=s.asciiDepth;$("asciiCellSizeV").textContent=s.asciiCellSize+" px";$("asciiOffsetV").textContent=s.asciiOffset;$("asciiCustomCount").textContent=Array.from(s.asciiCustomChars||"").length+" / 10";$("neoGlowLengthV").textContent=s.neoGlowLength+"%";$("neoGlowBrightnessV").textContent=s.neoGlowBrightness+"%";$("neoGlowVisibilityV").textContent=s.neoGlowVisibility+"%";$("neoGlowPhaseV").textContent=Math.round(s.neoGlowPhase)+"%";$("neoGlowEnabled").setAttribute("aria-checked",String(!!s.neoGlowEnabled));const activeScope=effectScopeForMode();
+function sync(){$("serpentine").checked=!!s.serpentine;for(const k of ["algorithm","scale","markScale","blend","smoothing","qualityMode","jpegQuality","levels","threshold","patternAngle","patternShape","depth","contrast","brightness","midtones","highlights","blur","invert","colorMode","shape","jitter","shapeDistribution","shapeRotation","asciiWidth","asciiSet","asciiDepth","asciiCellSize","asciiOffset","asciiCustomChars","asciiColorMode","asciiBgMode","asciiBgColor","asciiTextColor","neoGlowDirection","neoGlowLength","neoGlowBrightness","neoGlowVisibility","neoGlowPhase","neoGlowColor"])if($(k))$(k).value=s[k]??def[k];if(["shape","ascii"].includes(s.algorithm))$("algorithm").value="bayer4";$("scaleV").textContent=s.scale+" px";$("markScaleV").textContent=(s.markScale??100)+"%";$("blendV").textContent=(s.blend??100)+"%";$("smoothingV").textContent=(s.smoothing??0)+"%";$("jpegQualityV").textContent=(s.jpegQuality??94)+"%";$("levelsV").textContent=s.levels;if($("paletteExtractCount"))$("paletteExtractCount").value=String(clamp(Number(s.levels)||6,2,16));$("thresholdV").textContent=s.threshold;$("patternAngleV").textContent=(s.patternAngle??45)+"°";$("vectorThresholdV").textContent=$("vectorThreshold")?.value??145;if($("cmykCellV"))$("cmykCellV").textContent=($("cmykCell")?.value??8)+" px";$("depthV").textContent=(s.depth??70)+"%";$("contrastV").textContent=s.contrast+"%";$("brightnessV").textContent=s.brightness;$("midtonesV").textContent=s.midtones+"%";$("highlightsV").textContent=s.highlights+"%";$("shapeRotationV").textContent=s.shapeRotation+"°";$("blurV").textContent=s.blur+" px";$("jitterV").textContent=s.jitter+"%";$("asciiWidthV").textContent=s.asciiWidth;$("asciiDepthV").textContent=s.asciiDepth;$("asciiCellSizeV").textContent=s.asciiCellSize+" px";$("asciiOffsetV").textContent=s.asciiOffset;$("asciiCustomCount").textContent=Array.from(s.asciiCustomChars||"").length+" / 10";$("neoGlowLengthV").textContent=s.neoGlowLength+"%";$("neoGlowBrightnessV").textContent=s.neoGlowBrightness+"%";$("neoGlowVisibilityV").textContent=s.neoGlowVisibility+"%";$("neoGlowPhaseV").textContent=Math.round(s.neoGlowPhase)+"%";$("neoGlowEnabled").setAttribute("aria-checked",String(!!s.neoGlowEnabled));const activeScope=effectScopeForMode();
 document.querySelectorAll('.effect-control .effect-toggle[role="checkbox"][data-effect]').forEach(e=>{
  const scope=e.closest("[data-effect-scope]")?.dataset.effectScope;
  if(!WORKSPACE_NAMES.includes(scope))return;
@@ -2530,45 +2788,74 @@ document.querySelectorAll("[data-effect-strength]").forEach(e=>{
  const profile=scope===activeScope?s:(workspaceSettings[scope]||def);
  const key=e.dataset.effectStrength;e.value=(profile.effectStrength||{})[key]??50;
  const output=e.closest(".effect-intensity")?.querySelector("output");if(output)output.textContent=e.value+"%";
-});document.querySelectorAll(".palette").forEach(e=>e.classList.toggle("active",e.dataset.palette===s.palette));(s.customColors||pal.custom.c).forEach((c,i)=>{const el=$("customColor"+(i+1));if(el)el.value=c});pal.custom.c=s.customColors||pal.custom.c;for(let i=0;i<4;i++)if($("bandShape"+i)){const b=(s.shapeBands||def.shapeBands)[i];$("bandShape"+i).value=b.shape;$("bandSize"+i).value=b.size;$("bandColor"+i).value=b.color;$("bandRotation"+i).value=b.rotation??0;$("bandRotation"+i+"V").textContent=(b.rotation??0)+"°"}const ts=s.shapeThresholds||def.shapeThresholds;for(let i=0;i<3;i++){$("shapeThreshold"+i).value=ts[i];$("shapeThreshold"+i+"V").textContent=ts[i]+"%"}renderAlgorithmStackUI();syncEffectOrderPanels()}
+});
+document.querySelectorAll("[data-effect-param]").forEach(e=>{
+ const scope=e.closest("[data-effect-scope]")?.dataset.effectScope,owner=e.closest("[data-effect-params]")?.dataset.effectParams,param=e.dataset.effectParam;
+ if(!WORKSPACE_NAMES.includes(scope)||!owner||!param||!EFFECT_PARAM_DEFS[owner])return;
+ const profile=scope===activeScope?s:(workspaceSettings[scope]||def);
+ const value=(profile.effectParams||{})[owner]?.[param]??def.effectParams[owner][param];e.value=value;
+ const output=e.closest(".effect-param")?.querySelector("output");if(output)output.textContent=e.value+"%";
+});
+document.querySelectorAll(".palette").forEach(e=>e.classList.toggle("active",e.dataset.palette===s.palette));(s.customColors||pal.custom.c).forEach((c,i)=>{const el=$("customColor"+(i+1));if(el)el.value=c});pal.custom.c=s.customColors||pal.custom.c;for(let i=0;i<4;i++)if($("bandShape"+i)){const b=(s.shapeBands||def.shapeBands)[i];$("bandShape"+i).value=b.shape;$("bandSize"+i).value=b.size;$("bandColor"+i).value=b.color;$("bandRotation"+i).value=b.rotation??0;$("bandRotation"+i+"V").textContent=(b.rotation??0)+"°"}const ts=s.shapeThresholds||def.shapeThresholds;for(let i=0;i<3;i++){$("shapeThreshold"+i).value=ts[i];$("shapeThreshold"+i+"V").textContent=ts[i]+"%"}renderAlgorithmStackUI();syncEffectOrderPanels()}
 let paletteScrollPreview=null,paletteScrollBase=null;
 function initPalettes(){const paletteContainer=$("palettes");if(paletteContainer.dataset.wheelPreview!=="enabled"){paletteContainer.dataset.wheelPreview="enabled";paletteContainer.addEventListener("wheel",event=>{if(!event.deltaY&&!event.deltaX)return;event.preventDefault();const keys=Object.keys(pal);if(!paletteScrollPreview)paletteScrollBase=s.palette;const current=paletteScrollPreview||s.palette,index=Math.max(0,keys.indexOf(current)),direction=(event.deltaY||event.deltaX)>0?1:-1;paletteScrollPreview=keys[(index+direction+keys.length)%keys.length];s.palette=paletteScrollPreview;sync();renderActivePaletteEditor();render()},{passive:false});paletteContainer.addEventListener("pointerleave",()=>{if(!paletteScrollPreview)return;const prior=paletteScrollBase||"moss";paletteScrollPreview=null;paletteScrollBase=null;if(s.palette!==prior){s.palette=prior;sync();renderActivePaletteEditor();render()}})}paletteContainer.innerHTML="";for(const [key,p] of Object.entries(pal)){let b=document.createElement("button");b.className="palette";b.dataset.palette=key;b.title=p.name;let sw=document.createElement("span");sw.className="swatches";p.c.forEach(c=>{let i=document.createElement("i");i.style.background=c;sw.append(i)});let nm=document.createElement("span");nm.className="pname";nm.textContent=p.name;b.append(sw,nm);b.onclick=()=>{paletteScrollPreview=null;paletteScrollBase=null;s.palette=key;sync();renderActivePaletteEditor();render();if(WORKSPACE_NAMES.includes(mode))saveWorkspaceSettings(mode)};paletteContainer.append(b)}renderActivePaletteEditor()}
 function extractPalette(){
  if(!src){say("Сначала откройте изображение");return}
- const sample=document.createElement("canvas");sample.width=72;sample.height=72;
- let pixels=[];
+ const sample=document.createElement("canvas"),sampleSize=96;sample.width=sampleSize;sample.height=sampleSize;
+ const pixels=[];
  try{
   const context=sample.getContext("2d",{willReadFrequently:true});
   if(!context)throw new Error("Canvas 2D context unavailable");
-  context.drawImage(src,0,0,72,72);
-  const data=context.getImageData(0,0,72,72).data;
+  context.drawImage(src,0,0,sampleSize,sampleSize);
+  const data=context.getImageData(0,0,sampleSize,sampleSize).data;
   for(let i=0;i<data.length;i+=4)if(data[i+3]>16)pixels.push([data[i],data[i+1],data[i+2]]);
  }catch(error){say("Не удалось извлечь цвета из изображения");return}
  finally{releaseCanvasBuffer(sample)}
  if(!pixels.length){say("В изображении нет доступных цветов");return}
- const count=clamp(Number(s.levels)||4,2,16);
- pixels.sort((a,b)=>lumin(...a)-lumin(...b));
- let centers=Array.from({length:count},(_,k)=>[...(pixels[Math.min(pixels.length-1,Math.floor((k+.5)*pixels.length/count))]||[0,0,0])]);
- for(let pass=0;pass<9;pass++){
-  const sum=centers.map(()=>[0,0,0,0]);
-  for(const value of pixels){
+ const count=clamp(Number(s.levels)||Number($("paletteExtractCount")?.value)||6,2,16);
+ const extractMode=["balanced","vibrant","tonal"].includes($("paletteExtractMode")?.value)?$("paletteExtractMode").value:"balanced";
+ const weights=pixels.map(([r,g,b])=>{
+  if(extractMode==="vibrant"){const chroma=(Math.max(r,g,b)-Math.min(r,g,b))/255;return .12+chroma*chroma*3.4}
+  if(extractMode==="tonal"){const l=(r*.2126+g*.7152+b*.0722)/255;return 1.15-Math.abs(l-.5)*1.55}
+  return 1;
+ });
+ const order=pixels.map((_,index)=>index).sort((a,b)=>lumin(...pixels[a])-lumin(...pixels[b]));
+ const totalWeight=weights.reduce((sum,value)=>sum+value,0)||1;
+ const pickQuantile=fraction=>{let running=0;for(const index of order){running+=weights[index];if(running>=totalWeight*fraction)return [...pixels[index]]}return [...pixels[order[order.length-1]]]};
+ // Deterministic weighted quantiles seed the centroids; weighted k-means then refines them.
+ let centers=Array.from({length:Math.min(count,pixels.length)},(_,k)=>pickQuantile((k+.5)/Math.min(count,pixels.length)));
+ if(centers.length<2){centers=[[0,0,0],[255,255,255]]}
+ for(let pass=0;pass<12;pass++){
+  const sums=centers.map(()=>[0,0,0,0]);
+  for(let index=0;index<pixels.length;index++){
+   const value=pixels[index],weight=weights[index];
    let win=0,dist=Infinity;
-   centers.forEach((center,index)=>{
-    const distance=(value[0]-center[0])**2+(value[1]-center[1])**2+(value[2]-center[2])**2;
-    if(distance<dist){dist=distance;win=index}
-   });
-   for(let channel=0;channel<3;channel++)sum[win][channel]+=value[channel];
-   sum[win][3]++;
+   for(let c=0;c<centers.length;c++){
+    const center=centers[c],distance=(value[0]-center[0])**2+(value[1]-center[1])**2+(value[2]-center[2])**2;
+    if(distance<dist){dist=distance;win=c}
+   }
+   const total=sums[win];total[0]+=value[0]*weight;total[1]+=value[1]*weight;total[2]+=value[2]*weight;total[3]+=weight;
   }
-  centers=centers.map((center,index)=>sum[index][3]?sum[index].slice(0,3).map(value=>Math.round(value/sum[index][3])):center);
+  let moved=0;
+  centers=centers.map((center,index)=>{
+   const total=sums[index];if(!total[3])return center;
+   const next=[total[0]/total[3],total[1]/total[3],total[2]/total[3]];moved+=Math.abs(next[0]-center[0])+Math.abs(next[1]-center[1])+Math.abs(next[2]-center[2]);return next;
+  });
+  if(moved<.6)break;
  }
- const extracted=centers.sort((a,b)=>lumin(...a)-lumin(...b)).map(value=>"#"+value.map(channel=>Math.round(channel).toString(16).padStart(2,"0")).join(""));
+ // Remove near-duplicate centroids while preserving the requested palette length where colours allow.
+ let unique=[];
+ for(const center of centers){if(!unique.some(existing=>Math.abs(existing[0]-center[0])+Math.abs(existing[1]-center[1])+Math.abs(existing[2]-center[2])<7))unique.push(center)}
+ if(unique.length<2)unique=centers.slice(0,2);
+ const extracted=unique.sort((a,b)=>lumin(...a)-lumin(...b)).map(value=>"#"+value.map(channel=>Math.round(clamp(channel,0,255)).toString(16).padStart(2,"0")).join(""));
  const nextWorkspaces={...workspaceSettings},entries=[["ditherlab-colors",extracted]];
- if(WORKSPACE_NAMES.includes(mode)){nextWorkspaces[mode]={...s,palette:"custom",customColors:extracted};entries.push(["tgrmlithering-workspaces",nextWorkspaces])}
+ if(WORKSPACE_NAMES.includes(mode)){nextWorkspaces[mode]={...s,levels:extracted.length,palette:"custom",customColors:extracted};entries.push(["tgrmlithering-workspaces",nextWorkspaces])}
  if(!storeTransaction(entries))return;
- s.customColors=[...extracted];pal.custom.c=[...extracted];s.palette="custom";
+ s.customColors=[...extracted];pal.custom.c=[...extracted];s.palette="custom";s.levels=extracted.length;
  if(WORKSPACE_NAMES.includes(mode))workspaceSettings=nextWorkspaces;
- initPalettes();renderActivePaletteEditor();sync();render();say("Из фото извлечено цветов: "+count);
+ initPalettes();renderActivePaletteEditor();sync();render();
+ const modeLabel={balanced:"баланс",vibrant:"яркие",tonal:"полутона"}[extractMode];
+ say("Color Cat: извлечено цветов: "+extracted.length+" · "+modeLabel);
 }
 function exportPalette(){const active=pal[s.palette]||pal.custom;download(new Blob([JSON.stringify({format:"tgrmlither-palette",version:1,name:active.name||"My Colors",colors:active.c.map(v=>typeof v==="string"?v:"#"+v.map(n=>Math.round(n).toString(16).padStart(2,"0")).join(""))},null,2)],{type:"application/json"}),"TGRMLither-palette.json")}
 
@@ -2740,18 +3027,39 @@ function download(blob,name){
  const timer=setTimeout(()=>{URL.revokeObjectURL(url);transientDownloadUrls.delete(url);resourceMetrics.transientDownloadUrls=transientDownloadUrls.size},15000);
  transientDownloadUrls.set(url,timer);resourceMetrics.transientDownloadUrls=transientDownloadUrls.size;
 }
-async function exportImage(type="png"){if(!src){say("Сначала загрузите изображение");return}if(original){original=false;render()}await waitForProcessingPreview();const quality=clamp(Number($("jpegQuality")?.value??s.jpegQuality??94)/100,.7,1);out.toBlob(b=>{if(!b){say("Экспорт не удался");return}download(b,slug(srcName)+"-TGRMLither."+(type==="jpeg"?"jpg":type));markResultExported();say(type==="jpeg"?"JPEG экспортирован":"PNG экспортирован")},type==="jpeg"?"image/jpeg":"image/png",type==="jpeg"?quality:undefined)}
+async function exportImage(type="png",{scale=1}={}){
+ if(!src){say("Сначала загрузите изображение");return false}
+ if(original){original=false;$("toggleOriginal").textContent="◉ Показать оригинал";render()}
+ await waitForProcessingPreview();
+ const multiplier=clamp(Math.round(Number(scale)||1),1,8),width=Math.max(1,Math.round(out.width*multiplier)),height=Math.max(1,Math.round(out.height*multiplier));
+ if(width*height>MAX_SOURCE_PIXELS){say("Экспорт "+width+" × "+height+" px превышает лимит 24 Мп. Выберите меньший масштаб.");return false}
+ let source=out,scaled=null;
+ if(multiplier>1){scaled=document.createElement("canvas");scaled.width=width;scaled.height=height;const context=scaled.getContext("2d");if(!context){say("Не удалось создать холст для масштабирования экспорта");return false}context.imageSmoothingEnabled=false;context.drawImage(out,0,0,width,height);source=scaled}
+ const mime=type==="jpeg"?"image/jpeg":type==="webp"?"image/webp":"image/png",quality=type==="png"?undefined:clamp(Number($("jpegQuality")?.value??s.jpegQuality??94)/100,.7,1);
+ return await new Promise(resolve=>{
+  try{
+   source.toBlob(blob=>{
+    if(scaled)releaseCanvasBuffer(scaled);
+    if(!blob){say("Экспорт не удался");resolve(false);return}
+    const extension=type==="jpeg"?"jpg":type==="webp"?"webp":"png";
+    download(blob,slug(srcName)+"-TGRMLither"+(multiplier>1?"-"+multiplier+"x":"")+"."+extension);
+    markResultExported();say((type==="jpeg"?"JPEG":type==="webp"?"WebP":"PNG")+" экспортирован"+(multiplier>1?" · "+width+" × "+height+" px":""));resolve(true);
+   },mime,quality);
+  }catch(error){if(scaled)releaseCanvasBuffer(scaled);say("Экспорт не удался");resolve(false)}
+ });
+}
 function project(){if(animationExporting||animationPlaying){say("Сначала остановите анимацию или завершите экспорт");return}if(!src){say("Сначала загрузите изображение");return}try{if(WORKSPACE_NAMES.includes(mode))saveWorkspaceSettings(mode);const source=src.toDataURL("image/png");if(source.length>MAX_PROJECT_FILE_BYTES){say("Проект слишком велик для сохранения. Уменьшите изображение и повторите экспорт.");return}const projectSettings=cloneSettings(animationScrubPreviewed&&animationScrubBase?animationScrubBase:s);const p={format:"tgrmlither-project",version:2,workspace:WORKSPACE_NAMES.includes(mode)?mode:"editor",sourceName:srcName,source,settings:projectSettings,workspaces:workspaceSettings,animation:animationClip},json=JSON.stringify(p);if(json.length>MAX_PROJECT_FILE_BYTES){say("Файл проекта превышает лимит 160 МБ. Уменьшите изображение и повторите экспорт.");return}download(new Blob([json],{type:"application/json"}),slug(srcName)+".tgrmlither.json");say("Проект сохранён")}catch(error){say("Не удалось сохранить проект. Попробуйте уменьшить изображение и повторить экспорт.")}}
 async function saveStandalone(){try{let html="<!doctype html>\n"+document.documentElement.outerHTML;const closeTag="<"+"/script>",scriptTag="<"+"script src=\"./animation-engine.js\">"+closeTag;if(html.includes(scriptTag)){const response=await fetch(new URL("./animation-engine.js",document.baseURI));if(!response.ok)throw Error("Не удалось встроить Animation Engine в автономный файл");const source=await response.text();html=html.replace(scriptTag,"<"+"script>\n"+source+"\n"+closeTag)}download(new Blob([html],{type:"text/html;charset=utf-8"}),"TGRMLither-offline.html");say("Автономная HTML-версия скачана")}catch(error){say(error?.message||"Не удалось создать автономный HTML-файл")}}
 function openImage(){ $("imageInput").click() }
 function setMode(m){
- if(!["editor","presets","shape","script","batch","video"].includes(m))m="editor";
+ if(!["editor","presets","shape","script","batch","video","live"].includes(m))m="editor";
  const previousMode=mode;
  if(m!==previousMode&&animationExporting){say("Сначала завершите или отмените экспорт анимации");return}
  if(m!==previousMode&&animationPlaying)animationStopPlayback(true);
  if(m!==previousMode){
   if(m!=="script"&&asciiAnimRaf)stopAsciiAnimation();
   if(temporalRaf)stopTemporal();
+  if(m!=="live"&&previousMode==="live")stopLiveCamera({saveRecording:false});
   if(m!=="video"&&$("videoSource")){
     $("videoSource").pause();if(videoRaf)cancelAnimationFrame(videoRaf);videoRaf=0;stopVideoExport(true);
     releaseVideoFrameBuffers({includeOutput:!videoRecorder||videoRecorder.state==="inactive"});
@@ -2776,23 +3084,24 @@ function setMode(m){
  }
  document.body.dataset.mode=m;
  document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
- $("editorView").classList.toggle("hidden",["presets","batch","video"].includes(m));
+ $("editorView").classList.toggle("hidden",["presets","batch","video","live"].includes(m));
  $("presetsView").classList.toggle("hidden",m!=="presets");
  $("batchView").classList.toggle("hidden",m!=="batch");
  $("videoView").classList.toggle("hidden",m!=="video");
+ $("liveView").classList.toggle("hidden",m!=="live");
  $("inspector").classList.toggle("hidden",m==="presets");
  $("coreAlgorithmControl").classList.toggle("hidden",m==="script");
- $("algorithmStackControl").classList.toggle("hidden",["script","video"].includes(m));
+ $("algorithmStackControl").classList.toggle("hidden",["script","video","live"].includes(m));
  $("shapeControl").classList.toggle("hidden",m!=="shape");
  $("asciiControl").classList.toggle("hidden",m!=="script");
- $("exportControl").classList.toggle("hidden",m==="video");
+ $("exportControl").classList.toggle("hidden",["video","live"].includes(m));
  for(const scope of WORKSPACE_NAMES){
   const id=scope==="editor"?"generalEffectsControl":scope+"EffectsControl";
   const panel=$(id);if(panel)panel.classList.toggle("hidden",m!==scope);
  }
  if($("algorithmPickerField"))$("algorithmPickerField").classList.toggle("hidden",m==="shape"||m==="script");
- $("inspectorTitle").textContent=m==="script"?"Script Slayer · символы и эффекты":m==="shape"?"Shape Lab · формы и собственные эффекты":m==="video"?"Video Lab · алгоритм и эффекты":m==="batch"?"Пакетная обработка · собственные эффекты":"Эффекты и настройки";
- $("randomize").classList.toggle("hidden",m!=="editor");$("shuffle").classList.toggle("hidden",m!=="editor");
+ $("inspectorTitle").textContent=m==="script"?"Script Slayer · символы и эффекты":m==="shape"?"Shape Lab · формы и собственные эффекты":m==="video"?"Video Lab · алгоритм и эффекты":m==="live"?"Live Camera · алгоритм и эффекты":m==="batch"?"Пакетная обработка · собственные эффекты":"Эффекты и настройки";
+ $("randomize").classList.toggle("hidden",m!=="editor");$("shuffle").classList.toggle("hidden",m!=="editor");$("topExport").classList.toggle("hidden",m==="video"||m==="live");
  if(m==="shape"){
   $("pageTitle").innerHTML='Shape Lab<span style="color:var(--acid)">.</span>';
   $("pageSubtitle").textContent="Настройте формы, распределение, тональные полосы и отдельный стек эффектов.";
@@ -2803,26 +3112,81 @@ function setMode(m){
   $("algorithm").value="bayer4";sync();render();
  }else if(m==="editor"){
   $("pageTitle").innerHTML='Редактор изображения<span style="color:var(--acid)">.</span>';
-  $("pageSubtitle").textContent="64 стилистических режима, палитры и независимый стек постобработки.";
+  $("pageSubtitle").textContent="65 стилистических режимов, 27 палитр, 12 эффектов и независимый стек постобработки.";
   sync();render();
  }else if(m==="batch"){
   $("algorithm").value=s.algorithm;sync();renderBatch();
  }else if(m==="video"){
   $("algorithm").value=s.algorithm;sync();renderVideoFrame();
+ }else if(m==="live"){
+  $("algorithm").value=s.algorithm;sync();updateLiveUI();
  }else if(m==="presets")renderPresets();
  if(WORKSPACE_NAMES.includes(m))saveWorkspaceSettings(m);
- if(["editor","shape","script"].includes(m)){animationScrubBase=cloneSettings(s);animationCurrentMs=0;animationScrubPreviewed=false;animationPreviewFrame=null;animationRefreshTrackOptions();animationRefreshUI()}
+ const animationMode=ANIMATION_MODES.includes(m);
+ $("animationDock").classList.toggle("hidden",!animationMode);
+ if(animationMode){animationScrubBase=cloneSettings(s);animationCurrentMs=0;animationScrubPreviewed=false;animationPreviewFrame=null;animationRefreshTrackOptions();animationRefreshUI()}
 }
-function makeCard(p){let b=document.createElement("button");b.className="preset";let art=document.createElement("div");art.className="previewart";let c=document.createElement("canvas");c.width=300;c.height=145;let x=c.getContext("2d"),cs=(pal[p.c.palette||"moss"]||pal.moss).c;let g=x.createLinearGradient(0,0,300,145);cs.forEach((col,i)=>g.addColorStop(i/Math.max(1,cs.length-1),col));x.fillStyle=g;x.fillRect(0,0,300,145);x.fillStyle=cs[cs.length-1];x.beginPath();x.arc(210,38,25,0,7);x.fill();x.fillStyle=cs[Math.floor((cs.length-1)/2)];x.beginPath();x.moveTo(0,110);x.lineTo(62,52);x.lineTo(128,115);x.lineTo(195,72);x.lineTo(265,120);x.lineTo(300,93);x.lineTo(300,145);x.lineTo(0,145);x.closePath();x.fill();for(let yy=0;yy<145;yy+=p.c.scale||5)for(let xx=0;xx<300;xx+=p.c.scale||5){if((xx+yy)%17<4){x.fillStyle=cs[0];x.fillRect(xx,yy,2,2)}}art.append(c);let info=document.createElement("div");info.className="presetinfo";info.innerHTML='<span class="ptag"></span><div class="presetname"></div><div class="presetdesc"></div>';info.querySelector(".ptag").textContent=p.tag||"MY PRESET";info.querySelector(".presetname").textContent=p.name;info.querySelector(".presetdesc").textContent=p.desc||"Моя конфигурация";b.append(art,info);b.onclick=()=>{setMode("editor");s=cloneSettings({...def,...p.c});if(["shape","ascii"].includes(s.algorithm))s.algorithm="bayer4";workspaceSettings.editor=cloneSettings(s);store("tgrmlithering-workspaces",workspaceSettings);sync();render();say("Пресет: "+p.name)};return b}
+function drawPresetPreview(canvas,p){
+ const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height,cfg=p.c||{},cs=((pal[cfg.palette||"moss"]||pal.moss).c||["#10160f","#334b2b","#7a9a47","#d9efad"]).map(col=>typeof col==="string"?col:"rgb("+col.join(",")+")"),alg=cfg.algorithm||"bayer4",effects=cfg.effects||[],step=Math.max(2,Math.min(14,Math.round((Number(cfg.scale)||5)*1.25)));
+ const at=i=>cs[Math.max(0,Math.min(cs.length-1,i))];
+ const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,at(cs.length-1));g.addColorStop(.55,at(Math.floor(cs.length*.55)));g.addColorStop(1,at(0));c.fillStyle=g;c.fillRect(0,0,w,h);
+ c.fillStyle=at(cs.length-1);c.beginPath();c.arc(208,38,25,0,Math.PI*2);c.fill();
+ c.fillStyle=at(Math.floor(cs.length*.6));c.beginPath();c.moveTo(0,104);c.lineTo(58,54);c.lineTo(120,108);c.lineTo(190,66);c.lineTo(262,114);c.lineTo(300,88);c.lineTo(300,h);c.lineTo(0,h);c.closePath();c.fill();
+ c.fillStyle=at(Math.floor(cs.length*.3));c.beginPath();c.moveTo(0,124);c.lineTo(72,86);c.lineTo(152,128);c.lineTo(226,92);c.lineTo(300,126);c.lineTo(300,h);c.lineTo(0,h);c.closePath();c.fill();
+ if(["halftone","shape","beehive","clustered4","clustered8"].includes(alg)){
+  const cell=Math.max(4,step);c.fillStyle=at(cs.length-1);
+  for(let y=3;y<h;y+=cell)for(let x=3;x<w;x+=cell){const light=1-y/h;if(light>.12){c.globalAlpha=.28+light*.5;c.beginPath();c.arc(x,y,cell*.12+light*cell*.35,0,Math.PI*2);c.fill()}}c.globalAlpha=1;
+ }else if(alg==="ascii"){
+  c.font="700 8px ui-monospace,monospace";c.textBaseline="middle";const glyphs=cfg.asciiSet==="binaryBlocks"?"01░▒▓█":cfg.asciiSet==="blocks"?"█▓▒░ ":"@%#*+=-:.";
+  for(let y=5,i=0;y<h;y+=9,i++)for(let x=0,j=0;x<w;x+=6,j++){c.globalAlpha=.25+.55*((Math.sin(x*.04+i*.6)+1)/2);c.fillStyle=at(cs.length-1);c.fillText(glyphs[(i*7+j*3+Math.floor(y/9))%glyphs.length],x,y)}c.globalAlpha=1;
+ }else if(alg==="crosshatch"||alg==="diagonal"){
+  c.strokeStyle=at(cs.length-1);c.globalAlpha=.42;c.lineWidth=1;
+  for(let y=4;y<h;y+=7){c.beginPath();c.moveTo(0,y+Math.sin(y)*2);c.lineTo(w,y-6);c.stroke()}
+  if(alg==="crosshatch")for(let x=-20;x<w;x+=11){c.beginPath();c.moveTo(x,h);c.lineTo(x+50,80);c.stroke()}c.globalAlpha=1;
+ }else if(alg.startsWith("glitch")){
+  c.save();c.globalAlpha=.28;c.fillStyle=at(cs.length-2);for(let i=0;i<5;i++)c.fillRect((i*73)%w,(i*29)%h,40+i*12,7+i%3);c.fillStyle=at(cs.length-1);for(let i=0;i<4;i++)c.fillRect((i*53+17)%w,(i*41+15)%h,24+i*9,5);c.restore();
+ }else if(["special_thermal","special_cmyk","pixel"].includes(alg)){
+  const colors=alg==="special_thermal"?["#ff6414","#ecd550","#1cb1a8","#2c3f9f"]:alg==="special_cmyk"?["#00a8e0","#e6007e","#f2d400","#1d1d1b"]:[at(cs.length-1),at(Math.max(0,cs.length-2)),at(0)];
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){c.fillStyle=colors[((x/step|0)+(y/step|0)*3+((p.id||p.name||"x").charCodeAt(0)))%colors.length];c.globalAlpha=.55;c.fillRect(x,y,step-1,step-1)}c.globalAlpha=1;
+ }else{
+  const colors=cs;for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){const k=Math.floor((x/w*.55+y/h*.45+((x/step+y/step)%2)*.12)*(colors.length));c.fillStyle=colors[Math.max(0,Math.min(colors.length-1,k))];c.fillRect(x,y,step-1,step-1)}
+ }
+ if(effects.includes("glow")||effects.includes("epsilon")){const rg=c.createRadialGradient(208,38,4,208,38,86);rg.addColorStop(0,at(cs.length-1));rg.addColorStop(1,"rgba(0,0,0,0)");c.save();c.globalCompositeOperation="screen";c.globalAlpha=.55;c.fillStyle=rg;c.fillRect(0,0,w,h);c.restore()}
+ if(effects.includes("scanlines")||alg.includes("scanline")||effects.includes("crtBend")){c.save();c.globalAlpha=.2;c.fillStyle="#050505";for(let y=1;y<h;y+=4)c.fillRect(0,y,w,1);c.restore()}
+ if(effects.includes("vignette")||effects.includes("crtBend")){const rg=c.createRadialGradient(w/2,h/2,30,w/2,h/2,w*.72);rg.addColorStop(.5,"rgba(0,0,0,0)");rg.addColorStop(1,"rgba(0,0,0,.55)");c.fillStyle=rg;c.fillRect(0,0,w,h)}
+ if(effects.includes("noise")){c.save();c.globalAlpha=.14;for(let i=0;i<180;i++){const x=((i*97+p.id.length*31)%w),y=((i*53+p.id.charCodeAt(1)*17)%h);c.fillStyle=i%2?at(cs.length-1):at(0);c.fillRect(x,y,1,1)}c.restore()}
+}
+function makeCard(p){
+ const b=document.createElement("button");b.type="button";b.className="preset";b.dataset.preset=p.id||"";
+ const art=document.createElement("div");art.className="previewart";const c=document.createElement("canvas");c.width=300;c.height=145;drawPresetPreview(c,p);art.append(c);
+ const info=document.createElement("div");info.className="presetinfo";info.innerHTML='<span class="ptag"></span><div class="presetname"></div><div class="presetdesc"></div>';
+ info.querySelector(".ptag").textContent=p.tag||"MY PRESET";info.querySelector(".presetname").textContent=p.name;info.querySelector(".presetdesc").textContent=p.desc||"Моя конфигурация";
+ b.append(art,info);
+ b.onclick=()=>{
+  const target=p.c?.workspace==="script"||p.c?.algorithm==="ascii"?"script":p.c?.workspace==="shape"||p.c?.algorithm==="shape"?"shape":"editor";
+  setMode(target);
+  s=cloneSettings({...def,...p.c});
+  if(target==="script")s.algorithm="ascii";else if(target==="shape")s.algorithm="shape";else if(["shape","ascii"].includes(s.algorithm))s.algorithm="bayer4";
+  workspaceSettings[target]=cloneSettings(s);store("tgrmlithering-workspaces",workspaceSettings);
+  sync();render();if(target==="script")updateGlyphPreview();say("Пресет: "+p.name);
+ };
+ return b;
+}
+
 function renderPresets(){
  const search=$("presetSearch");
  if(search&&search.dataset.bound!=="true"){search.dataset.bound="true";search.addEventListener("input",renderPresets)}
  const query=(search?.value||"").trim().toLocaleLowerCase();
  const matches=(...values)=>values.filter(Boolean).join(" ").toLocaleLowerCase().includes(query);
+ const categories=$("presetCategories");
+ if(categories){
+  categories.innerHTML="";
+  PRESET_CATS.forEach(([key,label])=>{const button=document.createElement("button");button.type="button";button.className="preset-cat"+(activePresetCategory===key?" active":"");button.textContent=label;button.setAttribute("aria-pressed",String(activePresetCategory===key));button.dataset.presetCat=key;button.onclick=()=>{activePresetCategory=key;renderPresets()};categories.append(button)});
+ }
  const grid=$("presetGrid");grid.innerHTML="";
- const visiblePresets=presets.filter(p=>matches(p.name,p.desc,p.tag));
+ const visiblePresets=presets.filter(p=>matches(p.name,p.desc,p.tag,PRESET_CATS.find(([key])=>key===(p.cat||"dither"))?.[1])&&(activePresetCategory==="all"||(p.cat||"dither")===activePresetCategory));
  visiblePresets.forEach(p=>grid.append(makeCard(p)));
- if(!visiblePresets.length){const empty=document.createElement("div");empty.className="stack-empty";empty.textContent="Пресеты не найдены. Попробуйте другой запрос.";grid.append(empty)}
+ if(!visiblePresets.length){const empty=document.createElement("div");empty.className="stack-empty";empty.textContent="В этой категории пока нет пресетов по запросу. Выберите «Все» или измените поиск.";grid.append(empty)}
  const stored=loadStore("ditherlab-presets",[]);
  custom=Array.isArray(stored)?stored.filter(p=>p&&typeof p.name==="string"&&p.c&&typeof p.c==="object").slice(0,100):[];
  const box=$("customPresets");box.innerHTML="";
@@ -3262,6 +3626,15 @@ function releaseVideoSource(){
  releaseVideoFrameBuffers({includeOutput:true});
 }
 function formatTime(seconds){if(!Number.isFinite(seconds)||seconds<0)seconds=0;const mm=Math.floor(seconds/60),ss=seconds%60;return String(mm).padStart(2,"0")+":"+ss.toFixed(1).padStart(4,"0")}
+function animationHasContent(){return !!animationClip&&Object.values(animationClip.tracks||{}).some(track=>track.keyframes.length||track.oscillator)}
+function videoAnimationTimeMs(video){
+ const duration=Math.max(1,Number(animationClip?.durationMs)||5000),raw=Math.max(0,(Number(video?.currentTime)||0)*1000);
+ return animationClip?.loop?raw%duration:Math.min(raw,duration);
+}
+function videoAnimationCfg(base,video){
+ const source=base||s;
+ return animationHasContent()?AnimationEngine.evaluate(source,animationClip,videoAnimationTimeMs(video)):cloneSettings(source);
+}
 async function renderVideoFrame(){
  const video=$("videoSource"),canvas=$("videoOutput");
  if(!video||!canvas||video.readyState<2||!video.videoWidth||!video.videoHeight)return false;
@@ -3272,7 +3645,8 @@ async function renderVideoFrame(){
  if(videoFrameCanvas.width!==width)videoFrameCanvas.width=width;
  if(videoFrameCanvas.height!==height)videoFrameCanvas.height=height;
  videoFrameContext.drawImage(video,0,0,width,height);
- const cfg=cloneSettings(s);
+ if(mode==="video"&&animationScrubBase)animationScrubBase=cloneSettings(s);
+ const cfg=cloneSettings(mode==="video"?videoAnimationCfg(animationScrubBase||s,video):s);
  if(processingWorker&&shouldUseProcessingWorker(videoFrameCanvas)){
   document.body.dataset.videoProcessingEngine="worker-pending";
   if(videoWorkerBusy){videoFrameQueued=true;return false}
@@ -3308,6 +3682,10 @@ async function renderVideoFrame(){
  }
  canvas.style.imageRendering=["floyd","atkinson","bayer2","bayer4","bayer8","pixel"].includes(cfg.algorithm)?"pixelated":"auto";
  $("videoTimeLabel").textContent=formatTime(video.currentTime);$("videoTimeline").value=String(video.currentTime);
+ if(mode==="video"&&$("animationScrub")&&animationClip){
+  animationCurrentMs=videoAnimationTimeMs(video);
+  $("animationScrub").value=String(animationCurrentMs);$("animationTimeLabel").textContent=animationFormatTime(animationCurrentMs);
+ }
  videoLastRenderAt=performance.now();
  return true;
 }
@@ -3326,6 +3704,7 @@ function drawRenderedImageToCanvas(canvas,image,metadata){
 function videoLoop(now){if(mode!=="video")return;const timestamp=Number.isFinite(now)?now:performance.now();if(timestamp-videoLastRenderAt>=1000/24)renderVideoFrame();if(!$("videoSource").paused&&!$("videoSource").ended)videoRaf=requestAnimationFrame(videoLoop);else videoRaf=0}
 function loadVideo(file){
  if(videoExportStarting||(videoRecorder&&videoRecorder.state!=="inactive"))stopVideoExport(true);
+ if(animationPlaying)animationStopPlayback(true);
  if(!file||!file.type.startsWith("video/")){say("Выберите видеофайл");return}
  releaseVideoSource();
  const video=$("videoSource");videoObjectURL=URL.createObjectURL(file);
@@ -3334,12 +3713,14 @@ function loadVideo(file){
  video.onloadedmetadata=()=>{
   $("videoTimeline").max=String(video.duration||0);$("videoTimeline").value="0";
   $("videoDurationLabel").textContent=formatTime(video.duration);$("videoPlay").disabled=false;$("videoExport").disabled=false;
+  if(mode==="video"){animationScrubBase=cloneSettings(s);animationCurrentMs=0;animationRefreshUI()}
   renderVideoFrame();say("Видео загружено · "+Math.round(video.videoWidth)+" × "+Math.round(video.videoHeight));
  };
  video.onerror=()=>say("Не удалось открыть видео. Попробуйте MP4 или WebM.");
  video.load();
 }
 function releasePageResources(){
+ try{stopLiveCamera({saveRecording:false})}catch(error){}
  if(videoRaf)cancelAnimationFrame(videoRaf);videoRaf=0;
  if(asciiAnimRaf)cancelAnimationFrame(asciiAnimRaf);asciiAnimRaf=0;
  if(temporalRaf)cancelAnimationFrame(temporalRaf);temporalRaf=0;
@@ -3446,6 +3827,145 @@ async function exportProcessedVideo(){
  }
 }
 function videoName(){return ($("videoFilename").textContent||"video").replace(/\.[^.]+$/,"")}
+// Live Camera workspace: local webcam frames run through the same bounded raster pipeline.
+let liveStream=null,liveVideo=null,liveRaf=0,liveFrameCanvas=null,liveFrameContext=null,liveWorkerBusy=false,liveFrameQueued=false,liveFrameRevision=0,liveLastRender=0,liveFacing="environment",liveMirror=false,liveStarting=false,liveFrameReady=false;
+let liveRecorder=null,liveRecorderStream=null,liveRecorderAudio=null,liveRecorderChunks=[],liveRecorderSave=false;
+function updateLiveUI(){
+ const start=$("liveStart");if(!start)return;
+ const active=!!liveStream,recording=!!(liveRecorder&&liveRecorder.state!=="inactive"),ready=active&&liveFrameReady;
+ $("liveStage")?.classList.toggle("is-live",active);
+ if($("liveEmpty"))$("liveEmpty").style.display=active?"none":"block";
+ start.textContent=active?"■ Остановить":"● Включить камеру";start.disabled=liveStarting;
+ if($("liveEmptyStart"))$("liveEmptyStart").disabled=liveStarting;
+ if($("liveSwitch"))$("liveSwitch").disabled=!active||liveStarting;
+ if($("liveMirror")){$("liveMirror").disabled=!active; $("liveMirror").setAttribute("aria-pressed",String(liveMirror))}
+ if($("liveSnapshot"))$("liveSnapshot").disabled=!ready;
+ if($("liveRecord")){$("liveRecord").textContent=recording?"■ Остановить запись":"● Запись WebM";$("liveRecord").classList.toggle("recording",recording);$("liveRecord").disabled=!recording&&!ready}
+ if($("liveFilename"))$("liveFilename").textContent=liveStarting?"Запрос доступа к камере…":active?(liveFrameReady?"Камера · "+(liveVideo?.videoWidth||"?")+" × "+(liveVideo?.videoHeight||"?")+" · локально":"Камера · подготовка кадра…"):"Камера не активна";
+}
+async function renderLiveFrame(){
+ const canvas=$("liveOutput");
+ if(mode!=="live"||!liveStream||!liveVideo||liveVideo.readyState<2||liveVideo.videoWidth<16||liveVideo.videoHeight<16||!canvas)return false;
+ const budget=2400000,scale=Math.min(1,Math.sqrt(budget/(liveVideo.videoWidth*liveVideo.videoHeight)));
+ const width=Math.max(1,Math.round(liveVideo.videoWidth*scale)),height=Math.max(1,Math.round(liveVideo.videoHeight*scale));
+ if(!liveFrameCanvas){liveFrameCanvas=document.createElement("canvas");liveFrameContext=liveFrameCanvas.getContext("2d",{willReadFrequently:true})}
+ if(!liveFrameContext)return false;
+ if(liveFrameCanvas.width!==width)liveFrameCanvas.width=width;
+ if(liveFrameCanvas.height!==height)liveFrameCanvas.height=height;
+ if(liveMirror){liveFrameContext.save();liveFrameContext.translate(width,0);liveFrameContext.scale(-1,1);liveFrameContext.drawImage(liveVideo,0,0,width,height);liveFrameContext.restore()}
+ else liveFrameContext.drawImage(liveVideo,0,0,width,height);
+ const cfg=cloneSettings(s);
+ if(processingWorker&&shouldUseProcessingWorker(liveFrameCanvas)){
+  if(liveWorkerBusy){liveFrameQueued=true;return false}
+  liveWorkerBusy=true;const revision=++liveFrameRevision;
+  try{
+   const bitmap=await createWorkerBitmap(liveFrameCanvas);
+   const result=await workerRequest({type:"process",kind:"video",bitmap,cfg,paletteColors:paletteColorsFor(cfg)},[bitmap]);
+   if(revision!==liveFrameRevision||mode!=="live"){closeImageBitmap(result.bitmap);return false}
+   drawRenderedImageToCanvas(canvas,result.bitmap,result);document.body.dataset.liveProcessingEngine="worker";
+  }catch(error){
+   if(processingWorker)disableProcessingWorker(error);
+   if(revision!==liveFrameRevision||mode!=="live")return false;
+   const fallback=renderProcessingCanvas(liveFrameCanvas,cfg,"video");
+   try{drawRenderedImageToCanvas(canvas,fallback,fallback)}finally{releaseCanvasBuffer(fallback)}
+   document.body.dataset.liveProcessingEngine="main";
+  }finally{
+   liveWorkerBusy=false;
+   if(liveFrameQueued&&mode==="live"){liveFrameQueued=false;requestAnimationFrame(()=>renderLiveFrame())}
+  }
+ }else{
+  document.body.dataset.liveProcessingEngine="main";
+  const revision=++liveFrameRevision,result=renderProcessingCanvas(liveFrameCanvas,cfg,"video");
+  try{if(revision!==liveFrameRevision)return false;drawRenderedImageToCanvas(canvas,result,result)}finally{releaseCanvasBuffer(result)}
+ }
+ canvas.style.imageRendering=["floyd","atkinson","bayer2","bayer4","bayer8","pixel"].includes(cfg.algorithm)?"pixelated":"auto";
+ liveFrameReady=true;liveLastRender=performance.now();updateLiveUI();return true;
+}
+function liveLoop(now){
+ if(mode!=="live"||!liveStream){liveRaf=0;return}
+ const timestamp=Number.isFinite(now)?now:performance.now();
+ if(timestamp-liveLastRender>=1000/24)renderLiveFrame();
+ liveRaf=requestAnimationFrame(liveLoop);
+}
+async function startLiveCamera(){
+ if(liveStream||liveStarting)return !!liveStream;
+ if(!navigator.mediaDevices?.getUserMedia){say("Камера недоступна: браузер не поддерживает доступ к камере");return false}
+ liveStarting=true;updateLiveUI();
+ const video=liveVideo||(liveVideo=document.createElement("video"));
+ video.muted=true;video.playsInline=true;video.autoplay=true;video.setAttribute("playsinline","");
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:liveFacing},width:{ideal:1280},height:{ideal:720}},audio:false});
+  if(mode!=="live"){stream.getTracks().forEach(track=>{try{track.stop()}catch(error){}});liveStarting=false;updateLiveUI();return false}
+  liveFrameReady=false;liveStream=stream;video.srcObject=stream;
+  await new Promise((resolve,reject)=>{
+   let settled=false;const done=ok=>{if(settled)return;settled=true;clearTimeout(timer);video.onloadedmetadata=null;video.onerror=null;ok?resolve():reject(Error("Камера не запустилась"))};
+   const timer=setTimeout(()=>done(false),8000);
+   video.onloadedmetadata=()=>done(true);video.onerror=()=>done(false);
+   video.play().then(()=>{if(video.videoWidth)done(true)}).catch(()=>{});
+  });
+  liveStarting=false;liveLastRender=0;updateLiveUI();if(!liveRaf)liveRaf=requestAnimationFrame(liveLoop);
+  say("Камера включена · обработка локальна");return true;
+ }catch(error){
+  liveStarting=false;if(liveStream){for(const track of liveStream.getTracks())try{track.stop()}catch(stopError){}liveStream=null}
+  video.srcObject=null;
+  const reason=error?.name==="NotAllowedError"?"Доступ к камере запрещён. Разрешите его в адресной строке браузера.":error?.name==="NotFoundError"?"Камера не найдена. Подключите устройство и повторите.":error?.name==="NotReadableError"?"Камера занята другим приложением.":"Не удалось открыть камеру.";
+  say(reason);updateLiveUI();return false;
+ }
+}
+function stopLiveCamera({saveRecording=false}={}){
+ liveStarting=false;liveFrameReady=false;liveFrameRevision++;liveFrameQueued=false;
+ if(liveRaf)cancelAnimationFrame(liveRaf);liveRaf=0;
+ if(liveRecorder&&liveRecorder.state!=="inactive"){liveRecorderSave=!!saveRecording;try{liveRecorder.stop()}catch(error){}}
+ if(liveStream){for(const track of liveStream.getTracks())try{track.stop()}catch(error){}}
+ liveStream=null;
+ if(liveVideo){try{liveVideo.pause()}catch(error){}liveVideo.srcObject=null}
+ if(liveFrameCanvas){liveFrameCanvas.width=1;liveFrameCanvas.height=1}
+ const output=$("liveOutput");if(output&&(!liveRecorder||liveRecorder.state==="inactive")){output.width=1;output.height=1}
+ liveLastRender=0;updateLiveUI();
+}
+async function toggleLiveCamera(){if(liveStarting)return;if(liveStream){stopLiveCamera({saveRecording:true});say("Камера остановлена");return}await startLiveCamera()}
+async function switchLiveCamera(){
+ if(liveStarting||!liveStream)return;
+ const previous=liveFacing;liveFacing=liveFacing==="environment"?"user":"environment";liveMirror=false;
+ stopLiveCamera({saveRecording:false});
+ const ok=await startLiveCamera();
+ if(!ok){liveFacing=previous;say("Не удалось переключить камеру")}
+}
+async function toggleLiveRecording(){
+ if(liveRecorder&&liveRecorder.state!=="inactive"){liveRecorderSave=true;try{liveRecorder.stop()}catch(error){}return}
+ const canvas=$("liveOutput");
+ if(!liveStream||!canvas||canvas.width<2||!canvas.captureStream||typeof MediaRecorder==="undefined"){say("Запись WebM недоступна: включите камеру и дождитесь первого кадра");return}
+ let stream=null,audio=null;
+ try{
+  stream=canvas.captureStream(30);
+  try{if(navigator.mediaDevices?.getUserMedia){audio=await navigator.mediaDevices.getUserMedia({audio:true});audio.getAudioTracks().forEach(track=>stream.addTrack(track))}}catch(error){audio=null}
+  if(!liveStream||mode!=="live"){stream.getTracks().forEach(track=>track.stop());audio?.getTracks().forEach(track=>track.stop());return}
+  const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(type=>MediaRecorder.isTypeSupported(type))||"";
+  const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  liveRecorder=recorder;liveRecorderStream=stream;liveRecorderAudio=audio;liveRecorderChunks=[];liveRecorderSave=false;
+  recorder.ondataavailable=event=>{if(event.data&&event.data.size)liveRecorderChunks.push(event.data)};
+  recorder.onerror=()=>{say("Ошибка записи камеры");liveRecorderSave=false;try{if(recorder.state!=="inactive")recorder.stop()}catch(error){}};
+  recorder.onstop=()=>{
+   const save=liveRecorderSave,chunks=liveRecorderChunks,mimeType=recorder.mimeType||"video/webm";
+   stream.getTracks().forEach(track=>track.stop());audio?.getTracks().forEach(track=>track.stop());
+   if(liveRecorder===recorder){liveRecorder=null;liveRecorderStream=null;liveRecorderAudio=null;liveRecorderChunks=[];liveRecorderSave=false}
+   if(save){const blob=new Blob(chunks,{type:mimeType});if(blob.size){download(blob,"TGRMLither-live-camera.webm");say("Запись камеры сохранена · WebM")}else say("Запись камеры пуста")}
+   updateLiveUI();
+  };
+  recorder.start(250);liveRecorderSave=false;updateLiveUI();say("Запись камеры · WebM"+(audio?" со звуком":" без звука"));
+ }catch(error){
+  if(stream)stream.getTracks().forEach(track=>track.stop());if(audio)audio.getTracks().forEach(track=>track.stop());
+  say("Не удалось начать запись камеры");
+ }
+}
+function liveSnapshotToEditor(){
+ const canvas=$("liveOutput");
+ if(!liveStream||!canvas||canvas.width<2||canvas.height<2){say("Сначала включите камеру и дождитесь кадра");return}
+ const snapshot=document.createElement("canvas");snapshot.width=canvas.width;snapshot.height=canvas.height;
+ const context=snapshot.getContext("2d");if(!context){say("Не удалось создать снимок");return}
+ context.drawImage(canvas,0,0);
+ setMode("editor");loadImage(snapshot,"camera-snapshot-"+Date.now().toString(36)+".png",false);say("Снимок камеры открыт в Редакторе");
+}
 const ANIMATION_STORAGE_KEY="tgrmlither-animation";
 const PREVIEW_BEHAVIOUR_KEY="tgrmlither-preview-behaviour";
 const PALETTE_LOCKS_KEY="tgrmlither-palette-locks";
@@ -3480,6 +4000,7 @@ const ANIMATION_EXPORT_MAX_FRAMES=600,ANIMATION_EXPORT_MAX_BYTES=48*1024*1024,AN
 function animationTrackLabel(path){
  const labels={algorithm:"Алгоритм",scale:"Шаг дизеринга",markScale:"Размер паттерна",blend:"Смешивание с оригиналом",smoothing:"Сглаживание",levels:"Количество цветов",threshold:"Порог",patternAngle:"Угол паттерна",patternShape:"Форма точки",depth:"Глубина",contrast:"Контраст",brightness:"Яркость",midtones:"Средние тона",highlights:"Света",blur:"Размытие",invert:"Инверсия",palette:"Палитра",colorMode:"Цветовой режим",qualityMode:"Качество",serpentine:"Serpentine",shape:"Форма Shape Lab",jitter:"Вариативность формы",shapeDistribution:"Распределение формы",shapeRotation:"Поворот Shape Lab",asciiWidth:"Ширина ASCII",asciiDepth:"Глубина ASCII",asciiCellSize:"Размер ячейки ASCII",asciiOffset:"Смещение ASCII",neoGlowLength:"Длина Neo Glow",neoGlowBrightness:"Яркость Neo Glow",neoGlowVisibility:"Видимость Neo Glow",neoGlowPhase:"Фаза Neo Glow"};
  if(path.startsWith("effectStrength."))return "Интенсивность · "+path.slice(15);
+ if(path.startsWith("effectParams.")){const parts=path.split("."),meta=EFFECT_PARAM_DEFS[parts[1]]?.[parts[2]];return "Эффект "+(parts[1]||"")+" · "+(meta?meta[1]:parts[2]||"")}
  if(path.startsWith("effects."))return "Эффект · "+path.slice(8)+" · вкл/выкл";
  if(path.startsWith("algorithmLayers.")){const parts=path.split(".");return "Слой "+(Number(parts[1])+1)+" · "+({opacity:"непрозрачность",enabled:"включён",algorithm:"алгоритм",blend:"смешивание"}[parts[2]]||parts[2])}
  if(path.startsWith("shapeBands.")){const parts=path.split(".");return "Полоса "+(Number(parts[1])+1)+" · "+({size:"размер",rotation:"поворот",shape:"форма",color:"цвет"}[parts[2]]||parts[2])}
@@ -3522,15 +4043,36 @@ function animationRenderLanes(){
 }
 function animationRefreshUI(){
  if(!$("animationScrub"))return;
+ const videoMode=mode==="video";
  $("animationDuration").value=String(animationClip.durationMs/1000);$("animationFps").value=String(animationClip.fps);$("animationLoop").checked=animationClip.loop;
  $("animationScrub").max=String(animationClip.durationMs);$("animationScrub").value=String(animationCurrentMs);
  $("animationTimeLabel").textContent=animationFormatTime(animationCurrentMs);$("animationEndLabel").textContent=animationFormatTime(animationClip.durationMs);
+ for(const id of ["animationExportFrames","animationExportVideo","animationCancelExport"]){const button=$(id);if(button)button.classList.toggle("hidden",videoMode)}
+ if(videoMode){
+  if($("animationExportStatus")&&!animationExporting)$("animationExportStatus").textContent="Видео-режим: ключевые кадры и Temporal Variation применяются к кадру в текущем времени видео. Экспорт — кнопкой WebM в Video Lab (со звуком).";
+  if(!animationPlaying){$("animationPlay").disabled=false;$("animationStop").disabled=true}
+ }else if($("animationExportStatus")&&!animationExporting)$("animationExportStatus").textContent="Экспорт выполняется локально в браузере.";
  animationRenderLanes();animationRefreshSelectedTrack();
 }
 function animationSetTime(timeMs,apply=true,baseOverride=null){
  animationCurrentMs=Math.max(0,Math.min(animationClip.durationMs,Math.round(Number(timeMs)||0)));
  $("animationScrub").value=String(animationCurrentMs);$("animationTimeLabel").textContent=animationFormatTime(animationCurrentMs);
  if(!apply||!src)return Promise.resolve(false);
+ if(mode==="video"){
+  const video=$("videoSource");
+  if(!video||!video.src||!Number.isFinite(Number(video.duration))||!video.duration)return Promise.resolve(false);
+  if(!video.paused)video.pause();
+  const target=Math.max(0,Math.min(animationCurrentMs/1000,Math.max(0,video.duration-.001)));
+  return new Promise(resolve=>{
+   let settled=false;
+   const done=ok=>{if(settled)return;settled=true;clearTimeout(timer);video.removeEventListener("seeked",onSeeked);resolve(ok)};
+   const onSeeked=()=>{renderVideoFrame().then(()=>done(true)).catch(()=>done(false))};
+   const timer=setTimeout(()=>{renderVideoFrame().finally(()=>done(true))},700);
+   video.addEventListener("seeked",onSeeked,{once:true});
+   try{video.currentTime=target}catch(error){done(false);return}
+   if(Math.abs(video.currentTime-target)<.005&&video.readyState>=2)renderVideoFrame().then(()=>done(true)).catch(()=>done(false));
+  });
+ }
  const base=baseOverride||animationScrubBase||cloneSettings(s);
  s=cloneSettings(AnimationEngine.evaluate(base,animationClip,animationCurrentMs));
  if(!animationPlaying&&!animationExporting&&!baseOverride){animationScrubPreviewed=true;animationPreviewFrame=cloneSettings(s)}
@@ -3573,13 +4115,29 @@ function animationUpdateOscillator(){
 }
 function animationStopPlayback(restore=true){
  if(animationRaf)cancelAnimationFrame(animationRaf);animationRaf=0;animationPlaying=false;animationFrameBusy=false;
+ if(mode==="video"){
+  const video=$("videoSource");if(video&&!video.paused)video.pause();
+  if(restore){animationScrubBase=cloneSettings(s);animationPreviewActive=false;animationScrubPreviewed=false;animationPreviewFrame=null}
+  animationPlayBase=null;animationCurrentMs=videoAnimationTimeMs(video);animationRefreshUI();$("animationPlay").disabled=false;$("animationStop").disabled=true;
+  return;
+ }
  if(animationPlayBase&&restore){s=cloneSettings(animationPlayBase);animationScrubBase=cloneSettings(animationPlayBase);animationPreviewActive=false;animationScrubPreviewed=false;animationPreviewFrame=null;sync();render()}
  animationPlayBase=null;animationCurrentMs=0;animationRefreshUI();$("animationPlay").disabled=false;$("animationStop").disabled=true;
 }
 function animationPlay(){
  if(animationPlaying){animationStopPlayback(true);return}
+ if(mode==="video"){
+  const video=$("videoSource");
+  if(!video||!video.src||!video.videoWidth){say("Сначала загрузите видео");return}
+  if(!animationHasContent()){say("Сначала добавьте ключевые кадры или Temporal Variation");return}
+  animationScrubBase=cloneSettings(s);animationPlayBase=null;animationPlaying=true;
+  $("animationPlay").disabled=true;$("animationStop").disabled=false;
+  if(video.ended||(Number.isFinite(video.duration)&&video.duration-video.currentTime<.05))video.currentTime=0;
+  video.play().then(()=>{if(!videoRaf)videoRaf=requestAnimationFrame(videoLoop);$("videoPlay").textContent="Ⅱ Пауза"}).catch(()=>{animationPlaying=false;$("animationPlay").disabled=false;$("animationStop").disabled=true;say("Не удалось запустить видео")});
+  return;
+ }
  if(!src){say("Сначала откройте изображение");return}
- const hasContent=Object.values(animationClip.tracks).some(track=>track.keyframes.length||track.oscillator);
+ const hasContent=animationHasContent();
  if(!hasContent){say("Сначала добавьте ключевые кадры или Temporal Variation");return}
  animationPlayBase=cloneSettings(animationScrubBase||s);animationPlaying=true;animationCurrentMs=0;animationPlayEpoch=performance.now();animationLastFrameAt=0;animationFrameBusy=false;
  $("animationPlay").disabled=true;$("animationStop").disabled=false;
@@ -3673,8 +4231,8 @@ function initAnimationStudio(){
   const target=event.target.closest(".effect-toggle, #neoGlowEnabled, #randomize, #shuffle, #reset, #undo, #redo, #addAlgorithmLayer, #applyLibraryPalette, #useCustomPalette, #deleteLibraryPalette, #shuffleUnlockedPalette, #applyShapeCode, #applyShapePreset");
   if(target)animationCommitManualEdit(target,true);
  });
- $("animationDock").classList.toggle("hidden",!["editor","shape","script"].includes(mode));
- window.__tgrmAnimationStatus=()=>({clip:AnimationEngine.normalise(animationClip),timeMs:animationCurrentMs,playing:animationPlaying,previewBehaviour});
+ $("animationDock").classList.toggle("hidden",!ANIMATION_MODES.includes(mode));
+ window.__tgrmAnimationStatus=()=>({clip:AnimationEngine.normalise(animationClip),timeMs:animationCurrentMs,playing:animationPlaying,previewBehaviour,videoMode:mode==="video",videoTimeMs:mode==="video"?videoAnimationTimeMs($("videoSource")):null});
  window.addEventListener("pagehide",()=>{if(animationRaf)cancelAnimationFrame(animationRaf);animationRaf=0;animationPlaying=false;animationCancelRequested=true;if(previewRenderTimer)clearTimeout(previewRenderTimer);previewRenderTimer=0});
 }
 function shuffleUnlockedPalette(){
@@ -3724,6 +4282,7 @@ function init(){initProcessingWorker();bindUserBackupControls();bindCanvasRecove
   window.__tgrmlitherSetCanvasRecoveryTimeoutForTests=ms=>{const value=Number(ms);if(!Number.isFinite(value))return false;canvasRecoveryTimeoutMs=clamp(Math.round(value),100,30000);return true};
   window.__tgrmlitherCanvasStatus=()=>({recovering:canvasRecoveryActive,timeoutMs:canvasRecoveryTimeoutMs,outputId:out?.id,outputConnected:!!out?.isConnected});
   window.__tgrmlitherResourceStatus=resourceStatus;
+  window.__tgrmLiveStatus=()=>({active:!!liveStream,starting:liveStarting,ready:liveFrameReady,mirror:liveMirror,facing:liveFacing,sourceWidth:liveVideo?.videoWidth||0,sourceHeight:liveVideo?.videoHeight||0,frameWidth:liveFrameCanvas?.width||0,frameHeight:liveFrameCanvas?.height||0,outputWidth:$("liveOutput")?.width||0,outputHeight:$("liveOutput")?.height||0,engine:document.body.dataset.liveProcessingEngine||"",recording:!!(liveRecorder&&liveRecorder.state!=="inactive")});
   window.__tgrmlitherSetImageDecodeTimeoutForTests=ms=>{
    const value=Number(ms);
    if(!Number.isFinite(value))return false;
@@ -3731,7 +4290,7 @@ function init(){initProcessingWorker();bindUserBackupControls();bindCanvasRecove
    return true;
   };
  }buildWorkflowEffectsPanels();initPalettes();initAlgorithmStack();renderPaletteLibrary();controls();bindPaletteEditorControls();bindShapePresetControls();bindThemeControls();bindShellControls();bindInspectorLevel();initAlgorithmSearch();sync();updateGlyphPreview();$("temporalStop").disabled=true;loadImage(drawDemo(),"demo-image",true);recordHistorySnapshot();initAnimationStudio();presets.forEach(p=>{});renderPresets();renderBatch();
-$("openImage").onclick=$("emptyOpen").onclick=openImage;$("shapeSvgImportBtn").onclick=()=>$("shapeSvgInput").click();$("shapeSvgInput").onchange=async e=>{const file=e.target.files[0];if(file)try{const text=await readLimitedText(file,MAX_SHAPE_SVG_BYTES,"SVG слишком большой");const doc=new DOMParser().parseFromString(text,"image/svg+xml"),root=doc.documentElement,path=doc.querySelector("path[d]");if(doc.querySelector("parsererror")||!path)throw Error("В SVG должен быть элемент path с атрибутом d");const raw=(root.getAttribute("viewBox")||"0 0 100 100").trim().split(/[\s,]+/).map(Number);if(raw.length!==4||raw.some(v=>!Number.isFinite(v))||raw[2]<=0||raw[3]<=0)throw Error("Некорректный viewBox");const index=clamp(Number($("shapeImportBand").value)||0,0,3),customPath=path.getAttribute("d").slice(0,20000);s.shapeBands=(s.shapeBands||def.shapeBands).map((b,i)=>i===index?({...b,shape:"custom",customPath,customViewBox:raw}):({...b}));s.customShapePath=customPath;s.customShapeViewBox=raw;const saved=WORKSPACE_NAMES.includes(mode)&&saveWorkspaceSettings(mode);$("shapeSvgStatus").textContent=file.name+" · SVG → диапазон "+(index+1);sync();render();say(saved?"SVG назначен диапазону "+(index+1):"SVG назначен, но не удалось сохранить профиль. Проверьте свободное место в хранилище.")}catch(err){$("shapeSvgStatus").textContent=err.message||"SVG не распознан";say("Не удалось импортировать SVG-форму")}e.target.value=""};$("videoOpen").onclick=$("videoEmptyOpen").onclick=()=>$("videoInput").click();$("videoInput").onchange=e=>{const file=e.target.files[0];if(file)loadVideo(file);e.target.value=""};$("videoSource").addEventListener("loadeddata",renderVideoFrame);$("videoSource").addEventListener("seeked",renderVideoFrame);$("videoSource").addEventListener("timeupdate",()=>{if(mode==="video"&&$("videoSource").paused)renderVideoFrame()});$("videoTimeline").oninput=e=>{const v=$("videoSource");if(v.duration){v.currentTime=Number(e.target.value);renderVideoFrame()}};$("videoPlay").onclick=()=>{const v=$("videoSource");if(videoExportStarting){v.pause();stopVideoExport(true);return}if(!v.src){$("videoInput").click();return}if(videoRecorder&&videoRecorder.state!=="inactive"){v.pause();stopVideoExport(true);$("videoPlay").textContent="▶ Воспроизвести";return}if(v.paused){if(v.ended)v.currentTime=0;v.play().then(()=>{if(!videoRaf)videoRaf=requestAnimationFrame(videoLoop);$("videoPlay").textContent="Ⅱ Пауза"}).catch(()=>say("Не удалось запустить видео"))}else{v.pause();$("videoPlay").textContent="▶ Воспроизвести";renderVideoFrame()}};$("videoExport").onclick=exportProcessedVideo;$("videoPlay").disabled=true;$("videoExport").disabled=true;$("imageInput").onchange=async e=>{const f=e.target.files?.[0];if(f)await loadImageFile(f);e.target.value=""};
+$("openImage").onclick=$("emptyOpen").onclick=openImage;$("paletteExtractCount").onchange=()=>{const value=clamp(Number($("paletteExtractCount").value)||6,2,16);s.levels=value;if($("levels"))$("levels").value=String(value);if($("levelsV"))$("levelsV").textContent=String(value);if(WORKSPACE_NAMES.includes(mode))saveWorkspaceSettings(mode);queueRender()};$("helpBtn").onclick=toggleHelpModal;$("helpClose").onclick=closeHelpModal;$("helpDone").onclick=closeHelpModal;$("helpModal").onclick=e=>{if(e.target===$("helpModal"))closeHelpModal()};$("shapeSvgImportBtn").onclick=()=>$("shapeSvgInput").click();$("shapeSvgInput").onchange=async e=>{const file=e.target.files[0];if(file)try{const text=await readLimitedText(file,MAX_SHAPE_SVG_BYTES,"SVG слишком большой");const doc=new DOMParser().parseFromString(text,"image/svg+xml"),root=doc.documentElement,path=doc.querySelector("path[d]");if(doc.querySelector("parsererror")||!path)throw Error("В SVG должен быть элемент path с атрибутом d");const raw=(root.getAttribute("viewBox")||"0 0 100 100").trim().split(/[\s,]+/).map(Number);if(raw.length!==4||raw.some(v=>!Number.isFinite(v))||raw[2]<=0||raw[3]<=0)throw Error("Некорректный viewBox");const index=clamp(Number($("shapeImportBand").value)||0,0,3),customPath=path.getAttribute("d").slice(0,20000);s.shapeBands=(s.shapeBands||def.shapeBands).map((b,i)=>i===index?({...b,shape:"custom",customPath,customViewBox:raw}):({...b}));s.customShapePath=customPath;s.customShapeViewBox=raw;const saved=WORKSPACE_NAMES.includes(mode)&&saveWorkspaceSettings(mode);$("shapeSvgStatus").textContent=file.name+" · SVG → диапазон "+(index+1);sync();render();say(saved?"SVG назначен диапазону "+(index+1):"SVG назначен, но не удалось сохранить профиль. Проверьте свободное место в хранилище.")}catch(err){$("shapeSvgStatus").textContent=err.message||"SVG не распознан";say("Не удалось импортировать SVG-форму")}e.target.value=""};$("videoOpen").onclick=$("videoEmptyOpen").onclick=()=>$("videoInput").click();$("videoInput").onchange=e=>{const file=e.target.files[0];if(file)loadVideo(file);e.target.value=""};$("videoSource").addEventListener("loadeddata",renderVideoFrame);$("videoSource").addEventListener("seeked",renderVideoFrame);$("videoSource").addEventListener("timeupdate",()=>{if(mode==="video"&&$("videoSource").paused)renderVideoFrame()});$("videoSource").addEventListener("ended",()=>{if(mode!=="video")return;animationPlaying=false;const play=$("animationPlay"),stop=$("animationStop");if(play)play.disabled=false;if(stop)stop.disabled=true;animationCurrentMs=videoAnimationTimeMs($("videoSource"));if($("animationScrub"))$("animationScrub").value=String(animationCurrentMs);if($("animationTimeLabel"))$("animationTimeLabel").textContent=animationFormatTime(animationCurrentMs)});$("videoTimeline").oninput=e=>{const v=$("videoSource");if(v.duration){v.currentTime=Number(e.target.value);renderVideoFrame()}};$("videoPlay").onclick=()=>{const v=$("videoSource");if(videoExportStarting){v.pause();stopVideoExport(true);return}if(!v.src){$("videoInput").click();return}if(videoRecorder&&videoRecorder.state!=="inactive"){v.pause();stopVideoExport(true);$("videoPlay").textContent="▶ Воспроизвести";return}if(v.paused){if(v.ended)v.currentTime=0;v.play().then(()=>{if(!videoRaf)videoRaf=requestAnimationFrame(videoLoop);$("videoPlay").textContent="Ⅱ Пауза";if(mode==="video"&&animationHasContent()){animationPlaying=true;if($("animationPlay"))$("animationPlay").disabled=true;if($("animationStop"))$("animationStop").disabled=false}}).catch(()=>say("Не удалось запустить видео"))}else{v.pause();if(mode==="video"){animationPlaying=false;if($("animationPlay"))$("animationPlay").disabled=false;if($("animationStop"))$("animationStop").disabled=true}$("videoPlay").textContent="▶ Воспроизвести";renderVideoFrame()}};$("videoExport").onclick=exportProcessedVideo;$("videoPlay").disabled=true;$("videoExport").disabled=true;$("liveStart").onclick=toggleLiveCamera;$("liveEmptyStart").onclick=toggleLiveCamera;$("liveSwitch").onclick=switchLiveCamera;$("liveSnapshot").onclick=liveSnapshotToEditor;$("liveRecord").onclick=toggleLiveRecording;$("liveMirror").onclick=()=>{if(!liveStream)return;liveMirror=!liveMirror;updateLiveUI();renderLiveFrame()};updateLiveUI();$("imageInput").onchange=async e=>{const f=e.target.files?.[0];if(f)await loadImageFile(f);e.target.value=""};
 window.addEventListener("paste",async e=>{
  const items=Array.from(e.clipboardData?.items||[]),item=items.find(entry=>String(entry.type||"").startsWith("image/"));
  if(!item)return;const file=item.getAsFile?.();if(!file)return;e.preventDefault();
@@ -3752,7 +4311,7 @@ updateFullscreenButton();
 $("reset").onclick=()=>{if(!WORKSPACE_NAMES.includes(mode))return;if(!confirm("Сбросить настройки только текущего пространства? Остальные пространства и пресеты не изменятся."))return;const previous=cloneSettings(s),algo=mode==="shape"?"shape":mode==="script"?"ascii":"bayer4";s=cloneSettings({...def,algorithm:algo,effects:[]});if(!saveWorkspaceSettings(mode)){s=previous;sync();render();return}sync();render();say("Настройки текущего пространства сброшены")};
 $("randomize").onclick=()=>{if(!WORKSPACE_NAMES.includes(mode))return;const previous=cloneSettings(s),a=Object.keys(labels).filter(k=>k!=="ascii"&&k!=="shape"),p=Object.keys(pal);s.algorithm=a[Math.floor(Math.random()*a.length)];s.palette=p[Math.floor(Math.random()*p.length)];s.scale=2+Math.floor(Math.random()*15);s.levels=2+Math.floor(Math.random()*15);s.contrast=80+Math.floor(Math.random()*70);s.threshold=-25+Math.floor(Math.random()*51);s.effects=randomEffectSelection(.68);if(!saveWorkspaceSettings(mode)){s=previous;sync();render();return}sync();render();say("Случайная комбинация готова")};$("shuffle").onclick=()=>{if(!WORKSPACE_NAMES.includes(mode))return;const previous=cloneSettings(s),rnd=(a,b)=>Math.round(a+Math.random()*(b-a));s.scale=rnd(2,16);s.levels=rnd(2,16);s.threshold=rnd(-50,50);s.contrast=rnd(70,160);s.brightness=rnd(-35,35);s.midtones=rnd(20,80);s.highlights=rnd(20,80);s.blur=rnd(0,3);s.depth=rnd(25,100);s.patternAngle=rnd(0,180);s.jitter=rnd(0,70);s.effectStrength=Object.fromEntries(EFFECT_KEYS.map(k=>[k,rnd(10,100)]));if(!s.effects?.length)s.effects=randomEffectSelection(.78);if(!saveWorkspaceSettings(mode)){s=previous;sync();render();return}sync();render();say("Параметры перемешаны")};
 $("toggleOriginal").onclick=()=>{original=!original;$("toggleOriginal").textContent=original?"◉ Показать результат":"◉ Показать оригинал";updateCompareUI();render()};$("compareToggle").onclick=()=>{const wasOriginal=original;compareEnabled=!compareEnabled;if(compareEnabled)original=false;$("toggleOriginal").textContent=original?"◉ Показать результат":"◉ Показать оригинал";if(wasOriginal)render();else updateCompareUI()};$("compareRange").oninput=e=>{comparePosition=clamp(Number(e.target.value)||0,0,100);updateCompareUI()};window.addEventListener("resize",()=>requestAnimationFrame(updateCompareUI));$("zoom").onchange=zoom;$("undo").onclick=undoAction;$("redo").onclick=redoAction;
-$("png").onclick=()=>exportImage("png");$("topExport").onclick=openExportModal;$("exportCancel").onclick=closeExportModal;$("exportConfirm").onclick=confirmExport;$("exportFormat").onchange=updateExportFormatUI;$("exportJpegQuality").oninput=e=>{$("exportJpegQualityValue").textContent=e.target.value+"%";$("jpegQuality").value=e.target.value;$("jpegQuality").dispatchEvent(new Event("input",{bubbles:true}))};$("exportJpegQuality").onchange=()=>$("jpegQuality").dispatchEvent(new Event("change",{bubbles:true}));$("exportModal").onclick=e=>{if(e.target===$("exportModal"))closeExportModal()};$("jpg").onclick=()=>exportImage("jpeg");$("copy").onclick=copyResult;$("svgColor").onclick=async()=>{await waitForProcessingPreview();if(exportSvg(false))markResultExported()};$("svgBlack").onclick=async()=>{await waitForProcessingPreview();if(exportSvg(true))markResultExported()};$("svgCmyk").onclick=async()=>{await waitForProcessingPreview();if(exportCmykSvg())markResultExported()};
+$("png").onclick=()=>exportImage("png");$("topExport").onclick=openExportModal;$("exportCancel").onclick=closeExportModal;$("exportConfirm").onclick=confirmExport;$("exportFormat").onchange=updateExportFormatUI;$("exportScale").onchange=updateExportFormatUI;$("exportJpegQuality").oninput=e=>{$("exportJpegQualityValue").textContent=e.target.value+"%";$("jpegQuality").value=e.target.value;$("jpegQuality").dispatchEvent(new Event("input",{bubbles:true}))};$("exportJpegQuality").onchange=()=>$("jpegQuality").dispatchEvent(new Event("change",{bubbles:true}));$("exportModal").onclick=e=>{if(e.target===$("exportModal"))closeExportModal()};$("jpg").onclick=()=>exportImage("jpeg");$("copy").onclick=copyResult;$("svgColor").onclick=async()=>{await waitForProcessingPreview();if(exportSvg(false))markResultExported()};$("svgBlack").onclick=async()=>{await waitForProcessingPreview();if(exportSvg(true))markResultExported()};$("svgCmyk").onclick=async()=>{await waitForProcessingPreview();if(exportCmykSvg())markResultExported()};
 $("vectorDetail").onchange=()=>say("Детализация SVG: "+$("vectorDetail").selectedOptions[0].textContent);
 $("vectorThreshold").oninput=()=>{$("vectorThresholdV").textContent=$("vectorThreshold").value};
 $("printDpi").onchange=()=>{$("printDpi").value=String(clamp(Math.round(Number($("printDpi").value)||300),72,1200))};
@@ -3775,7 +4334,23 @@ let stage=$("stage");
  });
  document.addEventListener("dragover",e=>{if(Array.from(e.dataTransfer?.types||[]).includes("Files"))e.preventDefault()});
  document.addEventListener("drop",e=>{if(Array.from(e.dataTransfer?.types||[]).includes("Files"))e.preventDefault()});
-$("modalCancel").onclick=()=>$("modal").classList.add("hidden");$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").classList.add("hidden")};document.addEventListener("keydown",e=>{const key=e.key.toLowerCase(),target=e.target,textEditing=target?.isContentEditable||(target?.matches?.("input,textarea")&&["text","search","url","email","password","number"].includes(String(target.type||"").toLowerCase()));if((e.ctrlKey||e.metaKey)&&key==="o"){e.preventDefault();openImage();return}if((e.ctrlKey||e.metaKey)&&!textEditing&&key==="z"){e.preventDefault();if(e.shiftKey)redoAction();else undoAction();return}if((e.ctrlKey||e.metaKey)&&!textEditing&&key==="y"){e.preventDefault();redoAction();return}if(e.key==="Escape"){$("modal").classList.add("hidden");closeExportModal()}});
+$("modalCancel").onclick=()=>$("modal").classList.add("hidden");$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").classList.add("hidden")};document.addEventListener("keydown",e=>{
+ const key=e.key.toLowerCase(),target=e.target,textEditing=target?.isContentEditable||(target?.matches?.("input,textarea")&&["text","search","url","email","password","number"].includes(String(target.type||"").toLowerCase())),interactive=!!target?.closest?.("input,select,textarea,button,summary,a,[contenteditable='true'],[role='button']");
+ if((e.ctrlKey||e.metaKey)&&key==="o"){e.preventDefault();openImage();return}
+ if((e.ctrlKey||e.metaKey)&&!textEditing&&!e.altKey&&key==="s"){e.preventDefault();project();return}
+ if((e.ctrlKey||e.metaKey)&&!textEditing&&!e.altKey&&key==="e"){e.preventDefault();openExportModal();return}
+ if((e.ctrlKey||e.metaKey)&&!textEditing&&key==="z"){e.preventDefault();if(e.shiftKey)redoAction();else undoAction();return}
+ if((e.ctrlKey||e.metaKey)&&!textEditing&&key==="y"){e.preventDefault();redoAction();return}
+ if(e.key==="Escape"){$("modal").classList.add("hidden");closeExportModal();closeHelpModal();if($("themeMenu")?.open)$("themeMenu").open=false;return}
+ if(e.ctrlKey||e.metaKey||e.altKey||textEditing)return;
+ if(e.key==="?"&&!interactive){e.preventDefault();toggleHelpModal();return}
+ const modalOpen=!$("helpModal").classList.contains("hidden")||!$("exportModal").classList.contains("hidden")||!$("modal").classList.contains("hidden")||!!$("themeMenu").open;
+ if(modalOpen||interactive)return;
+ if(key==="v"&&mode==="editor"){e.preventDefault();$("toggleOriginal").click();return}
+ if(key==="c"&&mode==="editor"){e.preventDefault();$("compareToggle").click();return}
+ if((key==="["||key==="]")&&["editor","batch","video"].includes(mode)){e.preventDefault();stepAlgorithm(key==="["?-1:1);return}
+ if(e.code==="Space"&&ANIMATION_MODES.includes(mode)&&!$("animationDock").classList.contains("hidden")){e.preventDefault();if(animationPlaying)animationStopPlayback(true);else animationPlay();return}
+});
 if("serviceWorker"in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 init();

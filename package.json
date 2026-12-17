@@ -1,10 +1,12 @@
 {
   "name": "tgrmlither",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "private": false,
-  "description": "Portable local-first browser graphics studio for dithering, pixel art, halftone, glitch and ASCII effects",
+  "description": "Local-first browser graphics studio for dithering, pixel art, halftone, glitch, ASCII, video and live camera effects",
   "license": "MIT",
   "scripts": {
-    "serve": "python -m http.server 8080"
+    "serve": "python -m http.server 8080",
+    "test:unit": "node tests/animation-engine.test.cjs",
+    "test:smoke": "node tests/smoke.cjs"
   }
 }

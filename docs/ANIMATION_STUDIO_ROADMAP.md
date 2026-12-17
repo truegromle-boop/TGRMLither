@@ -143,3 +143,18 @@ The timeline currently targets the Editor, Shape Lab, and Script Slayer workspac
 - Lock preferences are scoped per workspace, saved locally, and included in user backup/restore.
 - Both the main Random Style action and the Shuffle fallback that generates an effect selection respect the same lock map.
 - Browser smoke coverage checks locked-on and locked-off effects across repeated randomizations, reload and backup export.
+
+## TGRMLither 2.0 — video keyframes, granular effects and Live Camera (2026-12-18)
+
+The 2.0 release closes the earlier animation/video scope boundary and expands the studio beyond the original 1.4 plan:
+
+- Animation Studio now works in Video Lab. `renderVideoFrame` evaluates the shared clip against the video profile base at the current video time (looping when the clip is looped), while scrubbing seeks the video, playback follows the video, and recording applies the animated settings frame by frame. PNG-sequence and still-video export buttons are hidden in video mode in favour of the existing WebM recording path with audio.
+- The animation dock visibility is controlled by `ANIMATION_MODES` in every workspace transition, fixing the regression where it leaked into Presets, Batch and Video.
+- Twelve post-processing effects (added Ripple distortion and CRT Bend) now expose two individual parameters each in Advanced mode. Parameters are persisted in `effectParams`, validated by `cloneSettings`, sent to the Worker and exposed to Animation Studio as nested numeric tracks.
+- Ordered dithering uses a chromatic-aware path: colour palettes keep hue via nearest-colour quantisation after ordered perturbation, neutral palettes keep classic luminance thresholds. The renderer and `processing-worker.js` stay in sync.
+- Color Cat palette extraction supports 2–16 colours with Balanced / Vibrant / Tonal weighted k-means and seeds centroids deterministically from luminance quantiles.
+- Presets catalogue expanded to 24 curated looks with live procedural previews, category filters, editable parameter schema, and ASCII presets that open in Script Slayer.
+- Export dialog gained WebP and 1×–8× nearest-neighbour raster scaling bounded by the 24 MP source limit.
+- New Live Camera workspace uses `getUserMedia`, the shared Worker/main renderer, mirror/facing switching, WebM recording with optional microphone audio, and snapshot hand-off to the Editor. Streams and recorders are stopped when leaving the workspace or closing the page.
+- Help modal (`?`) documents the workflow and keyboard shortcuts (`Ctrl+S`, `Ctrl+E`, `V`, `C`, `[`/`]`, `Space`).
+- Release workflow now packages `processing-worker.js` and `animation-engine.js`; smoke coverage adds v2.0 UI, presets, WebP/scale export, video keyframes and fake-device Live Camera tests.

@@ -5,7 +5,7 @@
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const clone = value => JSON.parse(JSON.stringify(value));
   const RESERVED = new Set(["__proto__", "prototype", "constructor"]);
-  const EFFECT_KEYS = new Set(["scanlines", "glow", "chromatic", "vignette", "noise", "epsilon", "jpeg", "lick", "stress", "modlines"]);
+  const EFFECT_KEYS = new Set(["scanlines", "glow", "chromatic", "vignette", "noise", "epsilon", "jpeg", "lick", "stress", "modlines", "ripple", "crtBend"]);
 
   const ARRAY_PATHS = new Set(["algorithmLayers", "shapeBands"]);
 

@@ -217,8 +217,116 @@ const specialAlgorithms=["special_cmyk","special_threshold","special_posterize",
 function downsample(image,cfg){const budget=cfg.qualityMode==="ultra"?8294400:cfg.qualityMode==="max"?2400000:cfg.qualityMode==="detail"?1200000:480000;let step=Math.max(Number(cfg.scale)||1,Math.sqrt(image.width*image.height/budget)),w=Math.max(1,Math.ceil(image.width/step)),h=Math.max(1,Math.ceil(image.height/step));while(w*h>budget){step*=Math.sqrt((w*h)/budget)*1.01;w=Math.max(1,Math.ceil(image.width/step));h=Math.max(1,Math.ceil(image.height/step))}const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});if(cfg.blur)x.filter="blur("+cfg.blur+"px)";x.drawImage(image,0,0,w,h);x.filter="none";const im=x.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++){let v=clamp((d[i+j]-128)*cfg.contrast/100+128+cfg.brightness+Number(cfg.threshold||0)*1.25,0,255)/255;v=Math.pow(v,Math.pow(2,(50-clamp(Number(cfg.midtones??50),0,100))/50));const hi=(Number(cfg.highlights??50)-50)/50;v=clamp(v+hi*Math.max(0,v-.5)*Math.max(0,v-.5)*1.4,0,1);if(cfg.invert)v=1-v;d[i+j]=Math.round(v*255)}return {w,h,step,im,d}}
 function applyEffects(c,cfg,step){const order=[...(cfg.effectOrder||Object.keys(cfg.effectStrength||{}))];for(const k of Object.keys(cfg.effectStrength||{}))if(!order.includes(k))order.push(k);for(const key of order){if(!(cfg.effects||[]).includes(key))continue;const a=clamp(Number((cfg.effectStrength||{})[key]??50),0,100)/100;if(a)applyEffectLayer(c,key,a,step,cfg)}}
 function applyEffectsBounded(image,cfg,step){const activeEffects=(Array.isArray(cfg.effects)?cfg.effects:[]).some(key=>clamp(Number((cfg.effectStrength||{})[key]??50),0,100)>0);if(!activeEffects)return;const budget=cfg.qualityMode==="ultra"?8294400:cfg.qualityMode==="max"?2400000:cfg.qualityMode==="detail"?1200000:480000;let factor=Math.max(1,Math.sqrt(image.width*image.height/budget)),w=Math.max(1,Math.ceil(image.width/factor)),h=Math.max(1,Math.ceil(image.height/factor));while(w*h>budget){factor*=Math.sqrt((w*h)/budget)*1.01;w=Math.max(1,Math.ceil(image.width/factor));h=Math.max(1,Math.ceil(image.height/factor))}if(factor<=1){applyEffects(image,cfg,step);return}const work=document.createElement("canvas");work.width=w;work.height=h;const wx=work.getContext("2d",{willReadFrequently:true});wx.imageSmoothingEnabled=false;wx.drawImage(image,0,0,w,h);applyEffects(work,cfg,Math.max(1,step/factor));const ctx=image.getContext("2d");ctx.clearRect(0,0,image.width,image.height);ctx.imageSmoothingEnabled=false;ctx.drawImage(work,0,0,image.width,image.height)}
-function applyEffectLayer(c,key,a,step,cfg={}){const x=c.getContext("2d"),w=c.width,h=c.height;if(key==="chromatic"){const im=x.getImageData(0,0,w,h),d=im.data,s=new Uint8ClampedArray(d),sh=Math.max(1,Math.round(step*a));for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){let i=(y*w+xx)*4,l=(y*w+Math.max(0,xx-sh))*4,r=(y*w+Math.min(w-1,xx+sh))*4;d[i]=s[l];d[i+2]=s[r+2]}x.putImageData(im,0,0);return}if(key==="glow"||key==="epsilon"){const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);if(key==="epsilon"){const q=t.getContext("2d",{willReadFrequently:true}),im=q.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const l=(d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722)/255;d[i+3]=Math.round(d[i+3]*clamp((l-.18)*3.2,0,1))}q.putImageData(im,0,0)}x.save();x.globalCompositeOperation="screen";x.globalAlpha=(key==="epsilon"?.7:.5)*a;x.filter="blur("+Math.max(1,step*(key==="epsilon"?2:1.2)*a)+"px)";x.drawImage(t,0,0);x.restore();x.filter="none";return}if(key==="scanlines"||key==="modlines"){x.save();x.globalAlpha=(key==="scanlines"?.34:.45)*a;x.fillStyle="#030403";const gap=Math.max(3,Math.round(step*(key==="modlines"?.65:.9)));const offset=Number.isFinite(Number(cfg.temporalPhase))?Math.floor((((Number(cfg.temporalPhase)*2)%1)+1)%1*gap):0;for(let y=-offset;y<h;y+=gap)x.fillRect(0,y+(key==="modlines"?Math.sin((y+offset)/Math.max(4,step*3))*step*a:0),w,Math.max(1,gap*.2));x.restore();return}if(key==="vignette"){const g=x.createRadialGradient(w/2,h/2,Math.min(w,h)*.18,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,"+(.9*a)+")");x.fillStyle=g;x.fillRect(0,0,w,h);return}if(key==="noise"){const im=x.getImageData(0,0,w,h),d=im.data;let seed=Number(cfg.temporalSeed);const hasSeed=Number.isFinite(seed);const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};for(let i=0;i<d.length;i+=4){const n=((hasSeed?random():Math.random())-.5)*34*a;for(let k=0;k<3;k++)d[i+k]=clamp(d[i+k]+n,0,255)}x.putImageData(im,0,0);return}if(key==="jpeg"){const t=document.createElement("canvas"),q=Math.max(2,Math.round(step*(1+a*2)));t.width=Math.max(1,w/q|0);t.height=Math.max(1,h/q|0);t.getContext("2d").drawImage(c,0,0,t.width,t.height);x.save();x.globalAlpha=.8*a;x.imageSmoothingEnabled=false;x.drawImage(t,0,0,w,h);x.restore();return}if(key==="stress"){const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);x.clearRect(0,0,w,h);const row=Math.max(2,Math.round(step*.7));for(let y=0;y<h;y+=row){const sh=Math.round(Math.sin(y*.13)*step*3*a);x.drawImage(t,0,y,w,Math.min(row,h-y),sh,y,w,Math.min(row,h-y))}return}if(key==="lick"){const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);const q=t.getContext("2d",{willReadFrequently:true}),pixels=q.getImageData(0,0,w,h).data;x.save();x.globalAlpha=.5*a;x.lineCap="round";const stride=Math.max(4,Math.round(step*1.5));for(let y=0;y<h;y+=stride)for(let xx=0;xx<w;xx+=stride){const i=(y*w+xx)*4;x.strokeStyle="rgb("+pixels[i]+","+pixels[i+1]+","+pixels[i+2]+")";x.lineWidth=Math.max(1,stride*.22);x.beginPath();x.moveTo(xx,y);x.lineTo(xx+stride*.7,y+stride*.25);x.stroke()}x.restore();return}}
-
+function applyEffectLayer(c,key,a,step,cfg={}){
+ const x=c.getContext("2d"),w=c.width,h=c.height;
+ const defaults={scanlines:[50,25],glow:[50,25],chromatic:[50,0],vignette:[45,55],noise:[25,0],epsilon:[25,50],jpeg:[50,50],lick:[50,35],stress:[50,35],modlines:[50,50],ripple:[55,35],crtBend:[45,40]}[key]||[50,50];
+ const params=cfg.effectParams&&cfg.effectParams[key]||{};
+ const p1=clamp(Number(params.a??defaults[0])/100,0,1),p2=clamp(Number(params.b??defaults[1])/100,0,1);
+ if(key==="chromatic"){
+  const im=x.getImageData(0,0,w,h),d=im.data,s=new Uint8ClampedArray(d);
+  const angle=p2*Math.PI,sh=Math.max(1,Math.round(step*a*(.25+p1*1.6))),dx=Math.cos(angle)*sh,dy=Math.sin(angle)*sh;
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){
+   const i=(y*w+xx)*4;
+   const lx=clamp(Math.round(xx-dx),0,w-1),ly=clamp(Math.round(y-dy),0,h-1),rx=clamp(Math.round(xx+dx),0,w-1),ry=clamp(Math.round(y+dy),0,h-1);
+   d[i]=s[(ly*w+lx)*4];d[i+2]=s[(ry*w+rx)*4+2];
+  }
+  x.putImageData(im,0,0);return;
+ }
+ if(key==="glow"||key==="epsilon"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
+  const radiusP=key==="epsilon"?p2:p1,thresholdP=key==="epsilon"?p1:p2,threshold=.05+thresholdP*.5;
+  const q=t.getContext("2d",{willReadFrequently:true}),im=q.getImageData(0,0,w,h),d=im.data;
+  for(let i=0;i<d.length;i+=4){
+   const l=(d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722)/255;
+   const mask=key==="epsilon"?clamp((l-threshold)*3.2,0,1):clamp((l-threshold)*2.4+.28,0,1);
+   d[i+3]=Math.round(d[i+3]*mask);
+  }
+  q.putImageData(im,0,0);
+  x.save();x.globalCompositeOperation="screen";x.globalAlpha=(key==="epsilon"?.7:.5)*a;
+  x.filter="blur("+Math.max(1,step*(key==="epsilon"?2:1.2)*a*(.35+radiusP*1.3))+"px)";
+  x.drawImage(t,0,0);x.restore();x.filter="none";return;
+ }
+ if(key==="scanlines"||key==="modlines"){
+  x.save();x.globalAlpha=(key==="scanlines"?.34:.45)*a;x.fillStyle="#030403";
+  const gap=Math.max(2,Math.round(step*(key==="modlines"?.65:.9)*(.45+p1*1.1)));
+  const thickness=key==="modlines"?Math.max(1,gap*.16):Math.max(1,gap*(.08+p2*.5));
+  const offset=Number.isFinite(Number(cfg.temporalPhase))?Math.floor((((Number(cfg.temporalPhase)*2)%1)+1)%1*gap):0;
+  const amplitude=key==="modlines"?step*a*(.15+p2*1.7):0;
+  for(let y=-offset;y<h;y+=gap){
+   const wave=key==="modlines"?Math.sin((y+offset)/Math.max(4,step*3))*amplitude:0;
+   x.fillRect(0,y+wave,w,thickness);
+  }
+  x.restore();return;
+ }
+ if(key==="vignette"){
+  const g=x.createRadialGradient(w/2,h/2,Math.min(w,h)*(.05+p1*.3),w/2,h/2,Math.max(w,h)*(.35+p2*.72));
+  g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,"+(.9*a)+")");
+  x.fillStyle=g;x.fillRect(0,0,w,h);return;
+ }
+ if(key==="noise"){
+  const im=x.getImageData(0,0,w,h),d=im.data,grain=1+Math.floor(clamp(p1,0,.999)*3);
+  const chromaAmount=34*a*p2;
+  let seed=Number(cfg.temporalSeed);const hasSeed=Number.isFinite(seed);
+  const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
+  for(let by=0;by<h;by+=grain)for(let bx=0;bx<w;bx+=grain){
+   const n=((hasSeed?random():Math.random())-.5)*34*a,bxEnd=Math.min(w,bx+grain),byEnd=Math.min(h,by+grain);
+   for(let y=by;y<byEnd;y++)for(let xx=bx;xx<bxEnd;xx++){
+    const i=(y*w+xx)*4;
+    for(let k=0;k<3;k++)d[i+k]=clamp(d[i+k]+n+(p2>0?(random()-.5)*chromaAmount:0),0,255);
+   }
+  }
+  x.putImageData(im,0,0);return;
+ }
+ if(key==="jpeg"){
+  const t=document.createElement("canvas"),q=Math.max(2,Math.round(step*(.45+p1*1.3+a*1.2)));
+  t.width=Math.max(1,w/q|0);t.height=Math.max(1,h/q|0);t.getContext("2d").drawImage(c,0,0,t.width,t.height);
+  x.save();x.globalAlpha=clamp(.4+p2*.8,0,1)*a;x.imageSmoothingEnabled=false;x.drawImage(t,0,0,w,h);x.restore();return;
+ }
+ if(key==="stress"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);x.clearRect(0,0,w,h);
+  const row=Math.max(2,Math.round(step*(.35+p2*.9))),amplitude=step*3*a*(.2+p1*1.8);
+  for(let y=0;y<h;y+=row){
+   const sh=Math.round(Math.sin(y*.13*(.4+p2*1.4))*amplitude);
+   x.drawImage(t,0,y,w,Math.min(row,h-y),sh,y,w,Math.min(row,h-y));
+  }
+  return;
+ }
+ if(key==="lick"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
+  const q=t.getContext("2d",{willReadFrequently:true}),pixels=q.getImageData(0,0,w,h).data;
+  x.save();x.globalAlpha=.5*a;x.lineCap="round";
+  const stride=Math.max(4,Math.round(step*(.3+p1*2.4))),length=stride*(.4+p1*.7),width=Math.max(1,stride*(.08+p2*.5));
+  for(let y=0;y<h;y+=stride)for(let xx=0;xx<w;xx+=stride){
+   const i=(y*w+xx)*4;x.strokeStyle="rgb("+pixels[i]+","+pixels[i+1]+","+pixels[i+2]+")";x.lineWidth=width;
+   x.beginPath();x.moveTo(xx,y);x.lineTo(xx+length,y+stride*.25);x.stroke();
+  }
+  x.restore();return;
+ }
+ if(key==="ripple"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
+  x.clearRect(0,0,w,h);
+  const amplitude=step*a*(.4+p1*2.8),period=Math.max(4,step*(3.2-p2*2));
+  const phase=Number.isFinite(Number(cfg.temporalPhase))?Number(cfg.temporalPhase)*Math.PI*2:0;
+  for(let y=0;y<h;y++){
+   const sh=Math.round(Math.sin(y/period*Math.PI*2+phase)*amplitude);
+   x.drawImage(t,0,y,w,1,sh,y,w,1);
+  }
+  return;
+ }
+ if(key==="crtBend"){
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(c,0,0);
+  const q=t.getContext("2d",{willReadFrequently:true}),src=new Uint8Array(q.getImageData(0,0,w,h).data);
+  const bend=p1*a*.42,vignette=p2*a,outImage=x.createImageData(w,h),out=outImage.data;
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){
+   const nx=(xx+.5)/w*2-1,ny=(y+.5)/h*2-1,r2=nx*nx+ny*ny,scale=1+bend*r2;
+   const sx=Math.round(((nx*scale+1)/2)*w-.5),sy=Math.round(((ny*scale+1)/2)*h-.5),i=(y*w+xx)*4;
+   if(sx<0||sx>=w||sy<0||sy>=h){out[i+3]=0;continue}
+   const j=(sy*w+sx)*4,shade=1-vignette*clamp((r2-.35)*.9,0,1);
+   out[i]=src[j]*shade;out[i+1]=src[j+1]*shade;out[i+2]=src[j+2]*shade;out[i+3]=src[j+3];
+  }
+  x.putImageData(outImage,0,0);return;
+ }
+}
 function drawShapeGlyph(x,shape,size,step){
  const r=Math.max(.5,size/2);
  x.beginPath();
@@ -236,8 +344,27 @@ function drawShapeGlyph(x,shape,size,step){
 }
 function raster(image,cfg){let customPath=null;if(cfg.customShapePath)try{customPath=new Path2D(cfg.customShapePath)}catch(e){}const shapeThresholds=(Array.isArray(cfg.shapeThresholds)?cfg.shapeThresholds:[25,50,75]).map(v=>clamp(Number(v)||0,0,100)).sort((a,b)=>a-b);const customBandShapes=(cfg.shapeBands||[]).map(b=>{if(!b?.customPath)return null;try{return {path:new Path2D(b.customPath),viewBox:b.customViewBox}}catch(e){return null}});let p=downsample(image,cfg),{w,h,step,im,d}=p,cs=colors(),n=cs.length,alg=cfg.algorithm;
 if(diffusionKernels[alg]){for(let y=0;y<h;y++){const reverse=!!cfg.serpentine&&y%2===1,start=reverse?w-1:0,stop=reverse?-1:w,inc=reverse?-1:1;for(let x=start;x!==stop;x+=inc){let i=(y*w+x)*4,old=[d[i],d[i+1],d[i+2]],co=nearest(...old,cs);for(let k=0;k<3;k++)d[i+k]=co[k];let er=old.map((v,k)=>v-co[k]);for(const [baseDx,dy,f] of diffusionKernels[alg]){const dx=reverse?-baseDx:baseDx,xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;let j=(yy*w+xx)*4;for(let k=0;k<3;k++)d[j+k]=clamp(d[j+k]+er[k]*f,0,255)}}}}
-else if(["bayer2","bayer4","bayer8","bayer16","blueNoise","clustered4","clustered8","beehive","pixel"].includes(alg)){let size=alg==="bayer2"?2:alg==="bayer8"||alg==="clustered8"?8:alg==="bayer16"||alg==="blueNoise"||alg==="beehive"?16:4;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4,v=clamp(lumin(d[i],d[i+1],d[i+2])/255,0,1),t=alg==="blueNoise"?getBlueNoise(x,y):alg==="beehive"?getBeehive(x,y):getBayer(size,x,y);if(alg.startsWith("clustered")){const mid=size/2-.5;t=clamp(1-Math.hypot(x%size-mid,y%size-mid)/(size*.72),0,1)}else if(alg==="pixel")t=.5;v=clamp(v+(t-.5)/(n-1||1),0,1);let co=cs[Math.round(v*(n-1))];for(let k=0;k<3;k++)d[i+k]=co[k]}}
-im.data.set(d);let low=document.createElement("canvas");low.width=w;low.height=h;low.getContext("2d").putImageData(im,0,0);let c=document.createElement("canvas");c.width=image.width;c.height=image.height;let x=c.getContext("2d");x.imageSmoothingEnabled=false;
+else if(["bayer2","bayer4","bayer8","bayer16","blueNoise","clustered4","clustered8","beehive","pixel"].includes(alg)){
+ // Ordered dithering keeps hue on chromatic palettes: perturb RGB together, then find the nearest palette colour in 3D.
+ // Neutral (black/white/grey) palettes keep the classic luminance ladder to avoid coloured noise.
+ const size=alg==="bayer2"?2:alg==="bayer8"||alg==="clustered8"?8:alg==="bayer16"||alg==="blueNoise"||alg==="beehive"?16:4;
+ const chromaticPalette=n>2&&cs.some(c=>Math.max(c[0],c[1],c[2])-Math.min(c[0],c[1],c[2])>24);
+ const spread=255/Math.max(1,n-1)*.9;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4;
+  let t=alg==="blueNoise"?getBlueNoise(x,y):alg==="beehive"?getBeehive(x,y):getBayer(size,x,y);
+  if(alg.startsWith("clustered")){const mid=size/2-.5;t=clamp(1-Math.hypot(x%size-mid,y%size-mid)/(size*.72),0,1)}
+  else if(alg==="pixel")t=.5;
+  if(chromaticPalette){
+   const offset=alg==="pixel"?0:(t-.5)*spread;
+   const co=nearest(clamp(d[i]+offset,0,255),clamp(d[i+1]+offset,0,255),clamp(d[i+2]+offset,0,255),cs);
+   d[i]=co[0];d[i+1]=co[1];d[i+2]=co[2];
+  }else{
+   let v=clamp(lumin(d[i],d[i+1],d[i+2])/255,0,1);v=clamp(v+(t-.5)/(n-1||1),0,1);
+   const co=cs[Math.round(v*(n-1))];d[i]=co[0];d[i+1]=co[1];d[i+2]=co[2];
+  }
+ }
+}im.data.set(d);let low=document.createElement("canvas");low.width=w;low.height=h;low.getContext("2d").putImageData(im,0,0);let c=document.createElement("canvas");c.width=image.width;c.height=image.height;let x=c.getContext("2d");x.imageSmoothingEnabled=false;
 if(patternAlgorithms.includes(alg)){let dark=cs[0],light=cs[cs.length-1];x.fillStyle="rgb("+dark.join(",")+")";x.fillRect(0,0,c.width,c.height);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){
  let i=(y*w+xx)*4,v=clamp(lumin(d[i],d[i+1],d[i+2])/255+cfg.threshold/255,0,1),markScale=clamp(Number(cfg.markScale??100),20,180)/100;
  let cx=xx*step+step/2+(alg==="beehive"&&y%2?step/2:0),cy=y*step+step/2;

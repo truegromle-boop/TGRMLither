@@ -1,7 +1,7 @@
 {
   "name": "TGRMLither — Browser Graphics Studio",
   "short_name": "TGRMLither",
-  "description": "Локальный браузерный редактор дизеринга, пиксель-арта, глитча и символьной графики",
+  "description": "Локальная браузерная студия дизеринга, пиксель-арта, полутонов, глитча, ASCII, видео и живой камеры",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

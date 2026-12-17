@@ -17,7 +17,9 @@ async function downloadFrom(page, selector) {
 
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const launchOptions = { headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] };
+  if (process.env.PLAYWRIGHT_EXECUTABLE_PATH) launchOptions.executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+  const browser = await chromium.launch(launchOptions);
   const errors = [];
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
@@ -153,7 +155,8 @@ async function downloadFrom(page, selector) {
       return { duplicates: ids.filter((id, i) => ids.indexOf(id) !== i), modeButtons: [...document.querySelectorAll(".topnav [data-mode]")].map(el => el.dataset.mode) };
     });
     assert.deepEqual(markupAudit.duplicates, [], "runtime-generated workspace panels must not create duplicate IDs");
-    assert.deepEqual(markupAudit.modeButtons, ["editor", "presets", "shape", "script", "batch", "video"]);
+    assert.deepEqual(markupAudit.modeButtons, ["editor", "presets", "shape", "script", "batch", "video", "live"],
+      "workspace navigation should expose Editor, Presets, Shape Lab, Script Slayer, Batch, Video and Live Camera");
     assert.equal(await page.locator("body").getAttribute("data-shell"), "xp", "Windows XP Luna is the default shell");
     assert.equal(await page.locator("#xpShellStyles").getAttribute("media"), "all", "XP shell styles should be active on startup");
     const xpVisual = await page.evaluate(() => ({
@@ -489,7 +492,7 @@ async function downloadFrom(page, selector) {
       canvasWidth: document.querySelector("#output").getBoundingClientRect().width
     }));
     assert.equal(tablet.leftCount, 0, "duplicate side workspace navigation must not exist");
-    assert.equal(tablet.topNavCount, 6, "Editor and every workspace must be available in the top navigation");
+    assert.equal(tablet.topNavCount, 7, "Editor and every workspace (including Live Camera) must be available in the top navigation");
     assert.ok(tablet.inspectorWidth > 200 && tablet.canvasWidth > 0, "tablet layout should show controls and preview");
     for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }, { width: 320, height: 640 }, { width: 700, height: 390 }, { width: 844, height: 390 }]) {
       await page.setViewportSize(viewport);
@@ -515,7 +518,7 @@ async function downloadFrom(page, selector) {
       assert.equal(mobile.pageY, 0, "page must not scroll vertically at " + viewport.width + "x" + viewport.height);
       assert.equal(mobile.horizontalPageOverflow, false, "mobile viewport must not have horizontal page overflow: " + JSON.stringify(mobile));
       assert.equal(mobile.leftDisplay, "none", "the duplicate sidebar workspace navigation must stay hidden");
-      assert.equal(mobile.workspaceNavCount, 6, "Editor and every workspace must remain reachable from the touch navigation");
+      assert.equal(mobile.workspaceNavCount, 7, "Editor and every workspace (including Live Camera) must remain reachable from the touch navigation");
       assert.ok(mobile.layout.height > 180, "work area must have usable height: " + JSON.stringify(mobile));
       assert.ok(mobile.canvas.width > 0 && mobile.canvas.height > 0, "preview should remain visible at " + viewport.width + "x" + viewport.height);
       assert.ok(mobile.main.height > 100 && mobile.settings.height > 100, "preview and settings panes should both be usable");
@@ -2032,7 +2035,7 @@ async function downloadFrom(page, selector) {
     await effectLockPage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
     await effectLockPage.waitForFunction(() =>
       document.querySelector("#output")?.width > 0 &&
-      document.querySelectorAll("#generalEffectsControl .effect-lock").length === 10
+      document.querySelectorAll("#generalEffectsControl .effect-lock").length === 12
     );
     const effectToggle = key => effectLockPage.locator(
       '#generalEffectsControl .effect-toggle[data-effect="' + key + '"]'
@@ -2132,6 +2135,182 @@ async function downloadFrom(page, selector) {
     assert.deepEqual(svgSafetyErrors, [],
       "safe SVG import should not throw runtime errors");
     await svgSafetyPage.close();
+
+    // ---------------------------------------------------------------------
+    // v2.0 regression coverage: granular effects, Color Cat, presets, WebP scale,
+    // guide/shortcuts, video keyframes and Live Camera.
+    // ---------------------------------------------------------------------
+    const v2Page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    const v2Errors = [];
+    v2Page.on("pageerror", error => v2Errors.push(error.stack || error.message));
+    await v2Page.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await v2Page.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    assert.equal(await v2Page.locator("#generalEffectsControl .effect-control").count(), 12,
+      "Editor should expose 12 post-processing effects");
+    assert.equal(await v2Page.locator("#effect-ripple").count() + await v2Page.locator("#effect-crtBend").count(), 2,
+      "Ripple distortion and CRT Bend effects should be registered");
+    assert.equal(await v2Page.locator("#coreAlgorithmControl .fieldtop .val").first().isVisible(), false,
+      "redundant value output should hide when an exact number input already displays the value");
+
+    await v2Page.locator('.topnav [data-mode="presets"]').click();
+    assert.equal(await v2Page.locator("#animationDock").isVisible(), false,
+      "Animation Studio must not leak into the Presets workspace");
+    assert.equal(await v2Page.locator("#presetGrid .preset").count(), 24,
+      "built-in catalogue should expose 24 curated presets");
+    await v2Page.locator('.preset-cat[data-preset-cat="ascii"]').click();
+    assert.equal(await v2Page.locator("#presetGrid .preset").count(), 2,
+      "ASCII category should contain the two curated ASCII looks");
+    await v2Page.locator('#presetGrid .preset[data-preset="terminal"]').click();
+    await v2Page.waitForFunction(() => document.body.dataset.mode === "script");
+    assert.equal(await v2Page.locator("#asciiSet").isVisible(), true,
+      "an ASCII preset should open Script Slayer with its character controls");
+
+    await v2Page.locator('.topnav [data-mode="batch"]').click();
+    assert.equal(await v2Page.locator("#animationDock").isVisible(), false,
+      "Animation Studio must not leak into Batch processing");
+    await v2Page.locator('.topnav [data-mode="editor"]').click();
+    await v2Page.waitForFunction(() => document.body.dataset.mode === "editor");
+
+    // Granular effect parameters live in Advanced mode and change rendered pixels.
+    await v2Page.locator("#advancedToggle").click();
+    if (await v2Page.locator("#effect-ripple").getAttribute("aria-checked") === "true") await v2Page.locator("#effect-ripple").click();
+    const beforeRipple = await v2Page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    await v2Page.locator("#effect-ripple").click();
+    await v2Page.waitForFunction(() => document.querySelector("#effect-ripple")?.getAttribute("aria-checked") === "true");
+    const rippleParams = v2Page.locator('#generalEffectsControl [data-effect-params="ripple"]');
+    assert.equal(await rippleParams.isVisible(), true,
+      "Advanced mode should reveal per-effect parameters for enabled effects");
+    await rippleParams.locator('input[data-effect-param="a"]').evaluate(el => {
+      el.value = "100"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await v2Page.evaluate(() => window.__tgrmlitherWaitForPreview());
+    assert.notEqual(await v2Page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png")), beforeRipple,
+      "changing an effect parameter must change the rendered output");
+    assert.equal(await v2Page.evaluate(() => JSON.parse(localStorage.getItem("tgrmlithering-workspaces")).editor.effectParams.ripple.a), 100,
+      "effect parameters should persist in workspace settings");
+    await v2Page.locator("#effect-ripple").click();
+
+    // Curated presets store the new parameter schema and Color Cat uses weighted extraction.
+    await v2Page.locator("#paletteExtractCount").selectOption("7");
+    await v2Page.locator("#extractPalette").click();
+    assert.equal(await v2Page.evaluate(() => JSON.parse(localStorage.getItem("ditherlab-colors")).length), 7,
+      "Color Cat should extract the selected number of palette colours");
+
+    // WebP export supports nearest-neighbour 2x scaling.
+    await v2Page.locator("#topExport").click();
+    await v2Page.locator("#exportFormat").selectOption("webp");
+    await v2Page.locator("#exportScale").selectOption("2");
+    assert.match(await v2Page.locator("#exportSummary").textContent(), /масштаб 2×/);
+    const webpDownload = await downloadFrom(v2Page, "#exportConfirm");
+    assert.match(webpDownload.download.suggestedFilename(), /-2x\.webp$/);
+    assert.equal(webpDownload.bytes.subarray(0, 4).toString("ascii"), "RIFF");
+    assert.equal(webpDownload.bytes.subarray(8, 12).toString("ascii"), "WEBP",
+      "WebP export should produce a valid RIFF/WEBP file");
+
+    // Guide modal and keyboard shortcuts.
+    await v2Page.locator("#helpBtn").click();
+    assert.equal(await v2Page.locator("#helpModal").isVisible(), true, "help button should open the studio guide");
+    assert.match(await v2Page.locator("#helpModal").textContent(), /Гид по мастерской/);
+    await v2Page.keyboard.press("Escape");
+    assert.equal(await v2Page.locator("#helpModal").isVisible(), false, "Escape should close the guide");
+    await v2Page.keyboard.press("Control+e");
+    assert.equal(await v2Page.locator("#exportModal").isVisible(), true, "Ctrl+E should open the export dialog");
+    await v2Page.keyboard.press("Escape");
+    await v2Page.locator("#pageTitle").click();
+    const algorithmBeforeShortcut = await v2Page.locator("#algorithm").inputValue();
+    await v2Page.keyboard.press("]");
+    await v2Page.waitForFunction(previous => document.querySelector("#algorithm")?.value !== previous, algorithmBeforeShortcut);
+    assert.notEqual(await v2Page.locator("#algorithm").inputValue(), algorithmBeforeShortcut,
+      "the ] shortcut should step to the next algorithm");
+    assert.deepEqual(v2Errors, [], "v2.0 UI, presets, effect parameters and export flows should not throw runtime errors");
+    await v2Page.close();
+
+    // Video Lab: Animation Studio keyframes are evaluated at the video's current time.
+    const videoAnimPage = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    const videoAnimErrors = [];
+    videoAnimPage.on("pageerror", error => videoAnimErrors.push(error.stack || error.message));
+    await videoAnimPage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await videoAnimPage.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    const timelineVideoDataURL = await videoAnimPage.evaluate(async () => {
+      const canvas = document.createElement("canvas"); canvas.width = 480; canvas.height = 300;
+      const ctx = canvas.getContext("2d");
+      const mime = ["video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      const stream = canvas.captureStream(12); const recorder = new MediaRecorder(stream, { mimeType: mime }); const chunks = [];
+      const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+      recorder.ondataavailable = event => { if (event.data && event.data.size) chunks.push(event.data); };
+      recorder.start();
+      for (let index = 0; index < 24; index++) {
+        ctx.fillStyle = "#b8a070"; ctx.fillRect(0, 0, 480, 300);
+        ctx.fillStyle = "#203050"; ctx.fillRect(40 + index * 8, 60, 90, 90);
+        await new Promise(resolve => setTimeout(resolve, 70));
+      }
+      recorder.stop(); await stopped; stream.getTracks().forEach(track => track.stop());
+      return await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(new Blob(chunks, { type: mime })); });
+    });
+    await videoAnimPage.locator('.topnav [data-mode="video"]').click();
+    await videoAnimPage.locator("#videoInput").setInputFiles({ name: "timeline-video.webm", mimeType: "video/webm", buffer: Buffer.from(timelineVideoDataURL.split(",")[1], "base64") });
+    await videoAnimPage.waitForFunction(() => { const video = document.querySelector("#videoSource"); return video && video.readyState >= 2 && document.querySelector("#videoOutput")?.width > 1; }, null, { timeout: 15000 });
+    await videoAnimPage.waitForFunction(() => window.__tgrmAnimationStatus?.().videoMode === true);
+    assert.equal(await videoAnimPage.locator("#animationDock").isVisible(), true, "Video Lab should show the Animation Studio timeline");
+    assert.equal(await videoAnimPage.locator("#animationExportFrames").isHidden(), true, "video timeline should defer export to Video Lab WebM");
+    assert.equal(await videoAnimPage.locator("#topExport").isVisible(), false, "global still-image export should stay hidden in Video Lab");
+    const scrubVideoTimeline = async value => videoAnimPage.locator("#animationScrub").evaluate((el, next) => { el.value = String(next); el.dispatchEvent(new Event("input", { bubbles: true })); }, value);
+    await videoAnimPage.locator("#animationTrack").selectOption("threshold");
+    await scrubVideoTimeline(0); await videoAnimPage.waitForTimeout(200);
+    await videoAnimPage.locator("#animationAddKeyframe").click();
+    await videoAnimPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.threshold?.keyframes.length === 1);
+    await scrubVideoTimeline(800);
+    await videoAnimPage.waitForFunction(() => Math.abs(document.querySelector("#videoSource").currentTime - 0.8) < 0.1, null, { timeout: 5000 });
+    await videoAnimPage.locator("#threshold").evaluate(el => { el.value = "50"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
+    await videoAnimPage.locator("#animationAddKeyframe").click();
+    await videoAnimPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.threshold?.keyframes.length === 2);
+    assert.deepEqual(await videoAnimPage.evaluate(() => window.__tgrmAnimationStatus().clip.tracks.threshold.keyframes.map(frame => [frame.timeMs, frame.value])), [[0, 0], [800, 50]],
+      "video keyframes should be captured at video-derived times and base values");
+    await scrubVideoTimeline(400);
+    await videoAnimPage.waitForFunction(() => Math.abs(document.querySelector("#videoSource").currentTime - 0.4) < 0.1, null, { timeout: 5000 });
+    await videoAnimPage.locator("#animationPlay").click();
+    await videoAnimPage.waitForFunction(() => window.__tgrmAnimationStatus().playing === true && !document.querySelector("#videoSource").paused, null, { timeout: 5000 });
+    await videoAnimPage.locator("#animationStop").click();
+    await videoAnimPage.waitForFunction(() => window.__tgrmAnimationStatus().playing === false && document.querySelector("#videoSource").paused);
+    await videoAnimPage.locator('.topnav [data-mode="presets"]').click();
+    assert.equal(await videoAnimPage.locator("#animationDock").isVisible(), false, "Animation Studio should hide outside animation workspaces");
+    assert.deepEqual(videoAnimErrors, [], "video keyframe timeline should not throw runtime errors");
+    await videoAnimPage.close();
+
+    // Live Camera: fake camera stream, worker rendering, WebM recording and snapshot to Editor.
+    const liveContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, permissions: ["camera", "microphone"] });
+    const livePage = await liveContext.newPage();
+    const liveErrors = [];
+    livePage.on("pageerror", error => liveErrors.push(error.stack || error.message));
+    await livePage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await livePage.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    await livePage.locator('.topnav [data-mode="live"]').click();
+    await livePage.waitForFunction(() => document.body.dataset.mode === "live");
+    assert.equal(await livePage.locator("#liveView").isVisible(), true, "Live Camera workspace should be visible");
+    assert.equal(await livePage.locator("#animationDock").isVisible(), false, "Animation Studio must not appear in Live Camera");
+    assert.equal(await livePage.locator("#liveEffectsControl").isVisible(), true, "Live Camera should have its own effect stack");
+    assert.equal(await livePage.locator("#exportControl").isVisible(), false, "still-image export controls belong outside Live Camera");
+    assert.equal(await livePage.locator("#topExport").isVisible(), false, "global still-image export should stay hidden in Live Camera");
+    await livePage.locator("#liveStart").click();
+    await livePage.waitForFunction(() => document.querySelector("#liveStage")?.classList.contains("is-live") && document.querySelector("#liveOutput")?.width > 1, null, { timeout: 15000 });
+    await livePage.waitForFunction(() => !document.querySelector("#liveRecord")?.disabled, null, { timeout: 10000 });
+    const liveState = await livePage.evaluate(() => ({ width: document.querySelector("#liveOutput").width, height: document.querySelector("#liveOutput").height, engine: document.body.dataset.liveProcessingEngine }));
+    assert.ok(liveState.width > 1 && liveState.height > 1 && ["worker", "main"].includes(liveState.engine), "Live Camera should render frames through the bounded processing pipeline");
+    await livePage.locator("#liveMirror").click();
+    await livePage.locator('.palette[data-palette="terminal"]').click();
+    await livePage.waitForTimeout(350);
+    await livePage.locator("#liveRecord").click();
+    await livePage.waitForFunction(() => document.querySelector("#liveRecord")?.classList.contains("recording"), null, { timeout: 8000 });
+    await livePage.waitForTimeout(900);
+    const [liveDownload] = await Promise.all([livePage.waitForEvent("download", { timeout: 10000 }), livePage.locator("#liveRecord").click()]);
+    assert.match(liveDownload.suggestedFilename(), /TGRMLither-live-camera\.webm$/);
+    assert.ok(fs.statSync(await liveDownload.path()).size > 1000, "Live Camera recording should contain encoded WebM data");
+    await livePage.locator("#liveSnapshot").click();
+    await livePage.waitForFunction(() => document.body.dataset.mode === "editor" && document.querySelector("#filename")?.textContent.includes("camera-snapshot"), null, { timeout: 10000 });
+    assert.equal(await livePage.locator("#liveEmpty").evaluate(el => el.style.display), "block", "leaving Live Camera should stop the stream and restore the idle state");
+    assert.equal(await livePage.locator("#topExport").isVisible(), true, "Editor export button should return after a camera snapshot");
+    assert.deepEqual(liveErrors, [], "Live Camera preview, recording and snapshot should not throw runtime errors");
+    await liveContext.close();
 
     assert.deepEqual(errors, [], "the app should not throw uncaught browser runtime errors");
     console.log("TGRMLither smoke tests passed: workspace isolation, click-tested effects, responsive layout, every algorithm, project/palette/image exports, video timeline/WebM export, and batch processing.");

@@ -1,184 +1,172 @@
-# TGRMLither
+# TGRMLither 2.0
 
-**Portable browser-based graphics studio for dithering, pixel art, halftone, glitch and ASCII art.** Works locally in your browser; images are processed on your device and are not uploaded to a server.
+**Браузерная студия графики: дизеринг, пиксель-арт, полутона, глитч, ASCII, видео и живая камера.**
 
-**[Open the editor](https://moroskinbiba-crypto.github.io/521252/)** · **[Download portable release](https://github.com/moroskinbiba-crypto/521252/releases/latest)** · [Source code](https://github.com/moroskinbiba-crypto/521252)
+Всё обрабатывается локально на вашем устройстве: изображения, кадры видео и камера никуда не загружаются.
 
-## Download and run
+[Открыть онлайн](https://truegromle-boop.github.io/TGRMLither/) · [Скачать Portable-релиз](https://github.com/truegromle-boop/TGRMLither/releases/latest) · [Исходники](https://github.com/truegromle-boop/TGRMLither)
 
-Download the latest `TGRMLither-Portable` ZIP from [Releases](https://github.com/moroskinbiba-crypto/521252/releases/latest) and extract it to any folder. On Windows, run `Launch-TGRMLither.bat`; on macOS/Linux, run `./Launch-TGRMLither.sh`. The launcher starts a local web server and opens the editor in your default browser. Python 3 is required for the launcher; if it is unavailable, open `index.html` directly (some browser storage/offline features can vary with file URLs).
+---
 
-No installer, account, or backend is required. Image processing takes place in the browser. Web fonts are fetched from Google Fonts when online; offline use falls back to fonts installed on your system.
+## Что нового в 2.0
 
-## Engine
+- **Live Camera** — отдельное рабочее пространство для веб-камеры: живой предпросмотр через тот же движок (включая Web Worker), зеркало, смена камеры, снимок сразу в Редактор и запись WebM (со звуком микрофона, если разрешён).
+- **Animation Studio в Video Lab** — ключевые кадры, кривые и осцилляторы теперь применяются к кадрам видео по его времени. Таймлайн синхронизирован с перемоткой и воспроизведением; экспорт — кнопкой WebM в Video Lab.
+- **Гранулярные эффекты** — в режиме «Дополнительно» у каждого из 12 эффектов появились два собственных параметра (шаг/толщина scanlines, радиус/порог свечения, сдвиг/угол хроматики, зерно/цветность шума и т. д.).
+- **Новые эффекты:** `Ripple distortion` (волновое искажение) и `CRT Bend` (изгиб экрана + виньетка).
+- **Честный цвет в ordered-дизеринге** — Bayer, Blue Noise, Clustered Dot, Beehive и Pixel Poster на цветных палитрах сохраняют оттенки через 3D-поиск ближайшего цвета; нейтральные палитры остаются классической градацией яркости.
+- **Color Cat** — извлечение палитры из фото: 2–16 цветов и три режима («Баланс», «Яркие», «Полутона») на взвешенном k-means.
+- **24 кураторских пресета** с живыми миниатюрами, категориями (Дизеринг, Ретро, Глитч, Принт, Цвет, ASCII) и поиском. ASCII-пресеты открываются сразу в Script Slayer.
+- **Экспорт WebP и масштаб 1×–8×** без размытия (nearest-neighbour) для PNG, JPEG и WebP.
+- **Гид по студии (`?`)** с быстрым стартом и горячими клавишами; новые сочетания: `Ctrl+S`, `Ctrl+E`, `V`, `C`, `[`/`]`, `Space`.
+- **Исправления:** панель Animation Studio больше не протекает в «Пресеты», «Пакетно» и «Видео»; убраны дублирующиеся значения ползунков; Portable-релиз теперь включает worker и animation-engine.
 
-- 15 error-diffusion kernels, including Floyd–Steinberg, Atkinson, Jarvis–Judice–Ninke, Stucki, Burkes, Sierra variants, Fan and Stevenson–Arce; optional serpentine row scanning reduces the left-to-right directional bias.
-- 8 ordered-dither modes: Bayer 2×2, 4×4, 8×8 and 16×16, Blue Noise rank dithering, clustered-dot 4×4/8×8, and a Beehive hexagonal hybrid; plus 8 pattern dither modes.
-- 17 glitch styles and 16 special modes, including threshold, posterize, CMYK halftone, edge/contour, thermal map, X-Ray, woodcut, pixel sort, tearing, VHS and bitcrush.
-- Contrast, brightness, midtones/highlights, levels, threshold, blur, 1–24 px dither cells, separate pattern-mark scale, post-processing smoothing, original/result blending and inversion. Choose a processing budget of 480k, 1.2M, 2.4M, or UHD 8.3M internal cells to balance live-preview speed against fine detail on large images. Adaptive sampling uses fractional downscaling to avoid unnecessarily discarding detail.
-- 25 built-in retro/print palettes plus a user palette and saved library, including Game Boy, PICO-8, DawnBringer 16, Commodore 64, CGA, Risograph and screenprint sets; mouse-wheel preview before confirming a palette, custom colours, image palette extraction, 2–16-colour palette editing, and JSON palette/library import/export.
-- Shape Lab with four luminance bands, per-band geometry, size and colour, placement distribution and rotation.
-- Independent, adjustable and reorderable effect stacks for Editor, Shape Lab, Script Slayer, Batch and Video Lab.
-- Script Slayer with 48 character families, live glyph preview, editable glyphs, depth/cell sizing, offset, palette/source/mono colour, transparent backgrounds, TXT export and animation.
-- Animation Studio with a universal keyframe timeline, parameter tracks, Linear/Ease/Hold curves, temporal oscillators (sine, triangle, saw and square), looped playback, PNG frame-sequence ZIP export, and browser-supported MP4 or WebM recording.
-- Per-colour palette locks, shuffle-unlocked-colours, source-derived palette mode, and secure local SVG raster import.
-- User presets, project JSON with animation clips, batch processing with individual PNGs or a one-click ZIP bundle, PNG/JPEG, SVG pixel-grid export, WebM motion export, standalone HTML and PWA/offline cache.
+---
 
+## Рабочие пространства
 
-## Mobile and tablet support
+| Пространство | Что умеет |
+|---|---|
+| **Редактор** | 65 режимов обработки: 15 диффузий ошибки (Floyd–Steinberg, Atkinson, Jarvis–Judice–Ninke, Stucki, Burkes, Sierra, Stevenson–Arce и др.), 8 ordered-режимов (Bayer 2×2–16×16, Blue Noise, Clustered Dot, Beehive), 8 паттернов, 17 глитч-эффектов, 16 специальных режимов, Pixel Poster. Стек до 4 дополнительных алгоритмов с прозрачностью и blend-режимами, 12 постэффектов с независимыми параметрами, слои, палитры, тональная настройка, до/после, отмена/повтор. |
+| **Пресеты** | 24 встроенных образа + пользовательские пресеты; поиск, категории, импорт/экспорт JSON. |
+| **Shape Lab** | Shape Shifter: 4 тональные полосы, формы (включая импорт собственного SVG-контура), размеры, цвета, поворот, распределения, библиотека пресетов и обмен кодами `TGRMSHAPE1:`. |
+| **Script Slayer** | 48 наборов символов, свои символы, глубина/размер ячейки/смещение, цвет, прозрачный или залитый фон, Neo Glow с бегущей полосой, экспорт TXT и WebM. |
+| **Пакетно** | До 500 изображений с текущими настройками; отдельные PNG или общий ZIP, прогресс, отмена после текущего файла. |
+| **Видео** | Покадровая обработка до 2,4 Мп/кадр, таймлайн, перемотка, Animation Studio по времени видео, запись WebM со звуком. |
+| **Камера** | Живой поток веб-камеры (до 2,4 Мп/кадр, 24 fps), зеркало, смена камеры, снимок в Редактор, запись WebM со звуком или без. |
 
-The web editor adapts to phones and tablets. On narrow screens, the workspace switcher becomes a horizontally scrollable touch bar; the preview and contextual controls use separate vertical scroll panes. The desktop layout keeps the preview and settings side by side. Use the latest version of a mobile browser for the best Canvas and WebM support.
+### Палитры и Color Cat
 
-## Animation Studio
+27 встроенных палитр (Game Boy, PICO-8, DawnBringer 16, Commodore 64, CGA, Risograph, Cyanotype, Synthwave и др.), собственная палитра, редактор активной палитры (2–16 цветов), блокировка отдельных цветов, перемешивание только незаблокированных, библиотека до 100 палитр, импорт/экспорт JSON и извлечение палитры из изображения через **Color Cat**.
 
-The Animation Studio is available in Editor, Shape Lab and Script Slayer. Capture keyframes for numeric controls, toggles, algorithms, palettes, effect strengths, algorithm-layer opacity, and Shape Lab band geometry. Choose duration, frame rate, easing and looping; add a per-track temporal oscillator to modulate supported numeric values. Animation clips persist locally and are stored inside project JSON and user-data backups. Export a numbered PNG sequence as ZIP, or record a video using a format actually supported by the browser MediaRecorder (MP4 when available, otherwise WebM).
+### Экспорт и печать
 
-Timeline playback and export use a fixed settings snapshot and restore the original workspace settings when complete. The PNG sequence exporter is capped at 600 frames and 48 MiB of image data. Video codec availability varies by browser.
+- **Растр:** PNG (альфа-канал), JPEG (качество 70–100%), WebP; масштаб 1×, 2×, 4×, 8× без сглаживания.
+- **Вектор:** цветной SVG, чёрно-белый SVG с порогом, CMYK-пластины (C/M/Y/K отдельными слоями Inkscape) с настройкой DPI (72–1200) и размера точки.
+- **Движение:** PNG-серия в ZIP (до 600 кадров, 48 МБ), MP4/WebM через MediaRecorder (если кодек поддерживается браузером), WebM из Video Lab и Live Camera.
+- **Проект:** `.tgrmlither.json` с исходником, настройками всех пространств и клипом анимации; автономный `TGRMLither-offline.html`.
 
-## Workstation interface
+---
 
-The editor opens in a clean studio layout with the preview as the main focus and contextual controls in the inspector. Use **Дополнительно** to reveal technical parameters, search algorithms by name, or keep frequently used algorithms in favourites. **До / после** overlays the original image with an adjustable comparison divider. Undo and redo are available through the toolbar and Ctrl/Cmd+Z or Ctrl/Cmd+Shift+Z. The export dialog brings PNG, JPEG, SVG, CMYK plates, project JSON and copy-to-clipboard actions together. The Animation Studio adds keyframe-based parameter animation and frame/video export. The editor now opens in a full Windows XP Luna-inspired shell by default: vivid blue title bars, silver-gray window chrome, classic beveled controls, square pixel-crisp borders, and the green primary image-loading button. The modern studio remains available in the appearance menu. The preset catalogue includes search across built-in and saved presets.
+## Горячие клавиши
 
-## Run from source
+| Клавиши | Действие |
+|---|---|
+| `Ctrl+O` | Открыть изображение |
+| `Ctrl+S` | Сохранить проект JSON |
+| `Ctrl+E` | Открыть диалог экспорта |
+| `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` | Отменить / повторить |
+| `V` | Показать оригинал / результат (Редактор) |
+| `C` | Сравнение до / после (Редактор) |
+| `[` / `]` | Предыдущий / следующий алгоритм |
+| `Space` | Воспроизвести / остановить анимацию |
+| `?` | Открыть гид · `Esc` — закрыть окна |
+| `Ctrl+V` | Вставить изображение из буфера обмена |
 
-Open `index.html`, or run `python -m http.server 8080` in the repository folder and open `http://localhost:8080`.
+Горячие клавиши не срабатывают во время ввода текста и в модальных окнах.
 
-## Compatibility note
+---
 
-TGRMLither is an independent implementation inspired by the publicly described feature set of Dither Boy, not a pixel-identical copy of its proprietary implementation. Some creative modes are approximations and may produce different results. SVG export traces the rendered pixel grid rather than reconstructing arbitrary smooth contours. Video Lab remains a source-video frame processor, while Animation Studio animates still-image and workspace settings; video codec support is determined by the browser.
+## Запуск
 
-## License
+### Онлайн
 
-MIT. See [LICENSE](LICENSE).
+Откройте [truegromle-boop.github.io/TGRMLither](https://truegromle-boop.github.io/TGRMLither/). Работает в современных Chromium, Firefox и Safari; на телефонах и планшетах интерфейс адаптируется под узкий экран.
 
+### Portable-релиз
 
-## Advanced still-image workflow
+Скачайте `TGRMLither-Portable-v2.0.0.zip` со страницы [Releases](https://github.com/truegromle-boop/TGRMLither/releases/latest) и распакуйте:
 
-- Algorithm coverage: 65 still-image choices, including 15 error-diffusion kernels, 8 ordered modes, 8 pattern modes, 17 glitch modes, 16 special modes, Pixel Poster and the Beehive hexagonal hybrid; plus extended Bayer 16×16 and a deterministic blue-noise-style ranked threshold matrix. These are independent implementations, not bit-identical recreations of Dither Boy internals.
-- Algorithm compositing: up to four added algorithm layers, per-layer opacity, blend modes, reordering and removal. Layers are saved with workspace settings and project files.
-- Independent dot/mark scale for pattern modes, adjustable blend between the original image and the processed result, and a separate post-processing smoothing control.
-- Print output: choose SVG detail (compact, 1024 px, 2048 px or source resolution), black-vector threshold and DPI. CMYK export creates four labelled vector plates.
-- Pattern dithering: eight pattern modes including Spiral Dither, adjustable screen angle and halftone mark shape.
-- Palette library: save and name up to 100 palettes with 2–16 colours, apply or delete them, and import/export a collection as one JSON file. Individual palette colours can be locked during shuffle.
-- Workflow helpers: paste images directly from the clipboard and toggle the editor into browser full-screen mode.
+- **Windows:** запустите `Launch-TGRMLither.bat`;
+- **macOS/Linux:** `./Launch-TGRMLither.sh`;
+- нужен только Python 3 для локального статического сервера; если его нет — откройте `index.html` напрямую (часть возможностей хранилища/PWA может быть ограничена).
 
+### Из исходников
 
-## Performance and format limits
+```bash
+# любой статический сервер, например:
+python -m http.server 8080
+# затем откройте http://127.0.0.1:8080/
+```
 
-- Source images are limited to 24 megapixels and a maximum edge of 32,767 px. Larger images are proportionally reduced before canvas allocation and the UI shows a warning; the same safeguard applies to images embedded in imported projects.
-- Video Lab processes up to 2.4 megapixels per frame to keep preview and WebM recording responsive. Full HD frames are processed at their original size; larger frames are scaled down. Animation exports are capped at 600 frames; PNG sequence pixel data is capped at 48 MiB before ZIP packaging.
-- The built-in batch ZIP writer uses the classic ZIP format and limits each archive to 64 MB and 65,535 files. Split larger batches into smaller exports.
-- The browser-based editor keeps image processing local. Imported project files must contain a self-contained PNG, JPEG, or WebP data URL; remote image URLs are not loaded from project files.
-- The offline service worker only clears old caches whose names use the `tgrmlither-` prefix. It does not remove caches belonging to other apps on the same origin.
+Или просто откройте `index.html` в браузере. Сборка не требуется: приложение состоит из `index.html`, `processing-worker.js` и `animation-engine.js`.
 
+---
 
-## Additional hardening in v1.3.2
+## Приватность и офлайн
 
-- PWA launch/background colours follow the default dark theme; browser chrome colour updates with the selected theme.
-- Project import refuses files above 160 MB before reading them and handles FileReader failures; project export avoids an unnecessary full-resolution canvas copy and reports failures.
-- Motion WebM recording validates browser support before changing the UI and cleans up recorder streams if setup fails.
-- CI validates the Portable shell launcher's syntax and checks that its executable permission survives packaging.
+- Изображения, видео, кадры камеры и аудио (только при записи со звуком) обрабатываются в браузере и не отправляются на сервер.
+- Шрифты Google Fonts (`Onest`, `IBM Plex Mono`) загружаются при наличии сети; без сети используются системные шрифты.
+- Service Worker (`sw.js`) кэширует оболочку, worker и движок анимации для офлайн-работы; при обновлении версии старые кэши `tgrmlither-*` очищаются.
+- Кнопка «Офлайн HTML» сохраняет один автономный файл со встроенным `animation-engine.js` (для работы всё равно нужен `processing-worker.js` рядом или fallback на основном потоке).
 
-- Portable launchers verify that the local server responds before opening the browser and report if port 8765 is already in use.
+---
 
+## Ограничения и производительность
 
-## UX and performance improvements in v1.3.3
+| Область | Лимит / поведение |
+|---|---|
+| Исходное изображение | до 24 Мп, максимальная сторона 32 767 px; файл до 128 МБ; SVG до 500 КБ с санитизацией |
+| Проект JSON | до 160 МБ; исходник только как data URL (PNG/JPEG/WebP), внешние ссылки не загружаются |
+| Пакетная обработка | до 500 файлов, суммарные результаты до 128 МБ, ZIP до 64 МБ |
+| Видео / камера | до 2,4 Мп на кадр, живой темп ~24 fps; кодек записи зависит от браузера |
+| Анимация | до 600 кадров, PNG-серия до 48 МБ, видео до 128 МБ |
+| Worker | включается для крупных изображений (≥ 786 432 px); при ошибке/таймауте автоматически используется основной поток |
+| Восстановление | Canvas context loss/restore, тайм-ауты декодирования и worker-запросов, резервные копии localStorage с проверкой контрольной суммы |
 
-- Continuous slider and colour adjustments are coalesced into one preview render per animation frame, reducing redundant processing during fast adjustments.
-- Video Lab reuses its off-screen frame canvas and caps live frame processing at 24 fps to reduce allocation churn and CPU spikes.
-- Batch processing now reports accessible progress, can be stopped after the current file, and preserves completed partial results for individual download or ZIP export.
+---
 
+## Сравнение с Dither Boy
 
-## Image loading UX in v1.3.4
+TGRMLither — независимая реализация, вдохновлённая публично описанными возможностями Dither Boy (Studio AAA); код и ресурсы Dither Boy не копировались. Ниже — сопоставление по публичным описаниям производителя (ноябрь 2026):
 
-- Opening an image from the file picker, clipboard or preview drop zone now shows a visible, accessible loading state while the browser decodes it locally.
-- A failed or cancelled decode leaves the last valid preview intact; starting a newer load cancels the previous decode request.
-- Dropping files over nested preview elements no longer causes the drag highlight to flicker. Unsupported dropped files receive a clear message.
-- Image files larger than 128 MB are rejected before decoding to avoid unnecessarily large memory allocations. The existing 24 MP canvas limit still applies after decoding.
+| Возможность | Dither Boy | TGRMLither 2.0 |
+|---|---|---|
+| Платформа | Windows/macOS, установка | Браузер, PWA, Portable ZIP, без установки |
+| Цена | платная лицензия | бесплатно, MIT |
+| Алгоритмы | 63 (15 ED, 5 ordered, 8 pattern, 17 glitch, 16 special) | 65 режимов (15 ED, 8 ordered + Beehive, 8 паттернов, 17 глитч, 16 специальных, Pixel Poster) |
+| Стек эффектов | есть, включая Epsilon Glow, JPEG Glitch, Chromatic Aberration | 12 эффектов, порядок, блокировка для случайных стилей, 2 параметра на эффект в «Дополнительно» |
+| Цветные палитры | встроенные, извлечение, обмен | 27 встроенных, Color Cat (2–16 цветов, 3 режима), редактор, блокировка цветов, библиотека, JSON |
+| Кисти/формы | Shape Shifter | Shape Lab: 4 полосы, формы, SVG-контур, библиотека, обмен кодами |
+| ASCII | Script Slayer | Script Slayer: 48 наборов, Neo Glow, TXT/WebM |
+| Видео и анимация | таймлайн, живой предпросмотр | Video Lab + Animation Studio по времени видео, ключевые кадры/осцилляторы, PNG ZIP, MP4/WebM, WebM со звуком |
+| Живая камера | не заявлена | **Live Camera**: дизеринг потока, зеркало, снимок в Редактор, запись WebM |
+| Печать | CMYK Halftone, чёрные векторы | CMYK-растр и 4 векторные пластины, SVG цвет/Ч-Б, DPI, порог |
+| Дополнительно | — | WebP и масштаб 1×–8×, офлайн-PWA, автономный HTML, русский интерфейс, гид и горячие клавиши |
 
+---
 
-## Export and mobile refinements in v1.3.5
+## Разработка и тесты
 
-- Vector and CMYK exports now report success only after a file has actually been generated. A size/detail limit or an export error no longer changes the source status to “exported”.
-- Mobile navigation, primary actions, selects, effect toggles and range controls have larger touch targets while preserving the existing compact layout.
+```bash
+node tests/animation-engine.test.cjs   # модульные тесты движка анимации
+# браузерные smoke-тесты (нужен Playwright и запущенный сервер на 127.0.0.1:4173):
+python -m http.server 4173 --bind 127.0.0.1
+PLAYWRIGHT_MODULE=/path/to/playwright node tests/smoke.cjs
+```
 
+Для локального запуска smoke-тестов с системным Chrome можно задать `PLAYWRIGHT_EXECUTABLE_PATH`. Кросс-браузерный набор `tests/compat.cjs` запускается в CI для Chromium, Firefox и WebKit. CI также проверяет синтаксис встроенного JS, worker, launcher-скриптов и собирает Portable-релиз.
 
-## Effect stack ordering in v1.3.6
+### Структура
 
-- Moving an effect up or down now also moves its visible control row, so the inspector matches the order used by the image-processing pipeline.
-- The first effect disables its “move up” action and the last effect disables “move down”.
-- Order remains independent for Editor, Shape Lab, Script Slayer, Batch and Video Lab and is persisted in each workspace profile.
+```text
+index.html                интерфейс, стили и основной рендерер
+processing-worker.js      OffscreenCanvas-worker (копия алгоритмов для больших кадров)
+animation-engine.js       ключевые кадры, кривые, осцилляторы
+sw.js                     service worker и офлайн-кэш
+manifest.webmanifest      PWA-манифест
+portable/                 лаунчеры и README Portable-сборки
+tests/                    модульные и браузерные тесты
+docs/                     журнал проектирования Animation Studio
+.github/workflows/        деплой на GitHub Pages и сборка релиза
+```
 
+> Алгоритмы в `index.html` и `processing-worker.js` должны оставаться синхронными: worker получает готовый `cfg` и выполняет ту же функцию `rasterPipeline`. При изменении рендерера обновляйте оба файла и прогоняйте smoke-тесты.
 
-## Rendering performance in v1.3.7
+---
 
-- Preview and Video Lab canvases now keep their existing backing stores when frame dimensions are unchanged, avoiding repeated GPU/bitmap reallocation on every slider update or video frame.
-- Empty effect stacks (including effects set to zero strength) skip the bounded post-processing pass. This removes an unnecessary full-image downscale/upscale and preserves detail when no effects are active.
-- Browser regression tests verify unchanged-size canvas reuse and pixel-identical output when the effect stack is inactive.
+## Лицензия и благодарности
 
-## Background processing in v1.3.8
+MIT — см. [LICENSE](LICENSE).
 
-- Large image previews (786,432 source pixels and above) run in a dedicated Web Worker using OffscreenCanvas when the browser supports it. The source ImageBitmap is transferred once and reused across adjustments; the worker returns transferable ImageBitmaps instead of copying full pixel buffers back to the main thread.
-- Large batch items use the same worker pipeline after the existing safe image-size normalization. Large Video Lab frames are processed off the UI thread; frame requests are coalesced so slow frames do not build an unbounded queue.
-- Smaller images and browsers without Worker, OffscreenCanvas, or createImageBitmap keep using the established main-thread renderer. Worker errors automatically fall back to that path.
-- The portable/PWA service-worker cache includes the processing worker for offline use. Browser regression coverage checks the real worker path on a large image, plus the main-thread fallback.
-
-### Script Slayer · Neo Glow
-Neo Glow includes an adjustable scan-band position, width, brightness, off-band visibility and colour. The band is centered by default, its settings follow the saved Script Slayer profile, and the Animation button moves the band across the symbol canvas.
-
-
-
-## Stability hardening in v1.3.9
-
-- Worker requests now have a 120-second watchdog. A request timeout, worker runtime error, or message-decoding failure terminates the worker, rejects pending operations, clears their timers and returns the current preview to the main-thread renderer.
-- ImageBitmap creation for preview, batch and video processing is also time-bounded. A bitmap that resolves after its caller timed out is immediately closed instead of being retained.
-- Image decoding has a 60-second timeout and releases its temporary object URL if the browser never emits a load/error event. A failed main-thread render leaves the last successful preview in place and reports the failure instead of throwing an uncaught runtime error.
-- Batch processing caps accumulated output blobs at 128 MiB. Completed files remain available for individual download or ZIP export; the app asks the user to split larger batches rather than accumulating unbounded results.
-- Browser smoke tests simulate a worker that accepts its source image but never returns a rendered frame, then verify watchdog activation and a usable main-thread fallback.
-- The offline cache version is advanced so installed PWA copies fetch the updated editor and worker assets.
-
-
-## Persistence and data integrity in v1.3.10
-
-- Writes to the main user-data keys are verified after saving. Before replacing a valid previous record, the app attempts to keep a checksummed last-known-good local snapshot. Backup snapshots are bounded per item and in aggregate so recovery data does not grow without limit; a failed backup must not block the primary save.
-- If a saved JSON record is corrupted, the app validates its snapshot, restores the previous record when possible and notifies the user. If no valid snapshot exists, the app falls back to the normal defaults without crashing.
-- The Theme menu now exports and restores a complete user-data backup: workspace profiles, custom presets, palette libraries, Shape Shifter presets, favourites, custom colours and interface preferences.
-- Backup imports are fully validated before writing. The restore operation verifies each saved record and rolls back already-written keys if any write fails.
-- Project import validates the document and image before changing the active workspace. It commits normalized workspace settings before replacing the active image and leaves the previous image in place when persistence fails. Project reads and image decoding are time-bounded.
-- PWA cache version advances so installed copies pick up the updated persistence and import logic.
-- Browser smoke tests cover corrupted-storage recovery, backup export/restore and project-import rollback on a simulated storage quota failure.
-
-
-## Canvas recovery and cross-browser reliability in v1.3.11
-
-- The visible output Canvas listens for `contextlost` and `contextrestored`. It opts into restoration, suspends rendering during loss and rerenders the retained source after the browser restores the context.
-- If the browser does not restore the 2D context within the recovery window, the app replaces the damaged canvas element, rebinds recovery events and rebuilds the preview from the retained source. The comparison canvas has its own replacement path.
-- Worker results that arrive while the output context is lost are discarded and their ImageBitmap resources are closed; the restored/recreated surface is rendered from the current settings.
-- The recovery timeout is 5 seconds by default. A localhost-only test hook makes the timeout deterministic in automated tests.
-- Browser checks now run on Chromium, Firefox and WebKit. They cover startup, image decoding/rendering, Canvas context loss/restoration/recreation, 60 repeated edits, bounded canvas DOM count, and uncaught runtime errors.
-- The full Chromium regression suite also verifies restored and recreated Canvas paths alongside Worker fallback, persistence recovery and project-import rollback.
-- The Service Worker cache advances to `tgrmlither-v16`.
-
-
-## Performance and memory architecture in v1.3.12
-
-- The main-thread raster pipeline now scopes temporary Canvas allocations to a render pass. Intermediate canvases are zero-sized immediately after the final result is composed; the output surface is retained separately.
-- Superseded source canvases are released after the asynchronous ImageBitmap snapshot is complete, so the Worker never reads a source after its backing canvas has been discarded.
-- The Worker validates image pixel budgets for both retained sources and transient processing requests. Its scratch canvases are tracked and released after composition or output transfer; source and process ImageBitmaps are closed at their lifecycle boundaries.
-- The Worker reports resource counters with its results: retained source count/pixels, scratch Canvas allocations/releases, released pixel capacity and closed/transferred bitmap counts. The local-only QA hook combines these with main-thread Canvas, batch and URL counters.
-- Batch processing releases each decoded input canvas and each output canvas after encoding. Its existing 128 MiB retained-blob budget remains in force; clearing results revokes their object URLs and drops all blob references.
-- Export object URLs now have a bounded handoff lifetime and are explicitly revoked on page shutdown. Batch result URLs have their own cleanup path.
-- Video Lab reuses one bounded frame canvas while active, shrinks its backing store when leaving the workspace, revokes replaced media URLs, and recreates the preview when re-entering the workspace. Recorder streams are stopped and output buffers released when recording completes.
-- SVG and CMYK export surfaces, palette-extraction samples, and Script Slayer text-export canvases are released deterministically instead of relying solely on garbage collection.
-- The page lifecycle handler stops animation loops and media tracks, revokes transient and batch URLs, clears the current source surface, terminates the Worker and rejects outstanding requests before a full page shutdown. It leaves the page intact when the browser places it into the back-forward cache.
-- Regression tests now exercise ten consecutive large-image source replacements, Worker source retention, source bitmap closure, scratch Canvas balance, Batch blob/URL accounting and page-shutdown cleanup. The cross-browser suite runs 60 sequential edits in Chromium, Firefox and WebKit and asserts zero outstanding scratch canvases after processing.
-- The PWA cache advances to `tgrmlither-v17`.
-
-
-## Functional corrections in v1.3.13
-
-- Video Lab now runs Worker-processed frames through the complete raster pipeline, including algorithm layers and the bounded effects pass. This keeps accelerated processing aligned with the main-thread fallback.
-- Palette save, import and selection workflows persist the active workspace choice. Imported custom SVG shapes also remain assigned to their Shape Lab bands after reload.
-- Preset preview gradients support the full 2–16 colour palette range without invalid gradient stops.
-- Additional browser regressions cover palette reloads, SVG persistence, Video Lab Worker routing and expanded-palette preset previews.
-- The PWA cache advances to `tgrmlither-v18` so installed copies fetch the corrected app and Worker assets.
+Идея и название вдохновлены [Dither Boy](https://studioaaa.com/product/dither-boy/) (Studio AAA); TGRMLither не связан со Studio AAA и не использует его код или ресурсы. Dither Boy — товарный знак его владельца.
