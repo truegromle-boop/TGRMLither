@@ -37,6 +37,8 @@ jobs:
           node --check /tmp/tgrmlither-inline.js
           node --check animation-engine.js
           node --check gif-encoder.js
+          node --check vendor/mp4-muxer.js
+          node --check vendor/webm-muxer.js
       - name: Validate processing worker and renderer sync
         run: |
           node --check processing-worker.js

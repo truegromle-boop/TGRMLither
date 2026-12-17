@@ -4,10 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#11130f">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'none'">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Onest:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'none'">
+<link rel="stylesheet" href="./assets/fonts/fonts.css">
 <meta name="description" content="TGRMLither — локальная браузерная мастерская дизеринга, пиксель-арта, полутонов, глитча, ASCII, видео и живой камеры.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -1111,6 +1109,28 @@ body[data-shell="xp"] .palette.active{border-color:#3f80c7!important;background:
  .inspector-actions{gap:4px}
  .inspectorhead strong{font-size:13px}
 }
+/* ===== Timeline v2: draggable keyframes, track clearing, motion templates ===== */
+.animation-lane{grid-template-columns:minmax(115px,180px) minmax(0,1fr) 26px!important}
+.animation-key{cursor:grab;touch-action:none;width:13px!important;height:13px!important;z-index:2}
+.animation-key:hover,.animation-key:focus-visible{box-shadow:0 0 0 4px color-mix(in srgb,var(--acid) 20%,transparent);z-index:3}
+.animation-key:active{cursor:grabbing}
+.animation-lane-clear{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);font:700 13px/1 var(--ui-font);cursor:pointer}
+.animation-lane-clear:hover{color:#ff9b8a;border-color:#b75b4d;background:color-mix(in srgb,#ff6b5b 10%,transparent)}
+.animation-template-check .select{max-width:156px}
+body[data-shell="xp"] .animation-lane-clear{border-radius:0;border-color:#8fa5be;color:#174f8c;background:linear-gradient(#fff,#e1e8f0)}
+body[data-shell="xp"] .animation-lane-clear:hover{color:#9b1c1c;border-color:#c26a6a;background:linear-gradient(#fff,#ffe3e3)}
+@media(max-width:740px){
+ .animation-lane{grid-template-columns:100px minmax(0,1fr) 30px!important;gap:5px!important}
+ .animation-key{width:15px!important;height:15px!important}
+ .animation-lane-clear{width:28px;height:28px}
+ .animation-template-check{flex:1 1 100%}
+ .animation-template-check .select{flex:1;max-width:none}
+}
+/* ===== 2.3: PWA update banner ===== */
+.update-banner{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border:1px solid color-mix(in srgb,var(--acid) 45%,var(--line));border-radius:12px;background:var(--panel);color:var(--text);box-shadow:0 14px 40px #0008;font:600 12px/1.35 var(--ui-font);max-width:calc(100vw - 20px)}
+.update-banner.hidden{display:none!important}
+body[data-shell="xp"] .update-banner{border:1px solid #4b88c9;border-radius:0;background:linear-gradient(#fff,#e5eefb);color:#123e72;box-shadow:0 8px 24px #0005;font:600 12px/1.35 Tahoma,Arial,sans-serif}
+@media(max-width:740px){.update-banner{width:calc(100% - 20px);justify-content:space-between}}
 </style>
 </head>
 <body data-mode="editor" data-shell="xp" data-inspector-level="basic">
@@ -1130,9 +1150,9 @@ body[data-shell="xp"] .palette.active{border-color:#3f80c7!important;background:
 <details class="ascii hidden" id="asciiDetails"><summary>Открыть ASCII-текст · TXT</summary><pre id="asciiText"></pre></details>
 </section>
 <section id="animationDock" class="animation-dock" aria-label="Animation timeline">
-<div class="animation-head"><div class="animation-title"><strong>ANIMATION STUDIO / KEYFRAMES</strong><small>Анимируйте параметры обработки, эффекты, палитры и формы. Клип хранится локально вместе с проектом.</small></div><div class="animation-actions"><button class="btn sm primary" id="animationPlay" type="button">▶ Воспроизвести</button><button class="btn sm" id="animationStop" type="button" disabled>■ Стоп</button><button class="btn sm ghost" id="animationDockToggle" type="button" aria-expanded="true" title="Свернуть Animation Studio">▾ Свернуть</button></div></div>
+<div class="animation-head"><div class="animation-title"><strong>ANIMATION STUDIO / KEYFRAMES</strong><small>Анимируйте параметры, эффекты, палитры и формы. Ключевые кадры можно перетаскивать по дорожке; клип хранится локально вместе с проектом.</small></div><div class="animation-actions"><button class="btn sm primary" id="animationPlay" type="button">▶ Воспроизвести</button><button class="btn sm" id="animationStop" type="button" disabled>■ Стоп</button><button class="btn sm ghost" id="animationDockToggle" type="button" aria-expanded="true" title="Свернуть Animation Studio">▾ Свернуть</button></div></div>
 <div class="animation-toolbar"><div class="animation-field animation-track-field"><label for="animationTrack">Анимируемый параметр</label><select id="animationTrack"></select></div><div class="animation-field"><label for="animationDuration">Длительность · сек</label><input id="animationDuration" type="number" min="0.25" max="60" step="0.25" value="5"></div><div class="animation-field"><label for="animationFps">Кадров в секунду</label><select id="animationFps"><option>12</option><option>15</option><option selected>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></div><div class="animation-field"><label for="animationEasing">Переход к следующему ключу</label><select id="animationEasing"><option value="linear">Linear</option><option value="easeIn">Ease In</option><option value="easeOut">Ease Out</option><option value="easeInOut">Ease In-Out</option><option value="step">Hold / Step</option></select></div></div>
-<div class="animation-options"><label class="animation-check"><input id="animationLoop" type="checkbox" checked> Зациклить клип</label><label class="animation-check">Предпросмотр <select id="animationPreviewMode" class="select"><option value="live">Live</option><option value="balanced">Balanced</option><option value="still">Still</option></select></label><button class="btn sm" id="animationAddKeyframe" type="button">＋ Ключевой кадр</button><button class="btn sm" id="animationDeleteKeyframe" type="button">− Удалить на позиции</button><button class="btn sm" id="animationCaptureBase" type="button">Снять базу настроек</button></div>
+<div class="animation-options"><label class="animation-check"><input id="animationLoop" type="checkbox" checked> Зациклить клип</label><label class="animation-check">Предпросмотр <select id="animationPreviewMode" class="select"><option value="live">Live</option><option value="balanced">Balanced</option><option value="still">Still</option></select></label><label class="animation-check animation-template-check">Шаблон <select id="animationTemplate" class="select"><option value="">Выберите шаблон…</option><option value="thresholdWave">Волна порога</option><option value="brightnessBreath">Дыхание яркости</option><option value="palettePulse">Пульс палитры</option><option value="glitchRhythm">Глитч-ритм</option><option value="zoomPulse">Пульс ячейки</option></select></label><button class="btn sm" id="animationApplyTemplate" type="button">Применить шаблон</button><button class="btn sm" id="animationAddKeyframe" type="button">＋ Ключевой кадр</button><button class="btn sm" id="animationDeleteKeyframe" type="button">− Удалить на позиции</button><button class="btn sm" id="animationCaptureBase" type="button">Снять базу настроек</button><button class="btn sm ghost" id="animationClear" type="button" title="Удалить все дорожки, ключевые кадры и осцилляторы">Очистить клип</button></div>
 <div class="animation-scrub"><output id="animationTimeLabel">00:00.0</output><input id="animationScrub" type="range" min="0" max="5000" step="1" value="0" aria-label="Позиция в клипе"><output id="animationEndLabel">00:05.0</output></div><div id="animationLanes" class="animation-lanes"><div class="animation-empty">Добавьте ключевой кадр для создания первой дорожки.</div></div>
 <div class="animation-modulators"><div class="animation-status" id="animationSelectedTrackInfo">Выберите параметр и добавьте ключевые кадры.</div><div class="animation-field"><label for="animationWave">Temporal Variation</label><select id="animationWave"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="saw">Saw</option><option value="square">Square</option></select></div><div class="animation-field"><label for="animationAmplitude">Амплитуда</label><input id="animationAmplitude" type="number" min="-100" max="100" step="1" value="12"></div><div class="animation-field"><label for="animationFrequency">Частота · Hz</label><input id="animationFrequency" type="number" min="0.1" max="8" step="0.1" value="1"></div><button class="btn sm" id="animationOscillator" type="button">＋ Осциллятор</button></div>
 <div class="animation-export"><button class="btn sm" id="animationExportFrames" type="button">↓ PNG Sequence · ZIP</button><button class="btn sm" id="animationExportGif" type="button">↓ GIF · анимация</button><button class="btn sm" id="animationExportVideo" type="button">↓ Видео · MP4 / WebM</button><button class="btn sm" id="animationCancelExport" type="button" disabled>Отмена экспорта</button><span class="animation-status" id="animationExportStatus" role="status">Экспорт выполняется локально в браузере.</span></div><div class="animation-progress" aria-hidden="true"><span id="animationProgress"></span></div></section>
@@ -1254,7 +1274,10 @@ body[data-shell="xp"] .palette.active{border-color:#3f80c7!important;background:
 <input class="hidden" type="file" id="batchInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple>
 <input class="hidden" type="file" id="projectInput" accept=".json,application/json"><input class="hidden" type="file" id="paletteInput" accept=".json,application/json"><input class="hidden" type="file" id="presetInput" accept=".json,application/json"><input class="hidden" type="file" id="paletteLibraryInput" accept=".json,application/json"><input class="hidden" type="file" id="userBackupInput" accept=".json,application/json">
 <div class="toast" id="toast" role="status"></div>
-<div class="modalbg hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle"><div class="modal help-modal"><div class="help-head"><div><div class="eyebrow">TGRMLither 2.2 · ЛОКАЛЬНАЯ СТУДИЯ</div><h2 id="helpModalTitle">Гид по мастерской</h2><p>Всё считается в браузере: изображения, видео и камера не отправляются на сервер.</p></div><button class="btn sm" id="helpClose" type="button" aria-label="Закрыть гид">×</button></div><div class="help-grid"><section><h3>Быстрый старт</h3><ol><li><b>Загрузите изображение</b> кнопкой «Загрузить», перетащите файл или вставьте из буфера обмена (Ctrl+V).</li><li><b>Выберите алгоритм и палитру</b> в инспекторе справа. Поиск и ★ помогают держать любимые режимы под рукой.</li><li><b>Настройте характер:</b> включите эффекты, откройте «Дополнительно» для их параметров, добавьте слои алгоритмов или свои формы.</li><li><b>Экспортируйте:</b> PNG, JPEG, WebP, SVG, CMYK-пластины, проект JSON, ZIP-серию кадров, анимированный GIF или видео.</li></ol></section><section><h3>Рабочие пространства</h3><ul><li><b>Редактор</b> — 65+ алгоритмов: 15 диффузий ошибки, ordered, паттерны, глитч и специальные эффекты, стек из 12 эффектов, слои и палитры.</li><li><b>Пресеты</b> — 24 кураторских образа с категориями и поиском плюс собственные пресеты и обмен JSON.</li><li><b>Shape Lab</b> — Shape Shifter: 4 тональные полосы, формы, цвета, поворот, импорт SVG-формы и обмен кодами.</li><li><b>Script Slayer</b> — ASCII-графика: 48 наборов символов, Neo Glow, экспорт TXT и WebM.</li><li><b>Пакетно</b> — до 500 изображений одним стилем; отдельные PNG или общий ZIP.</li><li><b>Видео</b> — покадровая обработка, таймлайн, ключевые кадры Animation Studio и запись WebM со звуком.</li></ul></section><section><h3>Секреты скорости</h3><ul><li><b>Color Cat</b> в разделе палитры извлекает 2–16 цветов из фото в режимах «Баланс», «Яркие» и «Полутона».</li><li><b>До / после</b> и показ оригинала работают и на телефоне; ползунок сравнения двигается мышью или пальцем.</li><li><b>Эффекты:</b> замок фиксирует вкл/выкл для случайных стилей, стрелки меняют порядок, а в «Дополнительно» у каждого эффекта появляются два собственных параметра.</li><li><b>Порядок в интерфейсе:</b> разделы инспектора сворачиваются кнопкой-стрелкой, а Animation Studio можно свернуть, чтобы холст занимал больше места.</li><li><b>Скорость:</b> базовый дизеринг кешируется, поэтому переключатели и ползунки эффектов пересчитывают только эффекты и не повторяют тяжёлый рендер.</li><li><b>Экспорт 2×–8×</b> масштабирует растровый результат без размытия — идеально для пиксель-арта и печати.</li><li><b>Автономность:</b> «Офлайн HTML» сохраняет один файл со встроенным движком, PWA работает без сети.</li></ul></section><section><h3>Горячие клавиши</h3><div class="help-keys"><span><kbd>Ctrl</kbd>+<kbd>O</kbd> открыть изображение</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd> сохранить проект JSON</span><span><kbd>Ctrl</kbd>+<kbd>E</kbd> открыть экспорт</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> отменить</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> повторить</span><span><kbd>V</kbd> оригинал / результат</span><span><kbd>C</kbd> сравнение до / после</span><span><kbd>[</kbd> / <kbd>]</kbd> предыдущий / следующий алгоритм</span><span><kbd>Space</kbd> играть / пауза анимации</span><span><kbd>G</kbd> скачать анимированный GIF из текущей шкалы</span><span><kbd>?</kbd> этот гид · <kbd>Esc</kbd> закрыть окно</span></div></section></div><div class="modalactions"><button class="btn primary" id="helpDone" type="button">Понятно, за работу</button></div></div></div><div class="modalbg hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle"><div class="modal export-modal"><h2 id="exportModalTitle">Экспорт результата</h2><p>Выберите формат и проверьте параметры перед сохранением файла.</p><div class="export-fields"><div><label for="exportFormat">Что экспортировать</label><select id="exportFormat" class="select full"><option value="png">PNG — изображение с прозрачностью</option><option value="jpeg">JPEG — фотография, сжатие</option><option value="webp">WebP — компактный веб-формат</option><option value="svgColor">SVG — цветной вектор</option><option value="svgBlack">SVG — чёрно-белый вектор</option><option value="svgCmyk">SVG — CMYK-пластины</option><option value="project">Проект TGRMLither (JSON)</option><option value="copy">Копировать результат</option></select></div><div class="hidden" id="exportJpegSettings"><label for="exportJpegQuality">Качество JPEG · <output id="exportJpegQualityValue">94%</output></label><input type="range" id="exportJpegQuality" min="70" max="100" value="94"></div><div id="exportScaleSettings"><label for="exportScale">Масштаб растрового экспорта</label><select id="exportScale" class="select full"><option value="1" selected>1× · исходный размер</option><option value="2">2× · чёткие пиксели</option><option value="4">4× · пиксель-арт</option><option value="8">8× · крупные пиксели</option></select></div><div class="export-note" id="exportSummary">Локальная обработка · файл не загружается на сервер.</div></div><div class="modalactions"><button class="btn" id="exportCancel" type="button">Отмена</button><button class="btn primary" id="exportConfirm" type="button">Экспортировать</button></div></div></div><div class="modalbg hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><h2 id="modalTitle">Сохранить пресет</h2><p>Название будет сохранено локально в браузере.</p><input id="presetName" maxlength="48" placeholder="Например, Moss print"><div class="modalactions"><button class="btn" id="modalCancel">Отмена</button><button class="btn primary" id="modalSave">Сохранить</button></div></div></div>
+<div class="update-banner hidden" id="updateBanner" role="status" aria-live="polite"><span>Доступна новая версия TGRMLither</span><button class="btn sm primary" id="updateReload" type="button">Обновить</button></div>
+<div class="modalbg hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle"><div class="modal help-modal"><div class="help-head"><div><div class="eyebrow">TGRMLither 2.3 · ЛОКАЛЬНАЯ СТУДИЯ</div><h2 id="helpModalTitle">Гид по мастерской</h2><p>Всё считается в браузере: изображения, видео и камера не отправляются на сервер.</p></div><button class="btn sm" id="helpClose" type="button" aria-label="Закрыть гид">×</button></div><div class="help-grid"><section><h3>Быстрый старт</h3><ol><li><b>Загрузите изображение</b> кнопкой «Загрузить», перетащите файл или вставьте из буфера обмена (Ctrl+V).</li><li><b>Выберите алгоритм и палитру</b> в инспекторе справа. Поиск и ★ помогают держать любимые режимы под рукой.</li><li><b>Настройте характер:</b> включите эффекты, откройте «Дополнительно» для их параметров, добавьте слои алгоритмов или свои формы.</li><li><b>Экспортируйте:</b> PNG, JPEG, WebP, SVG, CMYK-пластины, проект JSON, ZIP-серию кадров, анимированный GIF или видео.</li></ol></section><section><h3>Рабочие пространства</h3><ul><li><b>Редактор</b> — 65+ алгоритмов: 15 диффузий ошибки, ordered, паттерны, глитч и специальные эффекты, стек из 12 эффектов, слои и палитры.</li><li><b>Пресеты</b> — 24 кураторских образа с категориями и поиском плюс собственные пресеты и обмен JSON.</li><li><b>Shape Lab</b> — Shape Shifter: 4 тональные полосы, формы, цвета, поворот, импорт SVG-формы и обмен кодами.</li><li><b>Script Slayer</b> — ASCII-графика: 48 наборов символов, Neo Glow, экспорт TXT и WebM.</li><li><b>Пакетно</b> — до 500 изображений одним стилем; отдельные PNG или общий ZIP.</li><li><b>Видео</b> — покадровая обработка, таймлайн, ключевые кадры Animation Studio и запись WebM со звуком.</li></ul></section><section><h3>Секреты скорости</h3><ul><li><b>Color Cat</b> в разделе палитры извлекает 2–16 цветов из фото в режимах «Баланс», «Яркие» и «Полутона».</li><li><b>До / после</b> и показ оригинала работают и на телефоне; ползунок сравнения двигается мышью или пальцем.</li><li><b>Эффекты:</b> замок фиксирует вкл/выкл для случайных стилей, стрелки меняют порядок, а в «Дополнительно» у каждого эффекта появляются два собственных параметра.</li><li><b>Порядок в интерфейсе:</b> разделы инспектора сворачиваются кнопкой-стрелкой, а Animation Studio можно свернуть, чтобы холст занимал больше места.</li><li><b>Скорость:</b> базовый дизеринг кешируется, поэтому переключатели и ползунки эффектов пересчитывают только эффекты и не повторяют тяжёлый рендер.</li><li><b>Экспорт 2×–8×</b> масштабирует растровый результат без размытия — идеально для пиксель-арта и печати.</li><li><b>Автономность:</b> «Офлайн HTML» сохраняет один файл со встроенным движком, PWA работает без сети.</li></ul></section><section><h3>Горячие клавиши</h3><div class="help-keys"><span><kbd>Ctrl</kbd>+<kbd>O</kbd> открыть изображение</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd> сохранить проект JSON</span><span><kbd>Ctrl</kbd>+<kbd>E</kbd> открыть экспорт</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> отменить</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> повторить</span><span><kbd>V</kbd> оригинал / результат</span><span><kbd>C</kbd> сравнение до / после</span><span><kbd>[</kbd> / <kbd>]</kbd> предыдущий / следующий алгоритм</span><span><kbd>Space</kbd> играть / пауза анимации</span><span><kbd>G</kbd> скачать анимированный GIF из текущей шкалы</span><span><kbd>?</kbd> этот гид · <kbd>Esc</kbd> закрыть окно</span></div></section></div><div class="modalactions"><button class="btn primary" id="helpDone" type="button">Понятно, за работу</button></div></div></div><div class="modalbg hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle"><div class="modal export-modal"><h2 id="exportModalTitle">Экспорт результата</h2><p>Выберите формат и проверьте параметры перед сохранением файла.</p><div class="export-fields"><div><label for="exportFormat">Что экспортировать</label><select id="exportFormat" class="select full"><option value="png">PNG — изображение с прозрачностью</option><option value="jpeg">JPEG — фотография, сжатие</option><option value="webp">WebP — компактный веб-формат</option><option value="svgColor">SVG — цветной вектор</option><option value="svgBlack">SVG — чёрно-белый вектор</option><option value="svgCmyk">SVG — CMYK-пластины</option><option value="project">Проект TGRMLither (JSON)</option><option value="copy">Копировать результат</option></select></div><div class="hidden" id="exportJpegSettings"><label for="exportJpegQuality">Качество JPEG · <output id="exportJpegQualityValue">94%</output></label><input type="range" id="exportJpegQuality" min="70" max="100" value="94"></div><div id="exportScaleSettings"><label for="exportScale">Масштаб растрового экспорта</label><select id="exportScale" class="select full"><option value="1" selected>1× · исходный размер</option><option value="2">2× · чёткие пиксели</option><option value="4">4× · пиксель-арт</option><option value="8">8× · крупные пиксели</option></select></div><div class="export-note" id="exportSummary">Локальная обработка · файл не загружается на сервер.</div></div><div class="modalactions"><button class="btn" id="exportCancel" type="button">Отмена</button><button class="btn primary" id="exportConfirm" type="button">Экспортировать</button></div></div></div><div class="modalbg hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><h2 id="modalTitle">Сохранить пресет</h2><p>Название будет сохранено локально в браузере.</p><input id="presetName" maxlength="48" placeholder="Например, Moss print"><div class="modalactions"><button class="btn" id="modalCancel">Отмена</button><button class="btn primary" id="modalSave">Сохранить</button></div></div></div>
+<script src="./vendor/mp4-muxer.js"></script>
+<script src="./vendor/webm-muxer.js"></script>
 <script src="./gif-encoder.js"></script>
 <script src="./animation-engine.js"></script>
 <script>
@@ -1389,6 +1412,7 @@ const def={algorithm:"bayer4",scale:5,markScale:100,blend:100,smoothing:0,qualit
 pal.custom.c=def.customColors;
 let s={...def},src=null,srcName="demo-image",demo=true,original=false,ascii="",mode="editor",batch=[],batchRunning=false,batchCancelRequested=false,batchResultsData=[],batchResultsBytes=0,batchDownloadUrls=[],custom=loadStore("ditherlab-presets",[]),toastTimer=0,historyPast=[],historyFuture=[],historyCurrent=null,historyCurrentSignature="",historyTimer=0,restoringHistory=false,compareEnabled=false,comparePosition=50,algorithmFavorites=[],showFavoritesOnly=false,resultDirty=false,lastExported=false,lastRenderedSignature="",hasRendered=false,renderFrame=0;
 const MAX_SOURCE_PIXELS=24000000,MAX_SOURCE_EDGE=32767,MAX_IMAGE_FILE_BYTES=128*1024*1024,MAX_PROJECT_FILE_BYTES=160*1024*1024,MAX_ASCII_OUTPUT_PIXELS=4000000,MAX_IMPORT_JSON_BYTES=5*1024*1024,MAX_SHAPE_SVG_BYTES=500000,MAX_BATCH_FILES=500,MAX_BATCH_RESULT_BYTES=128*1024*1024;
+const PROJECT_SCHEMA_VERSION=3;
 const DEFAULT_IMAGE_DECODE_TIMEOUT_MS=60000,DEFAULT_CANVAS_RECOVERY_TIMEOUT_MS=5000;
 let imageDecodeTimeoutMs=DEFAULT_IMAGE_DECODE_TIMEOUT_MS,canvasRecoveryTimeoutMs=DEFAULT_CANVAS_RECOVERY_TIMEOUT_MS;
 let canvasRecoveryActive=false,canvasRecoveryTimer=0,beforeCanvasRecoveryTimer=0;
@@ -1819,7 +1843,7 @@ function exportUserBackup(){
   data["tgrmlither-favorite-algorithms"]=[...algorithmFavorites];
   data["ditherlab-colors"]=[...(s.customColors||pal.custom.c)];
   data[ANIMATION_STORAGE_KEY]=animationClip;data[PREVIEW_BEHAVIOUR_KEY]=previewBehaviour;data[PALETTE_LOCKS_KEY]=paletteLocks;
-  const doc={format:"tgrmlither-user-backup",version:1,createdAt:new Date().toISOString(),appVersion:"2.2.0",data};
+  const doc={format:"tgrmlither-user-backup",version:1,createdAt:new Date().toISOString(),appVersion:"2.3.0",data};
   const json=JSON.stringify(doc,null,2);
   if(json.length>MAX_USER_BACKUP_BYTES)throw Error("Резервная копия превышает лимит 10 МБ");
   download(new Blob([json],{type:"application/json;charset=utf-8"}),"TGRMLither-backup.json");
@@ -3239,8 +3263,35 @@ async function exportImage(type="png",{scale=1}={}){
   }catch(error){if(scaled)releaseCanvasBuffer(scaled);say("Экспорт не удался");resolve(false)}
  });
 }
-function project(){if(animationExporting||animationPlaying){say("Сначала остановите анимацию или завершите экспорт");return}if(!src){say("Сначала загрузите изображение");return}try{if(WORKSPACE_NAMES.includes(mode))saveWorkspaceSettings(mode);const source=src.toDataURL("image/png");if(source.length>MAX_PROJECT_FILE_BYTES){say("Проект слишком велик для сохранения. Уменьшите изображение и повторите экспорт.");return}const projectSettings=cloneSettings(animationScrubPreviewed&&animationScrubBase?animationScrubBase:s);const p={format:"tgrmlither-project",version:2,workspace:WORKSPACE_NAMES.includes(mode)?mode:"editor",sourceName:srcName,source,settings:projectSettings,workspaces:workspaceSettings,animation:animationClip},json=JSON.stringify(p);if(json.length>MAX_PROJECT_FILE_BYTES){say("Файл проекта превышает лимит 160 МБ. Уменьшите изображение и повторите экспорт.");return}download(new Blob([json],{type:"application/json"}),slug(srcName)+".tgrmlither.json");say("Проект сохранён")}catch(error){say("Не удалось сохранить проект. Попробуйте уменьшить изображение и повторить экспорт.")}}
-async function saveStandalone(){try{let html=standaloneHtmlTemplate||("<!doctype html>\n"+document.documentElement.outerHTML);const closeTag="<"+"/script>";for(const asset of ["./gif-encoder.js","./animation-engine.js"]){const scriptTag='<script src="'+asset+'">'+closeTag;if(html.includes(scriptTag)){const response=await fetch(new URL(asset,document.baseURI));if(!response.ok)throw Error("Не удалось встроить "+asset+" в автономный файл");const source=(await response.text()).replace(/<\/script/gi,"<\\/script");html=html.replace(scriptTag,()=>"<script>\n"+source+"\n"+closeTag)}}download(new Blob([html],{type:"text/html;charset=utf-8"}),"TGRMLither-offline.html");say("Автономная HTML-версия скачана")}catch(error){say(error?.message||"Не удалось создать автономный HTML-файл")}}
+function project(){if(animationExporting||animationPlaying){say("Сначала остановите анимацию или завершите экспорт");return}if(!src){say("Сначала загрузите изображение");return}try{if(WORKSPACE_NAMES.includes(mode))saveWorkspaceSettings(mode);const source=src.toDataURL("image/png");if(source.length>MAX_PROJECT_FILE_BYTES){say("Проект слишком велик для сохранения. Уменьшите изображение и повторите экспорт.");return}const projectSettings=cloneSettings(animationScrubPreviewed&&animationScrubBase?animationScrubBase:s);const p={format:"tgrmlither-project",version:PROJECT_SCHEMA_VERSION,schemaVersion:PROJECT_SCHEMA_VERSION,app:"TGRMLither",appVersion:"2.3.0",workspace:WORKSPACE_NAMES.includes(mode)?mode:"editor",sourceName:srcName,source,settings:projectSettings,workspaces:workspaceSettings,animation:animationClip},json=JSON.stringify(p);if(json.length>MAX_PROJECT_FILE_BYTES){say("Файл проекта превышает лимит 160 МБ. Уменьшите изображение и повторите экспорт.");return}download(new Blob([json],{type:"application/json"}),slug(srcName)+".tgrmlither.json");say("Проект сохранён")}catch(error){say("Не удалось сохранить проект. Попробуйте уменьшить изображение и повторить экспорт.")}}
+async function saveStandalone(){
+ try{
+  let html=standaloneHtmlTemplate||("<!doctype html>\n"+document.documentElement.outerHTML);
+  const closeTag="<"+"/script>",scriptAssets=["./vendor/mp4-muxer.js","./vendor/webm-muxer.js","./gif-encoder.js","./animation-engine.js"];
+  for(const asset of scriptAssets){
+   const scriptTag='<script src="'+asset+'">'+closeTag;
+   if(!html.includes(scriptTag))continue;
+   const response=await fetch(new URL(asset,document.baseURI));if(!response.ok)throw Error("Не удалось встроить "+asset+" в автономный файл");
+   const source=(await response.text()).replace(/<\/script/gi,"<\\/script");
+   html=html.replace(scriptTag,()=>"<script>\n"+source+"\n"+closeTag);
+  }
+  const fontLink='<link rel="stylesheet" href="./assets/fonts/fonts.css">';
+  if(html.includes(fontLink)){
+   const cssResponse=await fetch(new URL("./assets/fonts/fonts.css",document.baseURI));if(!cssResponse.ok)throw Error("Не удалось встроить шрифты в автономный файл");
+   let cssText=await cssResponse.text();
+   const fontRefs=[...new Set(cssText.match(/url\(\.\/[^)]+\.woff2\)/g)||[])];
+   for(const ref of fontRefs){
+    const file=ref.slice(6,-1);
+    const fontResponse=await fetch(new URL("./assets/fonts/"+file,document.baseURI));if(!fontResponse.ok)throw Error("Не удалось встроить шрифт "+file);
+    const blob=new Blob([await fontResponse.blob()],{type:"font/woff2"});
+    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("Ошибка чтения шрифта"));reader.readAsDataURL(blob)});
+    cssText=cssText.split(ref).join('url("'+dataUrl+'")');
+   }
+   html=html.replace(fontLink,()=>"<style>\n"+cssText+"\n</style>");
+  }
+  download(new Blob([html],{type:"text/html;charset=utf-8"}),"TGRMLither-offline.html");say("Автономная HTML-версия скачана");
+ }catch(error){say(error?.message||"Не удалось создать автономный HTML-файл")}
+}
 function openImage(){ $("imageInput").click() }
 function setMode(m){
  if(!["editor","presets","shape","script","batch","video","live"].includes(m))m="editor";
@@ -3597,6 +3648,8 @@ function loadProject(f){
    if(typeof r.result!=="string")throw Error("read");
    p=JSON.parse(r.result);
    if(!p||typeof p!=="object"||!["tgrmlither-project","tgrmlithering-project","ditherlab-project"].includes(p.format)||typeof p.source!=="string"||p.source.length>MAX_PROJECT_FILE_BYTES||!/^data:image\/(?:png|jpeg|webp);base64,/i.test(p.source))throw Error("project");
+   const projectVersion=Number(p.schemaVersion??p.version??1);
+   if(!Number.isFinite(projectVersion)||projectVersion<1||projectVersion>PROJECT_SCHEMA_VERSION)throw Error("project-version");
    target=WORKSPACE_NAMES.includes(p.workspace)?p.workspace:p.settings?.algorithm==="ascii"?"script":p.settings?.algorithm==="shape"?"shape":"editor";
    loadedSettings=cloneSettings(p.settings||def);loadedAnimation=p.animation===undefined?AnimationEngine.createClip():AnimationEngine.normalise(p.animation);
    if(target==="shape")loadedSettings.algorithm="shape";
@@ -4229,13 +4282,106 @@ function animationRenderLanes(){
  const entries=Object.entries(animationClip.tracks).filter(([,track])=>track.keyframes.length||track.oscillator);
  if(!entries.length){const empty=document.createElement("div");empty.className="animation-empty";empty.textContent="Добавьте ключевой кадр для создания первой дорожки.";box.append(empty);return}
  for(const [path,track] of entries){
-  const row=document.createElement("div");row.className="animation-lane";
+  const row=document.createElement("div");row.className="animation-lane";row.dataset.track=path;
   const name=document.createElement("button");name.type="button";name.className="animation-lane-name"+(path===animationSelectedPath()?" active":"");name.textContent=animationTrackLabel(path);name.title=path;name.onclick=()=>{$("animationTrack").value=path;animationRefreshSelectedTrack();animationRenderLanes()};
-  const bar=document.createElement("div");bar.className="animation-lane-track";
-  track.keyframes.forEach(frame=>{const pin=document.createElement("button");pin.type="button";pin.className="animation-key";pin.style.left=(frame.timeMs/animationClip.durationMs*100)+"%";pin.title=animationFormatTime(frame.timeMs)+" · "+String(frame.value);pin.setAttribute("aria-label","Ключевой кадр "+animationFormatTime(frame.timeMs));pin.onclick=()=>{$("animationTrack").value=path;animationRefreshSelectedTrack();animationSetTime(frame.timeMs,true);animationRenderLanes()};bar.append(pin)});
+  const bar=document.createElement("div");bar.className="animation-lane-track";bar.dataset.trackBar=path;
+  track.keyframes.forEach(frame=>{
+   const pin=document.createElement("button");pin.type="button";pin.className="animation-key";pin.dataset.time=String(frame.timeMs);pin.style.left=(frame.timeMs/animationClip.durationMs*100)+"%";pin.title=animationFormatTime(frame.timeMs)+" · "+String(frame.value);pin.setAttribute("aria-label","Ключевой кадр "+animationFormatTime(frame.timeMs));
+   let dragged=false;
+   pin.onclick=event=>{
+    if(dragged){dragged=false;event.preventDefault();event.stopPropagation();return}
+    $("animationTrack").value=path;animationRefreshSelectedTrack();animationSetTime(frame.timeMs,true);animationRenderLanes();
+   };
+   pin.addEventListener("pointerdown",event=>{
+    if((event.button!==undefined&&event.button!==0)||animationPlaying||animationExporting)return;
+    event.preventDefault();event.stopPropagation();
+    const startX=event.clientX,barRect=bar.getBoundingClientRect(),originalTime=frame.timeMs;let currentTime=originalTime,moved=false,raf=0,pendingClientX=startX;
+    const applyDrag=clientX=>{
+     if(!barRect.width)return;
+     const ratio=clamp((clientX-barRect.left)/barRect.width,0,1);
+     const bounded=clamp(Math.round(ratio*animationClip.durationMs/10)*10,0,animationClip.durationMs);
+     if(bounded===currentTime)return;
+     try{
+      let next=AnimationEngine.removeKeyframe(animationClip,path,currentTime);
+      next=AnimationEngine.setKeyframe(next,path,bounded,frame.value,frame.easing);
+      animationClip=next;currentTime=bounded;dragged=true;
+      pin.style.left=(bounded/animationClip.durationMs*100)+"%";pin.dataset.time=String(bounded);
+      pin.title=animationFormatTime(bounded)+" · "+String(frame.value);pin.setAttribute("aria-label","Ключевой кадр "+animationFormatTime(bounded));
+      animationSetStatus(animationTrackLabel(path)+" · ключевой кадр "+animationFormatTime(bounded));
+     }catch(error){}
+    };
+    const move=moveEvent=>{
+     const dx=moveEvent.clientX-startX;if(!moved&&Math.abs(dx)<3)return;
+     moved=true;pendingClientX=moveEvent.clientX;
+     if(raf)return;
+     raf=requestAnimationFrame(()=>{raf=0;applyDrag(pendingClientX)});
+    };
+    const finish=()=>{
+     document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",finish);document.removeEventListener("pointercancel",finish);
+     if(raf){cancelAnimationFrame(raf);raf=0}
+     if(!moved)return;
+     applyDrag(pendingClientX);animationPersist();animationRefreshUI();say("Ключевой кадр перемещён: "+animationFormatTime(currentTime));
+    };
+    document.addEventListener("pointermove",move);document.addEventListener("pointerup",finish);document.addEventListener("pointercancel",finish);
+   });
+   bar.append(pin);
+  });
   if(track.oscillator){const mark=document.createElement("span");mark.className="animation-oscillator";mark.title="Temporal Variation";bar.append(mark)}
-  row.append(name,bar);box.append(row);
+  const clear=document.createElement("button");clear.type="button";clear.className="animation-lane-clear";clear.textContent="×";clear.title="Очистить дорожку";clear.setAttribute("aria-label","Очистить дорожку: "+animationTrackLabel(path));
+  clear.onclick=()=>{if(animationPlaying||animationExporting)return;animationClearTrack(path)};
+  row.append(name,bar,clear);box.append(row);
  }
+}
+function animationClearTrack(path){
+ const tracks={...animationClip.tracks};delete tracks[path];
+ animationClip=AnimationEngine.normalise({...animationClip,tracks});
+ if(!animationPersist())return;
+ animationRefreshUI();say("Дорожка очищена: "+animationTrackLabel(path));
+}
+function animationResetScrubPreview(){
+ if(!animationScrubPreviewed||!animationScrubBase)return;
+ s=cloneSettings(animationScrubBase);animationScrubPreviewed=false;animationPreviewFrame=null;sync();render();
+}
+function animationClearClip(){
+ if(animationPlaying||animationExporting)return;
+ if(!Object.values(animationClip.tracks).some(track=>track.keyframes.length||track.oscillator)){say("Клип уже пуст");return}
+ if(!confirm("Удалить все дорожки, ключевые кадры и осцилляторы?"))return;
+ animationResetScrubPreview();
+ animationClip=AnimationEngine.normalise({durationMs:animationClip.durationMs,fps:animationClip.fps,loop:animationClip.loop});
+ if(!animationPersist())return;
+ animationCurrentMs=0;animationRefreshUI();say("Клип очищен");
+}
+function animationApplyTemplate(name){
+ if(!name||animationPlaying||animationExporting)return false;
+ animationResetScrubPreview();
+ const base=cloneSettings(animationScrubBase||s),duration=animationClip.durationMs;
+ let clip=AnimationEngine.normalise({...animationClip,tracks:{}});
+ const setKey=(path,time,value,easing="easeInOut")=>{clip=AnimationEngine.setKeyframe(clip,path,Math.round(clamp(time,0,duration)),value,easing)};
+ const setOsc=(path,wave,amount,frequency,phase=0)=>{clip=AnimationEngine.setOscillator(clip,path,{wave,amount,frequency,phase})};
+ if(name==="thresholdWave"){
+  setOsc("threshold","sine",18,.5);
+ }else if(name==="brightnessBreath"){
+  setOsc("brightness","sine",18,.5);
+  setOsc("threshold","sine",10,.5,Math.PI);
+ }else if(name==="palettePulse"){
+  const levels=clamp(Math.round(Number(base.levels)||4),2,16),contrast=clamp(Math.round(Number(base.contrast)||100),70,165);
+  for(const [time,level,contrastValue] of [[0,levels,contrast],[duration/2,Math.max(2,levels-2),Math.max(60,contrast-20)],[duration,levels,contrast]]){
+   setKey("levels",time,level);setKey("contrast",time,contrastValue);
+  }
+ }else if(name==="glitchRhythm"){
+  const threshold=clamp(Math.round(Number(base.threshold)||0),-55,55),scale=clamp(Math.round(Number(base.scale)||5),2,20);
+  const hi=clamp(threshold+28,-70,72),lo=clamp(threshold-24,-72,68);
+  setKey("threshold",0,threshold,"step");setKey("threshold",duration*.18,hi,"step");setKey("threshold",duration*.24,threshold,"step");
+  setKey("threshold",duration*.52,lo,"step");setKey("threshold",duration*.58,threshold,"linear");setKey("threshold",duration,threshold,"linear");
+  setKey("scale",0,scale);setKey("scale",duration/2,Math.min(24,scale+3));setKey("scale",duration,scale);
+ }else if(name==="zoomPulse"){
+  const scale=clamp(Math.round(Number(base.scale)||5),1,20);
+  setKey("scale",0,scale);setKey("scale",duration/2,Math.min(24,scale+4));setKey("scale",duration,scale);
+ }else return false;
+ animationClip=clip;
+ if(!animationPersist())return false;
+ animationCurrentMs=0;animationRefreshUI();say("Шаблон движения применён: "+(($("animationTemplate")?.selectedOptions?.[0]?.textContent)||name));
+ return true;
 }
 function animationRefreshUI(){
  if(!$("animationScrub"))return;
@@ -4413,7 +4559,111 @@ async function animationExportGif(){
  }catch(error){$("animationExportStatus").textContent=error.message||"Ошибка GIF-экспорта";say(error.message||"Не удалось экспортировать GIF")}
  finally{animationRestoreAfterExport(base);$("animationProgress").style.width="0%"}
 }
+async function pickOfflineVideoPlan(width,height,fps){
+ try{
+  if(typeof VideoEncoder!=="function"||typeof VideoFrame!=="function")return null;
+  const evenWidth=width-(width%2),evenHeight=height-(height%2);if(evenWidth<2||evenHeight<2)return null;
+  const hasMp4=!!(window.Mp4Muxer&&Mp4Muxer.Muxer&&Mp4Muxer.ArrayBufferTarget);
+  const hasWebm=!!(window.WebMMuxer&&WebMMuxer.Muxer&&WebMMuxer.ArrayBufferTarget);
+  if(!hasMp4&&!hasWebm)return null;
+  const bitrate=Math.round(clamp(evenWidth*evenHeight*fps*.3,1200000,20000000));
+  const plans=[];
+  if(hasMp4){
+   for(const [codec,muxCodec,label] of [["avc1.42001f","avc","MP4 · H.264"],["avc1.4d0028","avc","MP4 · H.264"],["avc1.640033","avc","MP4 · H.264"],["vp09.00.31.08","vp9","MP4 · VP9"],["vp09.00.50.08","vp9","MP4 · VP9"],["av01.0.04M.08","av1","MP4 · AV1"]]){
+    plans.push({container:"mp4",codec,muxCodec,mime:"video/mp4",ext:"mp4",label,width:evenWidth,height:evenHeight,bitrate});
+   }
+  }
+  if(hasWebm){
+   for(const [codec,muxCodec,label] of [["vp09.00.31.08","V_VP9","WebM · VP9"],["vp09.00.50.08","V_VP9","WebM · VP9"],["vp8","V_VP8","WebM · VP8"]]){
+    plans.push({container:"webm",codec,muxCodec,mime:"video/webm",ext:"webm",label,width:evenWidth,height:evenHeight,bitrate});
+   }
+  }
+  for(const plan of plans){
+   try{
+    const config={codec:plan.codec,width:plan.width,height:plan.height,bitrate:plan.bitrate,framerate:fps,latencyMode:"quality"};
+    const support=await VideoEncoder.isConfigSupported(config);
+    if(support&&support.supported){plan.config={...config,...(support.config||{})};return plan}
+   }catch(error){}
+  }
+ }catch(error){}
+ return null;
+}
+async function animationExportOfflineVideo(plan,frames){
+ if(animationExporting||animationPlaying)return;
+ if(!src){say("Сначала откройте изображение");return}
+ const base=cloneSettings(animationScrubBase||s),width=plan.width,height=plan.height,fps=animationClip.fps;
+ const frameInterval=1000/fps,frameDurationUs=Math.round(1e6/fps),keyInterval=Math.max(1,Math.round(fps*2));
+ let encoder=null,frameSurface=null,muxer=null,target=null,finalStatus="",failedText="",completed=0;
+ animationExporting=true;animationCancelRequested=false;$("animationExportFrames").disabled=true;$("animationExportVideo").disabled=true;if($("animationExportGif"))$("animationExportGif").disabled=true;$("animationCancelExport").disabled=false;
+ $("animationExportStatus").textContent="Подготовка "+plan.label+"…";
+ try{
+  if(typeof VideoEncoder!=="function"||typeof VideoFrame!=="function")throw Error("WebCodecs VideoEncoder недоступен в этом браузере");
+  if(plan.width!==out.width||plan.height!==out.height){frameSurface=document.createElement("canvas");frameSurface.width=plan.width;frameSurface.height=plan.height}
+  if(plan.container==="mp4"){
+   target=new Mp4Muxer.ArrayBufferTarget();
+   muxer=new Mp4Muxer.Muxer({target,video:{codec:plan.muxCodec,width:plan.width,height:plan.height,frameRate:fps},fastStart:"in-memory",firstTimestampBehavior:"offset"});
+  }else{
+   target=new WebMMuxer.ArrayBufferTarget();
+   muxer=new WebMMuxer.Muxer({target,video:{codec:plan.muxCodec,width:plan.width,height:plan.height,frameRate:fps},firstTimestampBehavior:"offset"});
+  }
+  let encoderError=null,outputBytes=0,sizeExceeded=false;
+  encoder=new VideoEncoder({
+   output:(chunk,meta)=>{
+    outputBytes+=chunk.byteLength||0;
+    if(outputBytes>ANIMATION_VIDEO_MAX_BYTES){sizeExceeded=true;animationCancelRequested=true;return}
+    try{muxer.addVideoChunk(chunk,meta)}catch(error){encoderError=error}
+   },
+   error:error=>{encoderError=error}
+  });
+  encoder.configure(plan.config);
+  for(let index=0;index<frames;index++){
+   if(animationCancelRequested)break;
+   const time=Math.min(animationClip.durationMs-1,Math.round(index*frameInterval));
+   await animationRenderFrameAt(time,base);
+   if(encoderError)throw encoderError;
+   let surface=out;
+   if(frameSurface){
+    const context=frameSurface.getContext("2d");if(!context)throw Error("Не удалось создать поверхность кадра");
+    context.clearRect(0,0,width,height);context.drawImage(out,0,0);surface=frameSurface;
+   }
+   const frame=new VideoFrame(surface,{timestamp:Math.round(index*frameDurationUs),duration:frameDurationUs});
+   try{encoder.encode(frame,{keyFrame:index===0||index%keyInterval===0})}finally{frame.close()}
+   completed=index+1;
+   $("animationProgress").style.width=Math.round(completed/frames*100)+"%";$("animationExportStatus").textContent=plan.label+" · "+completed+" / "+frames;
+   while(encoder.encodeQueueSize>6&&!animationCancelRequested&&!encoderError)await new Promise(resolve=>setTimeout(resolve,4));
+  }
+  await encoder.flush();
+  if(encoderError)throw encoderError;
+  if(sizeExceeded)throw Error("Видео превысило лимит 128 МБ. Уменьшите длительность, FPS или размер изображения.");
+  if(!completed)throw Error("Экспорт отменён до создания первого кадра");
+  if(encoder.state!=="closed")encoder.close();
+  muxer.finalize();
+  const buffer=target.buffer;
+  if(!buffer||buffer.byteLength<32)throw Error("Видеофайл пуст");
+  const blob=new Blob([buffer],{type:plan.mime});
+  download(blob,slug(srcName)+"-animation."+plan.ext);
+  finalStatus=(animationCancelRequested?"Частичное видео · ":"Готово · ")+plan.label+" · "+completed+" кадров · "+formatFileSize(blob.size);
+  say((plan.container==="mp4"?"MP4":"WebM")+(animationCancelRequested?" · частичный экспорт":" экспортирован")+" · "+completed+" кадров");
+ }catch(error){
+  failedText=error?.message||"Не удалось экспортировать видео";$("animationExportStatus").textContent=failedText;say(failedText);
+ }finally{
+  if(encoder){try{if(encoder.state!=="closed")encoder.close()}catch(error){}}
+  if(frameSurface){frameSurface.width=0;frameSurface.height=0}
+  animationRestoreAfterExport(base);$("animationProgress").style.width="0%";
+  if(finalStatus)$("animationExportStatus").textContent=finalStatus;
+  else if(failedText)$("animationExportStatus").textContent=failedText;
+ }
+}
 async function animationExportVideo(){
+ if(animationExporting||animationPlaying)return;
+ if(!src){say("Сначала откройте изображение");return}
+ const frames=Math.ceil(animationClip.durationMs/1000*animationClip.fps);
+ if(frames<2||frames>ANIMATION_EXPORT_MAX_FRAMES){say("Количество кадров должно быть от 2 до 600");return}
+ const plan=await pickOfflineVideoPlan(out.width,out.height,animationClip.fps);
+ if(plan){await animationExportOfflineVideo(plan,frames);return}
+ await animationExportRealtimeVideo();
+}
+async function animationExportRealtimeVideo(){
  if(animationExporting||animationPlaying)return;if(!src){say("Сначала откройте изображение");return}
  if(typeof MediaRecorder==="undefined"||typeof out.captureStream!=="function"){say("Запись видео этим браузером не поддерживается");return}
  const frames=Math.ceil(animationClip.durationMs/1000*animationClip.fps);
@@ -4447,6 +4697,8 @@ function initAnimationStudio(){
  $("animationPreviewMode").value=previewBehaviour;animationRefreshTrackOptions();animationRefreshUI();
  $("animationTrack").onchange=()=>{animationRefreshSelectedTrack();animationRenderLanes()};
  $("animationAddKeyframe").onclick=animationAddKeyframe;$("animationDeleteKeyframe").onclick=animationDeleteKeyframe;$("animationCaptureBase").onclick=animationCaptureBase;$("animationOscillator").onclick=animationToggleOscillator;
+ $("animationApplyTemplate").onclick=()=>{const select=$("animationTemplate");if(!select?.value){say("Выберите шаблон движения");return}animationApplyTemplate(select.value)};
+ $("animationClear").onclick=animationClearClip;
  ["animationWave","animationAmplitude","animationFrequency"].forEach(id=>$(id).onchange=animationUpdateOscillator);
  $("animationDuration").onchange=()=>{animationClip.durationMs=Math.round(clamp(Number($("animationDuration").value)||5,.25,60)*1000);animationClip=AnimationEngine.normalise(animationClip);animationCurrentMs=Math.min(animationCurrentMs,animationClip.durationMs);animationPersist();animationRefreshUI()};
  $("animationFps").onchange=()=>{animationClip.fps=clamp(Number($("animationFps").value)||24,1,60);animationPersist();animationRefreshUI()};
@@ -4508,6 +4760,20 @@ async function safeSvgFileCanvas(file,signal){
  });
 }
 
+function initServiceWorkerUpdates(){
+ if(!("serviceWorker"in navigator)||!/^https?:/.test(location.protocol))return;
+ let reloadAfterUpdate=false,reloading=false;
+ const showUpdate=worker=>{window.__tgrmWaitingWorker=worker;const banner=$("updateBanner");if(banner)banner.classList.remove("hidden")};
+ const trackWorker=worker=>{if(!worker)return;const onState=()=>{if(worker.state==="installed"&&navigator.serviceWorker.controller)showUpdate(worker)};worker.addEventListener("statechange",onState);onState()};
+ $("updateReload").onclick=()=>{const waiting=window.__tgrmWaitingWorker;if(waiting){reloadAfterUpdate=true;try{waiting.postMessage({type:"SKIP_WAITING"})}catch(error){location.reload()}}else location.reload()};
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloadAfterUpdate&&!reloading){reloading=true;location.reload()}});
+ navigator.serviceWorker.register("./sw.js").then(registration=>{
+  if(registration.waiting)showUpdate(registration.waiting);
+  if(registration.installing)trackWorker(registration.installing);
+  registration.addEventListener("updatefound",()=>trackWorker(registration.installing));
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&navigator.onLine)registration.update().catch(()=>{})});
+ }).catch(()=>{});
+}
 function init(){initProcessingWorker();bindUserBackupControls();bindCanvasRecovery();window.__tgrmlitherWaitForPreview=waitForProcessingPreview;window.__tgrmlitherWorkerStatus=()=>({available:!!processingWorker,failed:processingWorkerFailed,threshold:WORKER_PIXEL_THRESHOLD,timeoutMs:workerRequestTimeoutMs});
  if(["localhost","127.0.0.1","::1"].includes(location.hostname)){
   window.__tgrmlitherSetWorkerTimeoutForTests=ms=>{
@@ -4591,7 +4857,7 @@ $("modalCancel").onclick=()=>$("modal").classList.add("hidden");$("modal").oncli
  if(code==="Space"&&ANIMATION_MODES.includes(mode)&&!$("animationDock").classList.contains("hidden")){e.preventDefault();if(animationPlaying)animationStopPlayback(true);else animationPlay();return}
  if(letter("G")&&["editor","shape","script"].includes(mode)&&!$("animationDock").classList.contains("hidden")){e.preventDefault();animationExportGif();return}
 });
-if("serviceWorker"in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+initServiceWorkerUpdates();
 }
 standaloneHtmlTemplate="<!doctype html>\n"+document.documentElement.outerHTML;
 init();

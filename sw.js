@@ -1,6 +1,16 @@
 const CACHE_PREFIX = "tgrmlither-";
-const CACHE = "tgrmlither-v24";
-const ASSETS = ["./", "./index.html", "./processing-worker.js", "./animation-engine.js", "./gif-encoder.js", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "tgrmlither-v25";
+const ASSETS = [
+  "./", "./index.html", "./processing-worker.js", "./animation-engine.js", "./gif-encoder.js",
+  "./vendor/mp4-muxer.js", "./vendor/webm-muxer.js",
+  "./assets/fonts/fonts.css",
+  "./assets/fonts/onest-cyrillic-wght-normal.woff2", "./assets/fonts/onest-latin-wght-normal.woff2",
+  "./assets/fonts/ibm-plex-mono-cyrillic-400-normal.woff2", "./assets/fonts/ibm-plex-mono-cyrillic-500-normal.woff2",
+  "./assets/fonts/ibm-plex-mono-cyrillic-600-normal.woff2", "./assets/fonts/ibm-plex-mono-cyrillic-700-normal.woff2",
+  "./assets/fonts/ibm-plex-mono-latin-400-normal.woff2", "./assets/fonts/ibm-plex-mono-latin-500-normal.woff2",
+  "./assets/fonts/ibm-plex-mono-latin-600-normal.woff2", "./assets/fonts/ibm-plex-mono-latin-700-normal.woff2",
+  "./manifest.webmanifest", "./icon.svg"
+];
 
 function inScope(url) {
   return url.origin === self.location.origin && url.href.startsWith(self.registration.scope);
@@ -11,8 +21,12 @@ function appAssetPath(url) {
 }
 
 self.addEventListener("install", event => {
+  // New versions wait until the page shows the update banner and asks them to activate.
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
-  self.skipWaiting();
+});
+
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {

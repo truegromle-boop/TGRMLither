@@ -101,6 +101,13 @@ async function downloadFrom(page, selector) {
       return (await caches.keys()).includes("unrelated-test-cache");
     });
     assert.equal(unrelatedCachePreserved, true, "the app must not delete caches owned by other apps on the same origin");
+    assert.equal(await page.locator("#updateBanner").isVisible(), false,
+      "PWA update banner should stay hidden while no new service worker is waiting");
+    assert.equal((await page.locator("#updateReload").textContent()).trim(), "Обновить",
+      "PWA update banner should offer an explicit reload button");
+    const swSource = await (await page.request.get(new URL("./sw.js", baseURL).href)).text();
+    assert.ok(swSource.includes('SKIP_WAITING') && swSource.includes("event.waitUntil"),
+      "service worker should wait for an explicit SKIP_WAITING message and precache its assets");
 
     assert.match(await page.title(), /^TGRMLither/);
     const manifestResponse = await page.request.get(new URL("./manifest.webmanifest", baseURL).href);
@@ -144,12 +151,13 @@ async function downloadFrom(page, selector) {
       bodyFont: getComputedStyle(document.body).fontFamily,
       headingFont: getComputedStyle(document.querySelector("#pageTitle")).fontFamily,
       background: getComputedStyle(document.body).backgroundColor,
-      fontStylesheet: document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]')?.href || ""
+      fontStylesheet: document.querySelector('link[rel="stylesheet"][href*="assets/fonts/fonts.css"]')?.href || "",
+      externalFontStylesheets: document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"], link[rel="stylesheet"][href*="fonts.gstatic.com"]').length
     }));
     assert.match(theme.bodyFont, /Tahoma/, "Windows XP Luna should use the native-style Tahoma interface font");
     assert.match(theme.headingFont, /Tahoma/, "XP headings should use the same native-style font family");
-    assert.ok(theme.fontStylesheet.includes("family=Onest"), "Onest web font must be included");
-    assert.ok(theme.fontStylesheet.includes("IBM+Plex+Mono"), "IBM Plex Mono must be included for technical labels");
+    assert.ok(theme.fontStylesheet.includes("assets/fonts/fonts.css"), "self-hosted Onest and IBM Plex Mono stylesheet must be included");
+    assert.equal(theme.externalFontStylesheets, 0, "fonts must be served locally instead of requesting Google Fonts");
     const markupAudit = await page.evaluate(() => {
       const ids = [...document.querySelectorAll("[id]")].map(el => el.id);
       return { duplicates: ids.filter((id, i) => ids.indexOf(id) !== i), modeButtons: [...document.querySelectorAll(".topnav [data-mode]")].map(el => el.dataset.mode) };
@@ -827,6 +835,9 @@ async function downloadFrom(page, selector) {
     const project = await downloadFrom(page, "#saveProject");
     const projectData = JSON.parse(project.bytes.toString("utf8"));
     assert.equal(projectData.format, "tgrmlither-project");
+    assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
+    assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
+    assert.equal(projectData.appVersion, "2.3.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -847,6 +858,25 @@ async function downloadFrom(page, selector) {
     });
     await page.waitForFunction(() => document.querySelector("#filename")?.textContent.includes("qa-fixture.png"));
     assert.equal(await page.locator("body").getAttribute("data-mode"), "editor", "old project format should remain supported");
+
+    // Schema v2 projects (before schemaVersion/appVersion were added) must keep
+    // importing, while projects from a newer, unknown schema are rejected.
+    const v2Project = { ...projectData, version: 2, workspace: "shape" };
+    delete v2Project.schemaVersion;
+    delete v2Project.appVersion;
+    await page.locator("#projectInput").setInputFiles({
+      name: "schema-v2-project.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(v2Project))
+    });
+    await page.waitForFunction(() => document.body.dataset.mode === "shape", null, { timeout: 15000 });
+    await page.locator('.topnav [data-mode="editor"]').click();
+    await page.waitForFunction(() => document.body.dataset.mode === "editor");
+    const futureProject = { ...projectData, version: 4, schemaVersion: 4 };
+    await page.locator("#projectInput").setInputFiles({
+      name: "future-project.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(futureProject))
+    });
+    await page.waitForFunction(() => document.querySelector("#toast")?.textContent === "Неверный файл проекта");
+    assert.equal(await page.locator("body").getAttribute("data-mode"), "editor",
+      "a project with a newer schema version must be rejected without changing the workspace");
 
     // Imported projects are data, not trusted code: unknown settings, bad ranges,
     // malformed colours and invalid viewBoxes must be normalized before rendering.
@@ -1040,6 +1070,13 @@ async function downloadFrom(page, selector) {
       "standalone HTML template must be captured before runtime panel generation");
     assert.equal(offlineHtml.includes('id="liveEffectsControl"'), false,
       "standalone HTML template must not contain cloned workflow effect panels");
+    assert.ok(offlineHtml.includes("data:font/woff2;base64"), "standalone HTML should embed self-hosted woff2 fonts as data URLs");
+    assert.equal(offlineHtml.includes("fonts.googleapis.com"), false, "standalone HTML must not depend on external Google Fonts");
+    const offlineHead = offlineHtml.slice(0, offlineHtml.indexOf("</head>"));
+    assert.equal(offlineHead.includes("assets/fonts/fonts.css"), false,
+      "standalone HTML must inline the self-hosted font stylesheet instead of leaving an external link");
+    assert.ok(offlineHead.includes("data:font/woff2;base64"), "embedded font faces should use the font/woff2 MIME type");
+    assert.equal(offlineHtml.includes("Mp4Muxer") && offlineHtml.includes("WebMMuxer"), true, "standalone HTML should inline the offline video muxers");
     const offlinePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const offlineErrors = [];
     offlinePage.on("pageerror", error => offlineErrors.push(error.stack || error.message));
@@ -1966,6 +2003,30 @@ async function downloadFrom(page, selector) {
       null, { timeout: 15000 }
     );
 
+    // Timeline v2: drag the second keyframe from 1 s to the middle of its lane.
+    const thresholdKey = animationPage.locator('.animation-lane[data-track="threshold"] .animation-key[data-time="1000"]');
+    await thresholdKey.scrollIntoViewIfNeeded();
+    const thresholdLaneBox = await animationPage.locator('.animation-lane[data-track="threshold"] .animation-lane-track').boundingBox();
+    const thresholdKeyBox = await thresholdKey.boundingBox();
+    assert.ok(thresholdLaneBox && thresholdKeyBox, "threshold lane and keyframe pin should be visible for dragging");
+    await animationPage.mouse.move(thresholdKeyBox.x + thresholdKeyBox.width / 2, thresholdKeyBox.y + thresholdKeyBox.height / 2);
+    await animationPage.mouse.down();
+    await animationPage.mouse.move(thresholdLaneBox.x + thresholdLaneBox.width * 0.35, thresholdKeyBox.y + thresholdKeyBox.height / 2, { steps: 5 });
+    await animationPage.mouse.move(thresholdLaneBox.x + thresholdLaneBox.width * 0.5, thresholdKeyBox.y + thresholdKeyBox.height / 2, { steps: 5 });
+    await animationPage.mouse.up();
+    await animationPage.waitForFunction(() => {
+      const times = window.__tgrmAnimationStatus().clip.tracks.threshold?.keyframes.map(frame => frame.timeMs) || [];
+      return times.length === 2 && times[0] === 0 && Math.abs(times[1] - 2500) <= 30;
+    });
+    const draggedKeyTimes = await animationPage.evaluate(() =>
+      window.__tgrmAnimationStatus().clip.tracks.threshold.keyframes.map(frame => frame.timeMs)
+    );
+    assert.equal(draggedKeyTimes.length, 2, "dragging must move an existing keyframe, not add a duplicate");
+    assert.equal(draggedKeyTimes[0], 0, "the untouched keyframe at 0 ms should stay in place");
+    assert.ok(Math.abs(draggedKeyTimes[1] - 2500) <= 30, "the dragged keyframe should land near the middle of the 5 s clip");
+    assert.equal(await animationPage.locator(`.animation-lane[data-track="threshold"] .animation-key[data-time="${draggedKeyTimes[1]}"]`).count(), 1,
+      "the lane should re-render the keyframe pin at its dragged position");
+
     await animationPage.locator("#animationDuration").fill("0.25");
     await animationPage.locator("#animationDuration").evaluate(el => el.dispatchEvent(new Event("change", { bubbles: true })));
     await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.durationMs === 250);
@@ -2009,8 +2070,35 @@ async function downloadFrom(page, selector) {
       assert.ok(gifProbe.delays.every(delay => delay === 80000),
         "GIF frame delays should follow the clip frame rate (83 ms rounded to 8 centiseconds)");
     }
+    const offlineVideoDownload = await downloadFrom(animationPage, "#animationExportVideo");
+    const offlineVideoName = offlineVideoDownload.download.suggestedFilename();
+    assert.match(offlineVideoName, /animation\.(mp4|webm)$/i, "video export should produce MP4 (WebCodecs) or WebM");
+    if (/\.mp4$/i.test(offlineVideoName)) {
+      assert.equal(offlineVideoDownload.bytes.subarray(4, 8).toString("ascii"), "ftyp",
+        "offline MP4 export should start with an ISO-BMFF ftyp box");
+    } else {
+      assert.equal(offlineVideoDownload.bytes.subarray(0, 4).toString("hex"), "1a45dfa3",
+        "WebM export should start with an EBML header");
+    }
+    assert.ok(offlineVideoDownload.bytes.length > 1000, "offline video export should contain encoded frames");
+    const offlineVideoProbe = await animationPage.evaluate(async ({ base64, mime }) => {
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      const video = document.createElement("video"); video.muted = true; video.preload = "metadata"; video.src = url;
+      const metadata = await new Promise(resolve => {
+        video.onloadedmetadata = () => resolve({ width: video.videoWidth, height: video.videoHeight, duration: video.duration });
+        video.onerror = () => resolve({ error: video.error?.message || "video load error" });
+        setTimeout(() => resolve({ error: "video metadata timeout" }), 5000);
+      });
+      URL.revokeObjectURL(url);
+      return metadata;
+    }, { base64: offlineVideoDownload.bytes.toString("base64"), mime: /\.mp4$/i.test(offlineVideoName) ? "video/mp4" : "video/webm" });
+    assert.ok(offlineVideoProbe.width > 0 && offlineVideoProbe.height > 0, "exported offline video should decode with valid dimensions");
+    if (Number.isFinite(offlineVideoProbe.duration)) {
+      assert.ok(Math.abs(offlineVideoProbe.duration - 0.25) < 0.12, "offline video duration should match the 3-frame, 12 fps timeline");
+    }
     assert.deepEqual(animationErrors, [],
-      "animation project restore, frame-sequence and GIF exports should not throw runtime errors");
+      "animation project restore, frame-sequence, GIF and offline video exports should not throw runtime errors");
 
     // Scrubbing is a preview, not a workspace edit. Leaving the workspace must
     // persist the base settings while retaining the clip for the next visit.
@@ -2063,6 +2151,67 @@ async function downloadFrom(page, selector) {
       "manual inspector edits during scrubbing should be promoted to the saved animation base");
     assert.deepEqual(animationErrors, [],
       "manual edits during a scrubbed preview should not cause runtime errors");
+
+    // Timeline v2: motion templates create tracks, the per-lane × clears one
+    // track, and "Очистить клип" removes every remaining keyframe/oscillator.
+    await animationPage.locator('.topnav [data-mode="editor"]').click();
+    await animationPage.waitForFunction(() => document.body.dataset.mode === "editor");
+    const templateSnapshots = {};
+    for (const template of ["thresholdWave", "brightnessBreath", "palettePulse", "glitchRhythm", "zoomPulse"]) {
+      await animationPage.locator("#animationTemplate").selectOption(template);
+      await animationPage.locator("#animationApplyTemplate").click();
+      templateSnapshots[template] = await animationPage.evaluate(() => {
+        const tracks = window.__tgrmAnimationStatus().clip.tracks;
+        const active = Object.entries(tracks).filter(([, track]) => track.keyframes.length || track.oscillator);
+        return {
+          paths: active.map(([path]) => path).sort(),
+          keyCounts: Object.fromEntries(active.map(([path, track]) => [path, track.keyframes.length])),
+          oscillators: Object.fromEntries(active.filter(([, track]) => track.oscillator).map(([path, track]) => [path, track.oscillator.wave]))
+        };
+      });
+    }
+    assert.deepEqual(templateSnapshots.thresholdWave,
+      { paths: ["threshold"], keyCounts: { threshold: 0 }, oscillators: { threshold: "sine" } },
+      "thresholdWave template should replace the clip with a threshold oscillator");
+    assert.deepEqual(templateSnapshots.brightnessBreath,
+      { paths: ["brightness", "threshold"], keyCounts: { brightness: 0, threshold: 0 }, oscillators: { brightness: "sine", threshold: "sine" } },
+      "brightnessBreath template should replace the clip with two sine oscillators");
+    assert.deepEqual(templateSnapshots.palettePulse,
+      { paths: ["contrast", "levels"], keyCounts: { contrast: 3, levels: 3 }, oscillators: {} },
+      "palettePulse template should key levels and contrast at start/middle/end");
+    assert.deepEqual(templateSnapshots.glitchRhythm,
+      { paths: ["scale", "threshold"], keyCounts: { scale: 3, threshold: 6 }, oscillators: {} },
+      "glitchRhythm template should alternate threshold jumps and a scale pulse");
+    assert.deepEqual(templateSnapshots.zoomPulse,
+      { paths: ["scale"], keyCounts: { scale: 3 }, oscillators: {} },
+      "zoomPulse template should key scale at start/middle/end");
+    assert.equal(await animationPage.locator("#animationLanes .animation-lane").count(), 1,
+      "only the lane produced by the last template should remain");
+    assert.equal(await animationPage.locator(".animation-lane-clear").getAttribute("aria-label"), "Очистить дорожку: Шаг дизеринга",
+      "track clear button should name the animated parameter");
+    await animationPage.locator('.animation-lane[data-track="scale"] .animation-lane-clear').click();
+    await animationPage.waitForFunction(() =>
+      Object.values(window.__tgrmAnimationStatus().clip.tracks).every(track => !track.keyframes.length && !track.oscillator)
+    );
+    assert.equal(await animationPage.locator("#animationLanes .animation-lane").count(), 0,
+      "clearing a lane should remove its keyframes and the lane itself");
+    assert.equal(await animationPage.locator("#animationLanes .animation-empty").isVisible(), true,
+      "an empty clip should show the timeline hint");
+    await animationPage.locator("#animationTemplate").selectOption("thresholdWave");
+    await animationPage.locator("#animationApplyTemplate").click();
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.threshold?.oscillator?.wave === "sine");
+    assert.equal(await animationPage.locator("#animationLanes .animation-lane").count(), 1,
+      "applying a template to an empty clip should render its lane");
+    animationPage.once("dialog", dialog => dialog.accept());
+    await animationPage.locator("#animationClear").click();
+    await animationPage.waitForFunction(() =>
+      Object.values(window.__tgrmAnimationStatus().clip.tracks).every(track => !track.keyframes.length && !track.oscillator) &&
+      document.querySelector("#animationLanes .animation-lane") === null
+    );
+    assert.equal(await animationPage.locator("#animationLanes .animation-empty").isVisible(), true,
+      "clearing all tracks should restore the empty timeline state");
+    assert.deepEqual(animationErrors, [],
+      "timeline v2 drag, templates, track clearing and clip clearing should not throw runtime errors");
     await animationPage.close();
 
     // Palette colour locks must survive a shuffle and reload; source palette mode must remain valid.
