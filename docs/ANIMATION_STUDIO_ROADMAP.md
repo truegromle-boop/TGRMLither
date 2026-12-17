@@ -94,7 +94,7 @@ All six implementation stages above are present on `feat/animation-studio-1.4.0`
 
 ### Validated in CI
 
-Workflow run [#295](https://github.com/moroskinbiba-crypto/521252/actions/runs/45869374371) completed successfully on 2026-11-26.
+Исторический CI-прогон этапа 1.4 завершился успешно 2026-11-26; актуальные проверки — в [Actions TGRMLither](https://github.com/truegromle-boop/TGRMLither/actions).
 
 - Inline app JavaScript, the Worker, portable launchers, smoke-test scripts and animation engine tests passed.
 - Animation engine unit tests passed for interpolation, easing, discrete tracks, nested paths, oscillators, limits and unsafe path rejection.

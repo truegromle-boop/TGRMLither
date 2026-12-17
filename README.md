@@ -132,7 +132,7 @@ python -m http.server 8080
 
 TGRMLither — независимая реализация, вдохновлённая публично описанными возможностями Dither Boy (Studio AAA); код и ресурсы Dither Boy не копировались. Ниже — сопоставление по публичным описаниям производителя (ноябрь 2026):
 
-| Возможность | Dither Boy | TGRMLither 2.0 |
+| Возможность | Dither Boy | TGRMLither 2.1 |
 |---|---|---|
 | Платформа | Windows/macOS, установка | Браузер, PWA, Portable ZIP, без установки |
 | Цена | платная лицензия | бесплатно, MIT |
@@ -189,4 +189,6 @@ docs/                     журнал Animation Studio и план развит
 
 MIT — см. [LICENSE](LICENSE).
 
-Идея и название вдохновлены [Dither Boy](https://studioaaa.com/product/dither-boy/) (Studio AAA); TGRMLither не связан со Studio AAA и не использует его код или ресурсы. Dither Boy — товарный знак его владельца.
+Идея и название вдохновлены Dither Boy (Studio AAA); TGRMLither не связан со Studio AAA и не использует его код или ресурсы. Dither Boy — товарный знак его владельца.
+
+**Наша веб-версия:** https://truegromle-boop.github.io/TGRMLither/
