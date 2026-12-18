@@ -14,6 +14,15 @@ const fixture = {
   // scale 1 keeps the 192×144 grid 1:1 with the source pixels (no browser-dependent downscale resampling).
   settings: { scale: 1, palette: "moss", levels: 4, qualityMode: "balanced" }
 };
+// These modes paint anti-aliased shapes / apply canvas filters, so isolated edge pixels differ
+// between browser builds (e.g. Chrome 160 on Windows vs CI Chromium 140 on Linux). They are
+// compared by tolerant 8×6 block colour means instead of an exact pixel hash.
+const tolerantModes = new Set([
+  "beehive", "halftone", "crosshatch", "diagonal", "waves", "concentric", "lines", "modulation", "spiral",
+  "glitch_jpeg", "glitch_scanlines", "glitch_pixels", "glitch_blocks", "glitch_interlace", "glitch_sort", "glitch_color",
+  "special_cmyk", "special_mosaic"
+]);
+const TOLERANT_BLOCKS = { columns: 8, rows: 6, block: 24, maxMeanDelta: 1.5, maxBlockDelta: 12 };
 
 (async () => {
   const launchOptions = { headless: true };
@@ -48,15 +57,29 @@ const fixture = {
     await settle();
 
     const hashCanvas = async () => {
-      const result = await page.locator("#output").evaluate(canvas => {
+      const result = await page.locator("#output").evaluate((canvas, blocks) => {
         const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
         let hash = 2166136261;
         for (let index = 0; index < data.length; index++) {
           hash ^= data[index];
           hash = Math.imul(hash, 16777619);
         }
-        return { hash: (hash >>> 0).toString(16).padStart(8, "0"), width: canvas.width, height: canvas.height };
-      });
+        const means = [];
+        const area = blocks.block * blocks.block;
+        for (let by = 0; by < blocks.rows; by++) {
+          for (let bxc = 0; bxc < blocks.columns; bxc++) {
+            let red = 0, green = 0, blue = 0;
+            for (let y = by * blocks.block; y < (by + 1) * blocks.block; y++) {
+              for (let x = bxc * blocks.block; x < (bxc + 1) * blocks.block; x++) {
+                const offset = (y * canvas.width + x) * 4;
+                red += data[offset]; green += data[offset + 1]; blue += data[offset + 2];
+              }
+            }
+            means.push(Math.round(red / area * 10) / 10, Math.round(green / area * 10) / 10, Math.round(blue / area * 10) / 10);
+          }
+        }
+        return { hash: (hash >>> 0).toString(16).padStart(8, "0"), width: canvas.width, height: canvas.height, means };
+      }, TOLERANT_BLOCKS);
       assert.equal(result.width, fixture.width, "golden fixture width should stay stable");
       assert.equal(result.height, fixture.height, "golden fixture height should stay stable");
       return result;
@@ -92,21 +115,54 @@ const fixture = {
     }
     assert.notEqual(variants.blueNoise64.hash, variants.blueNoise.hash, "Blue Noise 64×64 should differ from Blue Noise 16×16 on the golden fixture");
     assert.equal(errors.length, 0, "golden sweep should not create page errors: " + errors.join("; "));
-    const current = { fixture, algorithms: results, variants };
+    const strictAlgorithms = {}, tolerantAlgorithms = {};
+    for (const algorithm of algorithms) {
+      const result = results[algorithm];
+      if (tolerantModes.has(algorithm)) {
+        tolerantAlgorithms[algorithm] = { referenceHash: result.hash, width: result.width, height: result.height, means: result.means };
+      } else {
+        strictAlgorithms[algorithm] = { hash: result.hash, width: result.width, height: result.height };
+      }
+    }
+    const current = {
+      fixture,
+      tolerantBlocks: TOLERANT_BLOCKS,
+      algorithms: strictAlgorithms,
+      tolerantAlgorithms,
+      variants
+    };
     if (updateGolden) {
       fs.mkdirSync(path.dirname(goldenPath), { recursive: true });
-      fs.writeFileSync(goldenPath, JSON.stringify(current, null, 2) + "\n");
-      console.log(`Golden algorithm hashes updated: ${algorithms.length} algorithms + ${Object.keys(variants).length} variants in ${Date.now() - started} ms.`);
+      fs.writeFileSync(goldenPath, JSON.stringify(current) + "\n");
+      console.log(`Golden algorithm hashes updated: ${Object.keys(strictAlgorithms).length} exact + ${Object.keys(tolerantAlgorithms).length} tolerant algorithms + ${Object.keys(variants).length} variants in ${Date.now() - started} ms.`);
     } else {
       assert.ok(fs.existsSync(goldenPath), "tests/golden/algorithms.json is missing; run with UPDATE_GOLDEN=1");
       const golden = JSON.parse(fs.readFileSync(goldenPath, "utf8"));
       assert.deepEqual(golden.fixture, fixture, "golden fixture settings changed; regenerate intentionally with UPDATE_GOLDEN=1");
-      assert.deepEqual(Object.keys(golden.algorithms), algorithms, "algorithm list changed; regenerate golden hashes intentionally");
+      assert.deepEqual(golden.tolerantBlocks, TOLERANT_BLOCKS, "tolerant block settings changed; regenerate intentionally with UPDATE_GOLDEN=1");
+      const expectedAlgorithms = [...Object.keys(golden.algorithms), ...Object.keys(golden.tolerantAlgorithms || {})].sort();
+      assert.deepEqual(expectedAlgorithms, [...algorithms].sort(), "algorithm list changed; regenerate golden hashes intentionally");
       const mismatches = [];
-      for (const algorithm of algorithms) {
-        const actual = results[algorithm], expected = golden.algorithms[algorithm];
+      for (const algorithm of Object.keys(strictAlgorithms)) {
+        const actual = strictAlgorithms[algorithm], expected = golden.algorithms[algorithm];
         if (!expected || actual.hash !== expected.hash || actual.width !== expected.width || actual.height !== expected.height) {
           mismatches.push(`${algorithm}: expected ${expected?.hash} (${expected?.width}×${expected?.height}), got ${actual.hash} (${actual.width}×${actual.height})`);
+        }
+      }
+      for (const algorithm of Object.keys(tolerantAlgorithms)) {
+        const actual = tolerantAlgorithms[algorithm], expected = golden.tolerantAlgorithms?.[algorithm];
+        if (!expected || !Array.isArray(expected.means) || expected.means.length !== actual.means.length) {
+          mismatches.push(`${algorithm}: tolerant golden block means are missing or malformed`);
+          continue;
+        }
+        let sum = 0, max = 0;
+        for (let index = 0; index < actual.means.length; index++) {
+          const delta = Math.abs(actual.means[index] - expected.means[index]);
+          sum += delta; if (delta > max) max = delta;
+        }
+        const meanDelta = sum / actual.means.length;
+        if (meanDelta > TOLERANT_BLOCKS.maxMeanDelta || max > TOLERANT_BLOCKS.maxBlockDelta) {
+          mismatches.push(`${algorithm}: tolerant block means drifted (mean ${meanDelta.toFixed(3)} > ${TOLERANT_BLOCKS.maxMeanDelta} or max ${max.toFixed(1)} > ${TOLERANT_BLOCKS.maxBlockDelta}; local hash ${actual.referenceHash}, reference ${expected.referenceHash})`);
         }
       }
       for (const [name, actual] of Object.entries(variants)) {
@@ -116,7 +172,7 @@ const fixture = {
         }
       }
       assert.deepEqual(mismatches, [], "golden algorithm hashes changed (regenerate only for intentional visual changes):\n" + mismatches.join("\n"));
-      console.log(`Golden algorithm hashes matched: ${algorithms.length} algorithms + ${Object.keys(variants).length} colour/diffusion variants.`);
+      console.log(`Golden algorithm hashes matched: ${Object.keys(strictAlgorithms).length} exact + ${Object.keys(tolerantAlgorithms).length} tolerant algorithms + ${Object.keys(variants).length} colour/diffusion variants.`);
     }
     await page.close();
   } finally {
