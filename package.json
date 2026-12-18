@@ -1,6 +1,6 @@
 {
   "name": "tgrmlither",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "private": false,
   "description": "Local-first browser graphics studio for dithering, pixel art, halftone, glitch, ASCII, GIF/video and live camera effects",
   "homepage": "https://truegromle-boop.github.io/TGRMLither/",
@@ -14,8 +14,9 @@
   "license": "MIT",
   "scripts": {
     "serve": "python -m http.server 8080",
-    "test:unit": "node tests/animation-engine.test.cjs && node tests/gif-encoder.test.cjs",
+    "test:unit": "node tests/animation-engine.test.cjs && node tests/gif-encoder.test.cjs && node tests/blue-noise.test.cjs",
     "test:smoke": "node tests/smoke.cjs",
+    "test:golden": "node tests/golden-algorithms.cjs",
     "test:a11y": "node tests/accessibility.cjs",
     "check:sync": "node tools/check-engine-sync.cjs"
   }

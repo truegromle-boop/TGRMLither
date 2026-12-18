@@ -1,0 +1,391 @@
+{
+  "fixture": {
+    "width": 192,
+    "height": 144,
+    "settings": {
+      "scale": 4,
+      "palette": "moss",
+      "levels": 4,
+      "qualityMode": "balanced"
+    }
+  },
+  "algorithms": {
+    "floyd": {
+      "hash": "d41be9a5",
+      "width": 192,
+      "height": 144
+    },
+    "atkinson": {
+      "hash": "a59c0f85",
+      "width": 192,
+      "height": 144
+    },
+    "jarvis": {
+      "hash": "7ec327a5",
+      "width": 192,
+      "height": 144
+    },
+    "stucki": {
+      "hash": "749e70a5",
+      "width": 192,
+      "height": 144
+    },
+    "burkes": {
+      "hash": "a717f865",
+      "width": 192,
+      "height": 144
+    },
+    "sierra": {
+      "hash": "ab7c8505",
+      "width": 192,
+      "height": 144
+    },
+    "sierra2": {
+      "hash": "f415b365",
+      "width": 192,
+      "height": 144
+    },
+    "sierraLite": {
+      "hash": "ace29a65",
+      "width": 192,
+      "height": 144
+    },
+    "fan": {
+      "hash": "1f405685",
+      "width": 192,
+      "height": 144
+    },
+    "shiau2": {
+      "hash": "ace29a65",
+      "width": 192,
+      "height": 144
+    },
+    "shiau3": {
+      "hash": "c91a66e5",
+      "width": 192,
+      "height": 144
+    },
+    "stevenson": {
+      "hash": "eb301465",
+      "width": 192,
+      "height": 144
+    },
+    "falseFloyd": {
+      "hash": "6b784c85",
+      "width": 192,
+      "height": 144
+    },
+    "twoRow": {
+      "hash": "f415b365",
+      "width": 192,
+      "height": 144
+    },
+    "simpleDiff": {
+      "hash": "4786af65",
+      "width": 192,
+      "height": 144
+    },
+    "ostromoukhov": {
+      "hash": "6225f9c5",
+      "width": 192,
+      "height": 144
+    },
+    "riemersma": {
+      "hash": "0b09f6c5",
+      "width": 192,
+      "height": 144
+    },
+    "bayer2": {
+      "hash": "94486bc5",
+      "width": 192,
+      "height": 144
+    },
+    "bayer4": {
+      "hash": "94ffa1c5",
+      "width": 192,
+      "height": 144
+    },
+    "bayer8": {
+      "hash": "64106945",
+      "width": 192,
+      "height": 144
+    },
+    "bayer16": {
+      "hash": "5110d465",
+      "width": 192,
+      "height": 144
+    },
+    "bayer32": {
+      "hash": "5110d465",
+      "width": 192,
+      "height": 144
+    },
+    "blueNoise": {
+      "hash": "c045f7e5",
+      "width": 192,
+      "height": 144
+    },
+    "blueNoise64": {
+      "hash": "806387c5",
+      "width": 192,
+      "height": 144
+    },
+    "clustered4": {
+      "hash": "3bcb2245",
+      "width": 192,
+      "height": 144
+    },
+    "clustered8": {
+      "hash": "c46b5aa5",
+      "width": 192,
+      "height": 144
+    },
+    "beehive": {
+      "hash": "88374795",
+      "width": 192,
+      "height": 144
+    },
+    "yliluoma1": {
+      "hash": "fc6182a5",
+      "width": 192,
+      "height": 144
+    },
+    "yliluoma2": {
+      "hash": "adcbff45",
+      "width": 192,
+      "height": 144
+    },
+    "halftone": {
+      "hash": "31c5c7b6",
+      "width": 192,
+      "height": 144
+    },
+    "crosshatch": {
+      "hash": "d28ee9db",
+      "width": 192,
+      "height": 144
+    },
+    "diagonal": {
+      "hash": "92e60f7d",
+      "width": 192,
+      "height": 144
+    },
+    "waves": {
+      "hash": "4b5e89b7",
+      "width": 192,
+      "height": 144
+    },
+    "concentric": {
+      "hash": "a5bfaed1",
+      "width": 192,
+      "height": 144
+    },
+    "lines": {
+      "hash": "76c15ed5",
+      "width": 192,
+      "height": 144
+    },
+    "modulation": {
+      "hash": "efaae742",
+      "width": 192,
+      "height": 144
+    },
+    "spiral": {
+      "hash": "3682ca1f",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_jpeg": {
+      "hash": "720138e5",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_chromatic": {
+      "hash": "15940205",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_scanlines": {
+      "hash": "74080ae5",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_rows": {
+      "hash": "1ad73945",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_pixels": {
+      "hash": "aa046f25",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_blocks": {
+      "hash": "62fb4cc5",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_tearing": {
+      "hash": "07531ec5",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_static": {
+      "hash": "0297c9c5",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_bitcrush": {
+      "hash": "92eca485",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_interlace": {
+      "hash": "b01983e5",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_vhs": {
+      "hash": "635cba45",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_wave": {
+      "hash": "040da385",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_sort": {
+      "hash": "b8001a65",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_mosh": {
+      "hash": "b41e6605",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_color": {
+      "hash": "3348e405",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_negative": {
+      "hash": "58f6a1e5",
+      "width": 192,
+      "height": 144
+    },
+    "glitch_shift": {
+      "hash": "15940205",
+      "width": 192,
+      "height": 144
+    },
+    "special_cmyk": {
+      "hash": "fcd323e5",
+      "width": 192,
+      "height": 144
+    },
+    "special_threshold": {
+      "hash": "efcd3285",
+      "width": 192,
+      "height": 144
+    },
+    "special_posterize": {
+      "hash": "c0855945",
+      "width": 192,
+      "height": 144
+    },
+    "special_edges": {
+      "hash": "ac284785",
+      "width": 192,
+      "height": 144
+    },
+    "special_emboss": {
+      "hash": "99afcc85",
+      "width": 192,
+      "height": 144
+    },
+    "special_contour": {
+      "hash": "9e261f85",
+      "width": 192,
+      "height": 144
+    },
+    "special_mosaic": {
+      "hash": "e3d53745",
+      "width": 192,
+      "height": 144
+    },
+    "special_stipple": {
+      "hash": "4b282bc5",
+      "width": 192,
+      "height": 144
+    },
+    "special_thermal": {
+      "hash": "f72a2f45",
+      "width": 192,
+      "height": 144
+    },
+    "special_xray": {
+      "hash": "da8eccc5",
+      "width": 192,
+      "height": 144
+    },
+    "special_relief": {
+      "hash": "99afcc85",
+      "width": 192,
+      "height": 144
+    },
+    "special_ditherMask": {
+      "hash": "abffd305",
+      "width": 192,
+      "height": 144
+    },
+    "special_grainMap": {
+      "hash": "a09b5d85",
+      "width": 192,
+      "height": 144
+    },
+    "special_invertBands": {
+      "hash": "20e5b4c5",
+      "width": 192,
+      "height": 144
+    },
+    "special_woodcut": {
+      "hash": "4ab11005",
+      "width": 192,
+      "height": 144
+    },
+    "special_outline": {
+      "hash": "50855f85",
+      "width": 192,
+      "height": 144
+    },
+    "pixel": {
+      "hash": "d5508ee5",
+      "width": 192,
+      "height": 144
+    }
+  },
+  "variants": {
+    "floyd_oklab": {
+      "hash": "b60b8605",
+      "width": 192,
+      "height": 144
+    },
+    "floyd_oklab_linear": {
+      "hash": "195f5585",
+      "width": 192,
+      "height": 144
+    },
+    "blueNoise": {
+      "hash": "c045f7e5",
+      "width": 192,
+      "height": 144
+    },
+    "blueNoise64": {
+      "hash": "806387c5",
+      "width": 192,
+      "height": 144
+    }
+  }
+}

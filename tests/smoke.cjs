@@ -17,7 +17,7 @@ async function downloadFrom(page, selector) {
 
 
 (async () => {
-  const launchOptions = { headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] };
+  const launchOptions = { headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] };
   if (process.env.PLAYWRIGHT_EXECUTABLE_PATH) launchOptions.executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
   const browser = await chromium.launch(launchOptions);
   const errors = [];
@@ -674,12 +674,12 @@ async function downloadFrom(page, selector) {
     // Exercise every algorithm option so a broken branch cannot hide behind a valid default.
     const algorithms = await page.locator("#algorithm option").evaluateAll(options => options.map(option => option.value));
     const coreAlgorithms = algorithms.filter(value => !["shape", "ascii"].includes(value));
-    assert.equal(coreAlgorithms.length, 70, "expected 70 still-image algorithm choices including the Beehive, Ostromoukhov, Riemersma, Bayer 32×32 and Yliluoma modes");
-    assert.ok(algorithms.includes("bayer16") && algorithms.includes("blueNoise") && algorithms.includes("beehive"), "Bayer 16×16, Blue Noise and Beehive must be registered as real algorithms");
-    assert.ok(["bayer32", "ostromoukhov", "riemersma", "yliluoma1", "yliluoma2"].every(algorithm => coreAlgorithms.includes(algorithm)),
-      "Bayer 32×32, Ostromoukhov, Riemersma and Yliluoma Mix 1/2 must be registered as real algorithms");
+    assert.equal(coreAlgorithms.length, 71, "expected 71 still-image algorithm choices including Beehive, Ostromoukhov, Riemersma, Bayer 32×32, Blue Noise 64×64 and Yliluoma modes");
+    assert.ok(algorithms.includes("bayer16") && algorithms.includes("blueNoise") && algorithms.includes("blueNoise64") && algorithms.includes("beehive"), "Bayer 16×16, Blue Noise 16×16/64×64 and Beehive must be registered as real algorithms");
+    assert.ok(["bayer32", "ostromoukhov", "riemersma", "yliluoma1", "yliluoma2", "blueNoise64"].every(algorithm => coreAlgorithms.includes(algorithm)),
+      "Bayer 32×32, Blue Noise 64×64, Ostromoukhov, Riemersma and Yliluoma Mix 1/2 must be registered as real algorithms");
     const diffusionAlgorithms = ["floyd", "atkinson", "jarvis", "stucki", "burkes", "sierra", "sierra2", "sierraLite", "fan", "shiau2", "shiau3", "stevenson", "falseFloyd", "twoRow", "simpleDiff", "ostromoukhov"];
-    const orderedAlgorithms = ["bayer2", "bayer4", "bayer8", "bayer16", "bayer32", "blueNoise", "clustered4", "clustered8", "beehive", "yliluoma1", "yliluoma2"];
+    const orderedAlgorithms = ["bayer2", "bayer4", "bayer8", "bayer16", "bayer32", "blueNoise", "blueNoise64", "clustered4", "clustered8", "beehive", "yliluoma1", "yliluoma2"];
     const patternDithers = ["halftone", "crosshatch", "diagonal", "waves", "concentric", "lines", "modulation", "spiral"];
     assert.ok(diffusionAlgorithms.every(algorithm => coreAlgorithms.includes(algorithm)), "all kernel-based diffusion modes with serpentine support must be selectable");
     assert.ok(orderedAlgorithms.every(algorithm => coreAlgorithms.includes(algorithm)), "all ordered dithering matrices must be selectable");
@@ -727,13 +727,20 @@ async function downloadFrom(page, selector) {
     assert.notEqual(beehiveSmall, beehiveLarge, "mark scale should resize hexagonal marks independently of cell size");
     await setRange("#markScale", 100);
     const newAlgorithmShots = {};
-    for (const algorithm of ["ostromoukhov", "riemersma", "bayer32", "yliluoma1", "yliluoma2"]) {
+    for (const algorithm of ["ostromoukhov", "riemersma", "bayer32", "yliluoma1", "yliluoma2", "blueNoise64"]) {
       await page.locator("#algorithm").selectOption(algorithm);
       assert.ok((await page.locator("#algorithmHint").textContent()).length > 10, "new algorithm should have a plain-language hint: " + algorithm);
       newAlgorithmShots[algorithm] = await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
       assert.ok(newAlgorithmShots[algorithm].length > 200, "new algorithm should render output: " + algorithm);
     }
-    assert.equal(new Set(Object.values(newAlgorithmShots)).size, 5, "each new algorithm should produce a distinct result");
+    assert.equal(new Set(Object.values(newAlgorithmShots)).size, 6, "each new algorithm should produce a distinct result");
+    assert.match(await page.locator("#algorithmHint").textContent(), /Void-and-Cluster/, "Blue Noise 64×64 should explain its Void-and-Cluster origin");
+    await page.locator("#algorithm").selectOption("blueNoise");
+    const blueNoise16Output = await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    assert.notEqual(newAlgorithmShots.blueNoise64, blueNoise16Output, "Blue Noise 64×64 should differ from the procedural 16×16 tile");
+    await page.locator("#algorithm").selectOption("blueNoise64");
+    assert.equal(await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png")), newAlgorithmShots.blueNoise64,
+      "Blue Noise 64×64 output should be deterministic");
     await page.locator("#algorithm").selectOption("bayer32");
     assert.equal(await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png")), newAlgorithmShots.bayer32,
       "Bayer 32×32 output should be deterministic");
@@ -880,7 +887,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.8.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.9.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -1192,7 +1199,9 @@ async function downloadFrom(page, selector) {
       const ctx = canvas.getContext("2d");
       const mime = ["video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
       if (!mime || !canvas.captureStream) throw new Error("WebM recording is unsupported in test browser");
-      const stream = canvas.captureStream(12);
+      // Manual frame requests make encoding deterministic even though every frame is identical.
+      const stream = canvas.captureStream(0);
+      const track = stream.getVideoTracks()[0];
       const recorder = new MediaRecorder(stream, { mimeType: mime });
       const chunks = [];
       let resolveBlob;
@@ -1212,6 +1221,7 @@ async function downloadFrom(page, selector) {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "#c080d0";
         ctx.fillRect(240, 80, 120, 120);
+        track.requestFrame();
         await new Promise(resolve => setTimeout(resolve, 80));
       }
       recorder.stop();
@@ -1356,6 +1366,103 @@ async function downloadFrom(page, selector) {
     assert.ok(fs.statSync(await videoDownload.path()).size > 500, "exported video should contain data");
     assert.equal(await videoWorkerPage.locator("#videoExport").isEnabled(), true, "video export control must be re-enabled after recording finishes");
     assert.equal(await videoWorkerPage.locator("#videoTimeline").isDisabled(), false, "video timeline must unlock after recording finishes");
+
+    // Offline WebCodecs export for Video Lab: fixed frame rate, MP4/WebM output and an Opus/AAC audio track.
+    const offlineFixture = await videoWorkerPage.evaluate(async () => {
+      const canvas = document.createElement("canvas"); canvas.width = 320; canvas.height = 180;
+      const ctx = canvas.getContext("2d");
+      const audioContext = new AudioContext({ sampleRate: 48000 }); await audioContext.resume();
+      const destination = audioContext.createMediaStreamDestination();
+      const oscillator = audioContext.createOscillator(); oscillator.frequency.value = 440;
+      const gain = audioContext.createGain(); gain.gain.value = .22;
+      oscillator.connect(gain); gain.connect(destination); oscillator.start();
+      const stream = new MediaStream([...canvas.captureStream(15).getVideoTracks(), ...destination.stream.getAudioTracks()]);
+      const mime = ["video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, { mimeType: mime });
+      const chunks = []; recorder.ondataavailable = event => { if (event.data && event.data.size) chunks.push(event.data); };
+      const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+      recorder.start();
+      for (let index = 0; index < 16; index++) {
+        ctx.fillStyle = `hsl(${index * 21} 68% 50%)`; ctx.fillRect(0, 0, 320, 180);
+        ctx.fillStyle = "#f4ecd8"; ctx.fillRect(20 + index * 14, 42, 28, 88);
+        await new Promise(resolve => setTimeout(resolve, 70));
+      }
+      recorder.stop(); await stopped; stream.getTracks().forEach(track => track.stop()); oscillator.stop(); await audioContext.close();
+      const blob = new Blob(chunks, { type: "video/webm" });
+      const bytes = new Uint8Array(await blob.arrayBuffer()); let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      return { mime, size: blob.size, b64: btoa(binary) };
+    });
+    assert.ok(offlineFixture.size > 1000, "offline export fixture should contain encoded video");
+    const offlineFixtureBuffer = Buffer.from(offlineFixture.b64, "base64");
+    const fixtureHasAudio = await videoWorkerPage.evaluate(async b64 => {
+      try {
+        const bytes = Uint8Array.from(atob(b64), char => char.charCodeAt(0));
+        const decoded = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer);
+        return decoded.duration > .3 && decoded.numberOfChannels > 0;
+      } catch (error) { return false; }
+    }, offlineFixture.b64);
+    const audioEncoderSupported = await videoWorkerPage.evaluate(async () => {
+      if (typeof AudioEncoder !== "function" || typeof AudioData !== "function") return false;
+      for (const codec of ["opus", "mp4a.40.2"]) {
+        try { if ((await AudioEncoder.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 })).supported) return true; }
+        catch (error) {}
+      }
+      return false;
+    });
+    await videoWorkerPage.locator("#videoInput").setInputFiles({ name: "qa-video-audio.webm", mimeType: "video/webm", buffer: offlineFixtureBuffer });
+    await videoWorkerPage.waitForFunction(() => {
+      const video = document.querySelector("#videoSource");
+      return video && video.src.includes("blob:") && Number.isFinite(video.duration) && video.duration > 0 && document.querySelector("#videoFilename")?.textContent.includes("qa-video-audio.webm");
+    }, null, { timeout: 20000 });
+    await videoWorkerPage.waitForFunction(() => {
+      const output = document.querySelector("#videoOutput");
+      return output && output.width === 320 && output.height === 180 && ["worker", "main"].includes(document.body.dataset.videoProcessingEngine);
+    }, null, { timeout: 20000 });
+    await videoWorkerPage.locator("#videoExportFps").selectOption("12");
+    const offlineDownloadPromise = videoWorkerPage.waitForEvent("download", { timeout: 60000 });
+    await videoWorkerPage.locator("#videoExportOffline").click();
+    const offlineDownload = await offlineDownloadPromise;
+    assert.match(offlineDownload.suggestedFilename(), /^qa-video-audio-TGRMLither\.(mp4|webm)$/, "Video Lab offline export should keep its container extension");
+    const offlineBytes = fs.readFileSync(await offlineDownload.path());
+    assert.ok(offlineBytes.length > 1000, "offline Video Lab export should produce a non-empty file");
+    const offlineLatin = offlineBytes.toString("latin1");
+    const offlineIsMp4 = offlineDownload.suggestedFilename().endsWith(".mp4");
+    if (offlineIsMp4) assert.equal(offlineLatin.slice(4, 8), "ftyp", "offline MP4 export should start with an ISO-BMFF ftyp box");
+    else assert.equal(offlineLatin.slice(0, 4), "\x1a\x45\xdf\xa3", "offline WebM export should start with the EBML signature");
+    const offlineToast = await videoWorkerPage.locator("#toast").textContent();
+    assert.match(offlineToast, /Готово · (MP4|WebM) ·/, "offline export should report the chosen container");
+    const expectAudio = fixtureHasAudio && audioEncoderSupported;
+    assert.match(offlineToast, expectAudio ? /со звуком/ : /без звука/, "offline export should honestly report whether an audio track was included");
+    const offlineProbe = await videoWorkerPage.evaluate(async ({ b64, filename, expectAudio }) => {
+      const bytes = Uint8Array.from(atob(b64), char => char.charCodeAt(0));
+      const blob = new Blob([bytes], { type: filename.endsWith(".mp4") ? "video/mp4" : "video/webm" });
+      const url = URL.createObjectURL(blob); const video = document.createElement("video"); video.muted = true; video.src = url; document.body.appendChild(video);
+      const metadata = await new Promise((resolve, reject) => {
+        video.onloadedmetadata = () => resolve({ duration: video.duration, width: video.videoWidth, height: video.videoHeight });
+        video.onerror = () => reject(new Error("offline export failed to load: " + (video.error && video.error.message)));
+        setTimeout(() => reject(new Error("offline export metadata timeout")), 8000);
+      });
+      let audio = null;
+      if (expectAudio) {
+        const decoded = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer.slice(0));
+        audio = { duration: decoded.duration, channels: decoded.numberOfChannels };
+      }
+      video.remove(); URL.revokeObjectURL(url);
+      return { metadata, audio };
+    }, { b64: offlineBytes.toString("base64"), filename: offlineDownload.suggestedFilename(), expectAudio });
+    assert.ok(offlineProbe.metadata.duration > .5, "offline export should be playable with a plausible duration");
+    assert.equal(offlineProbe.metadata.width, 320, "offline export should retain the processed video width");
+    assert.equal(offlineProbe.metadata.height, 180, "offline export should retain the processed video height");
+    if (expectAudio) assert.ok(offlineProbe.audio && offlineProbe.audio.channels >= 1 && offlineProbe.audio.duration > .5, "offline export should decode an audio track");
+    await videoWorkerPage.waitForFunction(() =>
+      document.querySelector("#videoExportOffline")?.textContent === "↓ MP4/WebM" &&
+      !document.querySelector("#videoExportOffline")?.disabled &&
+      !document.querySelector("#videoTimeline")?.disabled &&
+      !document.querySelector("#videoPlay")?.disabled &&
+      !document.querySelector("#videoExport")?.disabled &&
+      !document.querySelector("#videoGif")?.disabled,
+      null, { timeout: 15000 });
 
     assert.deepEqual(videoWorkerErrors, [], "Video Lab Worker page should not create runtime errors");
     // Video Lab resource buffers are released when leaving its workspace.

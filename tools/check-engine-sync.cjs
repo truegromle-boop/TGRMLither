@@ -19,7 +19,7 @@ function functionBlock(source, name) {
 const sharedFunctions = [
   "srgbToLinear255", "linear255ToSrgb", "rgbToOklab", "nearestIndex", "nearest",
   "diffusionDither", "riemersmaDither", "yliluomaDither",
-  "getBayer", "getBlueNoise", "getBeehive", "downsample",
+  "getBayer", "getBlueNoise", "getBlueNoise64", "getBeehive", "downsample",
   "applyEffects", "applyEffectsBounded", "applyEffectLayer", "drawShapeGlyph",
   "applySpecial", "applyGlitch", "raster", "rasterBase", "finishRasterPipeline", "rasterBaseSignature", "rasterPipeline", "makeAscii"
 ];

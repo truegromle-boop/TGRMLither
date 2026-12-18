@@ -1,4 +1,4 @@
-TGRMLither Portable v2.8.0
+TGRMLither Portable v2.9.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,8 +10,8 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.8
-- Editor: 70 algorithms (including Ostromoukhov, Riemersma Hilbert, Bayer 32x32 and Yliluoma Mix 1/2), 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
+HIGHLIGHTS IN 2.9
+- Editor: 71 algorithms (including Ostromoukhov, Riemersma Hilbert, Bayer 32x32, Blue Noise 64x64 Void-and-Cluster and Yliluoma Mix 1/2), 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
 - Presets: 24 curated looks with category filters, search, user presets and JSON sharing.
 - Shape Lab, Script Slayer, Batch processing and Video Lab with keyframe animation and WebM recording.
 - Live Camera workspace: dithered webcam preview, snapshot to Editor and WebM recording (camera permission is requested only when you click "Включить камеру").
@@ -27,12 +27,15 @@ HIGHLIGHTS IN 2.8
 - Share recipe links in 2.5: the "Ссылка" button copies a compressed link with the current style settings (no image included); opening it shows an Apply/Dismiss banner.
 - Short GIF clips in 2.5: Video Lab records processed frames (up to 10 s, 8 fps) and Live Camera records a processed stream clip (up to 5 s, 10 fps) as GIF89a.
 - Two more motion templates in 2.5: "Скан-дрейф" and "Глитч-шторм" (7 templates total), all covered by timeline undo/redo.
-- New algorithms in 2.6: Ostromoukhov variable-coefficient diffusion, Riemersma Hilbert-curve dithering, Bayer 32x32, Yliluoma Mix 1 (palette pairs) and Yliluoma Mix 2 (three-color palette mixing), implemented identically in the main thread and Worker (24 shared functions checked in CI).
+- New algorithms in 2.6: Ostromoukhov variable-coefficient diffusion, Riemersma Hilbert-curve dithering, Bayer 32x32, Yliluoma Mix 1 (palette pairs) and Yliluoma Mix 2 (three-color palette mixing), implemented identically in the main thread and Worker (25 shared functions checked in CI).
 - Color science in 2.6: opt-in OKLab perceptual palette matching and linear-light (gamma 2.4) error diffusion in Advanced settings, included in the raster cache signature, projects and recipe links.
 - Understandable animation in 2.7: inline "Как работает анимация? 3 шага" guide inside Animation Studio and a new "⤨ Случайная анимация" button that builds a ready clip from a random style (parameter wave, keyframes or both), random duration (1.5-5 s), FPS (12-30) and oscillator wave/parameters; undo/redo and command palette actions included.
 - Print & embroidery in 2.8: exact-mm print PDF and raster SVG using DPI, embroidery stitch/thread estimator with isolated-stitch cleanup, and embroidery pattern export in SVG/PDF with symbols and legend.
 - Timeline editing in 2.8: click / Ctrl+click keyframe selection, copy/paste/duplicate (Ctrl+C/V/D inside Animation Studio), easing edits for selected keyframes and a clickable visual easing-curve button.
 - Batch in 2.8: 1/2/4 parallel file processing with ordered results, memory-friendly streaming ZIP assembly with progress and a downloadable TXT report covering every file and error.
+- Offline Video Lab in 2.9: "↓ MP4/WebM" renders processed video frames at a fixed timeline and FPS through WebCodecs, muxes MP4 (H.264/VP9/AV1) or WebM (VP9/VP8) and encodes the source audio track as AAC or Opus when AudioEncoder is available; falls back honestly to video-only or the realtime WebM recorder.
+- New algorithm in 2.9: Blue Noise 64x64 (Void-and-Cluster tile with uniform 256-level ranks and toroidal lookup), bringing the Editor to 71 modes.
+- Tests in 2.9: golden FNV-1a pixel hashes for all 71 algorithms and OKLab/linear variants, blue-noise spectrum/rank unit tests, and browser coverage for offline Video Lab export with sound.
 - Export: PNG, JPEG, WebP, 1x-8x nearest-neighbour raster scaling, SVG, black-vector SVG, CMYK plates, project JSON, PNG frame ZIP, deterministic animated GIF (GIF89a, up to 300 frames) and MP4/WebM where supported.
 
 PRIVACY

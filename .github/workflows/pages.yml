@@ -71,8 +71,11 @@ jobs:
           node --check tests/accessibility.cjs
           node --check tests/animation-engine.test.cjs
           node --check tests/gif-encoder.test.cjs
+          node --check tests/blue-noise.test.cjs
+          node --check tests/golden-algorithms.cjs
           node tests/animation-engine.test.cjs
           node tests/gif-encoder.test.cjs
+          node tests/blue-noise.test.cjs
       - name: Install cross-browser smoke-test dependencies
         run: |
           npm install --prefix /tmp/tgrmlither-qa playwright@1.55.0 axe-core@4.10.2
@@ -90,6 +93,7 @@ jobs:
           PLAYWRIGHT_MODULE=/tmp/tgrmlither-qa/node_modules/playwright node tests/smoke.cjs
           PLAYWRIGHT_MODULE=/tmp/tgrmlither-qa/node_modules/playwright AXE_MODULE=/tmp/tgrmlither-qa/node_modules/axe-core/axe.min.js node tests/accessibility.cjs
           PLAYWRIGHT_MODULE=/tmp/tgrmlither-qa/node_modules/playwright node tests/compat.cjs
+          PLAYWRIGHT_MODULE=/tmp/tgrmlither-qa/node_modules/playwright node tests/golden-algorithms.cjs
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v6
