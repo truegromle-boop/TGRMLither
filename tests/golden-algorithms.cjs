@@ -137,10 +137,17 @@ const RELAXED_THRESHOLDS = { maxMeanDelta: 35, maxBlockDelta: 50 };
         strictAlgorithms[algorithm] = { hash: result.hash, width: result.width, height: result.height };
       }
     }
+    let previousGolden = null;
+    try { if (fs.existsSync(goldenPath)) previousGolden = JSON.parse(fs.readFileSync(goldenPath, "utf8")); } catch (error) { previousGolden = null; }
+    const approvedRelaxedHashes = {};
+    for (const algorithm of Object.keys(relaxedAlgorithms)) {
+      approvedRelaxedHashes[algorithm] = [...new Set([...(previousGolden?.approvedRelaxedHashes?.[algorithm] || []), relaxedAlgorithms[algorithm].referenceHash])];
+    }
     const current = {
       fixture,
       tolerantBlocks: TOLERANT_BLOCKS,
       relaxedThresholds: RELAXED_THRESHOLDS,
+      approvedRelaxedHashes,
       algorithms: strictAlgorithms,
       tolerantAlgorithms,
       relaxedAlgorithms,
@@ -169,12 +176,21 @@ const RELAXED_THRESHOLDS = { maxMeanDelta: 35, maxBlockDelta: 50 };
           mismatches.push(`${algorithm}: expected ${expected?.hash} (${expected?.width}×${expected?.height}), got ${actual.hash} (${actual.width}×${actual.height})`);
         }
       }
+      const strictBuilds = process.env.GOLDEN_STRICT_BUILDS === "1";
       const compareBlocks = (label, actualMap, goldenMap, thresholds) => {
         for (const algorithm of Object.keys(actualMap)) {
           const actual = actualMap[algorithm], expected = goldenMap?.[algorithm];
           if (!expected || !Array.isArray(expected.means) || expected.means.length !== actual.means.length) {
             mismatches.push(`${algorithm}: ${label} golden block means are missing or malformed`);
             continue;
+          }
+          if (label === "relaxed") {
+            const approved = golden.approvedRelaxedHashes?.[algorithm] || [];
+            if (approved.includes(actual.referenceHash)) continue;
+            if (strictBuilds) {
+              mismatches.push(`${algorithm}: exact pixel hash ${actual.referenceHash} is not an approved browser-build hash (${approved.join(", ") || "none"})`);
+              continue;
+            }
           }
           let sum = 0, max = 0;
           for (let index = 0; index < actual.means.length; index++) {

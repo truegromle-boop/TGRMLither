@@ -887,7 +887,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.10.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.11.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -3020,13 +3020,26 @@ async function downloadFrom(page, selector) {
     assert.ok(liveState.width > 1 && liveState.height > 1 && ["worker", "main"].includes(liveState.engine), "Live Camera should render frames through the bounded processing pipeline");
     const adaptiveSteps = await livePage.evaluate(() => ({
       lowFromFull: __tgrmLiveAdaptiveStepForTests(10, 0),
-      lowAtFloor: __tgrmLiveAdaptiveStepForTests(10, 3),
+      lowAtFloor: __tgrmLiveAdaptiveStepForTests(10, 4),
       steadyAtFull: __tgrmLiveAdaptiveStepForTests(24, 0),
       highFromReduced: __tgrmLiveAdaptiveStepForTests(22, 2),
       borderlineLow: __tgrmLiveAdaptiveStepForTests(15, 1)
     }));
-    assert.deepEqual(adaptiveSteps, { lowFromFull: 1, lowAtFloor: 3, steadyAtFull: 0, highFromReduced: 1, borderlineLow: 1 },
+    assert.deepEqual(adaptiveSteps, { lowFromFull: 1, lowAtFloor: 4, steadyAtFull: 0, highFromReduced: 1, borderlineLow: 1 },
       "adaptive quality should lower resolution below 15 fps and recover at 21+ fps with hysteresis");
+    const adaptiveCycles = await livePage.evaluate(() => ({
+      slowFirst: window.__tgrmLiveAdaptiveCycleForTests(10, 0),
+      slowAgain: window.__tgrmLiveAdaptiveCycleForTests(10, 1),
+      fastRecover: window.__tgrmLiveAdaptiveCycleForTests(24, 2),
+      floor: window.__tgrmLiveAdaptiveCycleForTests(10, 3),
+      steady: window.__tgrmLiveAdaptiveCycleForTests(24, 0)
+    }));
+    assert.deepEqual([adaptiveCycles.slowFirst.level, adaptiveCycles.slowAgain.level, adaptiveCycles.fastRecover.level, adaptiveCycles.floor.level, adaptiveCycles.steady.level],
+      [1, 2, 1, 4, 0], "liveRecordPerf should automatically step quality down/up from measured FPS samples");
+    assert.match(adaptiveCycles.slowFirst.label, /авто 75%/, "automatic reduction should update the live badge");
+    assert.match(adaptiveCycles.slowAgain.label, /авто 55%/, "second reduction should update the live badge");
+    assert.match(adaptiveCycles.fastRecover.label, /авто 75%/, "recovery should update the live badge");
+    assert.doesNotMatch(adaptiveCycles.steady.label, /авто/, "full quality should not show an auto-reduction label");
     await livePage.waitForFunction(() => window.__tgrmLivePerf?.().fps > 0, null, { timeout: 8000 });
     assert.equal(await livePage.locator("#livePerf").isVisible(), true, "Live Camera should show its performance badge");
     assert.match(await livePage.locator("#livePerf").textContent(), /\d+ fps · \d+×\d+/, "performance badge should show measured FPS and processing size");
@@ -3225,13 +3238,13 @@ async function downloadFrom(page, selector) {
     // Returning users see What's New once after a version bump; a fresh profile stays unobstructed.
     const returningContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const returningPage = await returningContext.newPage();
-    await returningPage.addInitScript(() => { try { localStorage.setItem("tgrmlither-last-seen-version", "2.9.0"); } catch (error) {} });
+    await returningPage.addInitScript(() => { try { localStorage.setItem("tgrmlither-last-seen-version", "2.10.0"); } catch (error) {} });
     await returningPage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
     await returningPage.waitForFunction(() => document.querySelector("#output")?.width > 0);
     await returningPage.waitForFunction(() => !document.querySelector("#whatsNewModal")?.classList.contains("hidden"), null, { timeout: 4000 });
     assert.match(await returningPage.locator("#whatsNewModal").textContent(), /2\.10/, "returning users should see What's New for the new version");
     await returningPage.keyboard.press("Escape");
-    assert.equal(await returningPage.evaluate(() => localStorage.getItem("tgrmlither-last-seen-version")), "2.10.0", "seen version should persist after showing What's New");
+    assert.equal(await returningPage.evaluate(() => localStorage.getItem("tgrmlither-last-seen-version")), "2.11.0", "seen version should persist after showing What's New");
     const returningQuiet = await returningContext.newPage();
     await returningQuiet.goto(baseURL, { waitUntil: "load", timeout: 30000 });
     await returningQuiet.waitForFunction(() => document.querySelector("#output")?.width > 0);

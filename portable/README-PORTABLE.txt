@@ -1,4 +1,4 @@
-TGRMLither Portable v2.10.0
+TGRMLither Portable v2.11.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,7 +10,10 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.10
+HIGHLIGHTS IN 2.11
+- Reliability in 2.11: What's New is triggered from a pre-autosave profile check (shows once for existing users even without older markers); if another dialog blocks auto-show, a news dot stays on the "?" button until the window is opened; desktop and mobile/landscape tour geometry is covered by tests/ui-contract.cjs.
+- Live Camera in 2.11: a fifth 28% quality floor, faster reduction when FPS < 8 (1.3 s cooldown), and the badge keeps the last measured FPS across quality switches; tests/perf.cjs exercises demo, 4K and heavy halftone Live with budgets.
+- Golden CI in 2.11: tests/golden-algorithms.cjs with GOLDEN_STRICT_BUILDS=1 requires exact pixel hashes for the 9 browser-rasterized pattern/CMYK modes on known Chromium builds; tolerant block means remain only as fallback for unknown builds.
 - Editor: 71 algorithms (including Ostromoukhov, Riemersma Hilbert, Bayer 32x32, Blue Noise 64x64 Void-and-Cluster and Yliluoma Mix 1/2), 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
 - Presets: 24 curated looks with category filters, search, user presets and JSON sharing.
 - Shape Lab, Script Slayer, Batch processing and Video Lab with keyframe animation and WebM recording.
@@ -37,7 +40,7 @@ HIGHLIGHTS IN 2.10
 - New algorithm in 2.9: Blue Noise 64x64 (Void-and-Cluster tile with uniform 256-level ranks and toroidal lookup), bringing the Editor to 71 modes.
 - Tests in 2.9: golden FNV-1a pixel hashes for all 71 algorithms and OKLab/linear variants, blue-noise spectrum/rank unit tests, and browser coverage for offline Video Lab export with sound.
 - Guided tour & What's New in 2.10: a six-step spotlight tour (from the guide or Ctrl+K) highlights canvas, algorithm picker, random-style buttons, Advanced tools, Animation Studio and export; the What's New modal summarizes 2.10-2.8 changes and appears once for returning users after an update.
-- Live Camera pacing in 2.10: a real FPS/output-size badge and automatic quality scaling (100%/75%/55%/40%) when frame rate drops below 15 fps, recovering at 21+ fps with a 2.2 s cooldown and clear "авто N%" disclosure.
+- Live Camera pacing in 2.10: a real FPS/output-size badge and automatic quality scaling (100%/75%/55%/40%/28%) when frame rate drops below 15 fps, recovering at 21+ fps with a 2.2 s cooldown (1.3 s when FPS < 8) and clear "авто N%" disclosure.
 - Tests in 2.10: smoke covers tour navigation/focus/spotlight/Esc, What's New from guide and command palette, returning-user auto-show once, adaptive-level thresholds, live FPS badge and scaled output; axe audits both new dialogs.
 - Export: PNG, JPEG, WebP, 1x-8x nearest-neighbour raster scaling, SVG, black-vector SVG, CMYK plates, project JSON, PNG frame ZIP, deterministic animated GIF (GIF89a, up to 300 frames) and MP4/WebM where supported.
 
