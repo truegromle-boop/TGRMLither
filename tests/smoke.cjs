@@ -880,7 +880,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.7.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.8.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -1422,6 +1422,15 @@ async function downloadFrom(page, selector) {
     assert.deepEqual([...batchZipBytes.subarray(0, 4)], [0x50, 0x4b, 0x03, 0x04], "batch archive should have a valid ZIP local-file signature");
     assert.ok(batchZipBytes.includes(Buffer.from("batch-fixture-TGRMLither.png")), "batch ZIP should contain the first processed PNG filename");
     assert.ok(batchZipBytes.includes(Buffer.from("batch-fixture-TGRMLither-2.png")), "batch ZIP should contain a collision-free second PNG filename");
+    const [batchReportDownload] = await Promise.all([
+      page.waitForEvent("download", { timeout: 10000 }),
+      page.locator("#batchReport").click()
+    ]);
+    assert.equal(batchReportDownload.suggestedFilename(), "TGRMLither-batch-report.txt");
+    const batchReportText = fs.readFileSync(await batchReportDownload.path(), "utf8");
+    assert.match(batchReportText, /batch-fixture\.png → batch-fixture-TGRMLither\.png · Готово/,
+      "batch report should list successful conversions");
+    assert.match(batchReportText, /broken-image\.png · ОШИБКА:/, "batch report should explain per-file failures");
 
     // Large batch files should use the same background worker pipeline.
     await page.locator("#clearBatch").click();
@@ -1453,6 +1462,7 @@ async function downloadFrom(page, selector) {
 
     // Batch cancellation stops after the in-flight file and keeps partial results downloadable.
     assert.equal(await page.locator("#cancelBatch").isVisible(), false, "batch cancellation should be hidden while idle");
+    await page.locator("#batchConcurrency").selectOption("1");
     await page.evaluate(() => {
       window.__tgrmOriginalToBlob = HTMLCanvasElement.prototype.toBlob;
       window.__tgrmToBlobCalls = 0;
@@ -1476,6 +1486,7 @@ async function downloadFrom(page, selector) {
       delete window.__tgrmOriginalToBlob;
       delete window.__tgrmToBlobCalls;
     });
+    await page.locator("#batchConcurrency").selectOption("2");
 
     // Batch 2.0: WebP output, nearest-neighbour scale and custom filename prefix/suffix.
     await page.locator("#clearBatch").click();
@@ -2431,8 +2442,51 @@ async function downloadFrom(page, selector) {
     await animationPage.waitForFunction(() => Object.values(window.__tgrmAnimationStatus().clip.tracks).every(track => !track.keyframes.length && !track.oscillator));
     await animationPage.locator("#animationRedo").click();
     await animationPage.waitForFunction(expected => JSON.stringify(window.__tgrmAnimationStatus().clip) === expected, expectedRandomClip);
+
+    // Timeline editing: selection, multiselect, copy/paste/duplicate, easing picker and visual curve button.
+    await animationPage.locator("#animationTemplate").selectOption("zoomPulse");
+    await animationPage.locator("#animationApplyTemplate").click();
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.scale?.keyframes.length === 3);
+    const clipDuration = await animationPage.evaluate(() => window.__tgrmAnimationStatus().clip.durationMs);
+    const keyPin = time => animationPage.locator(`.animation-lane[data-track="scale"] .animation-key[data-time="${time}"]`);
+    await keyPin(0).click();
+    assert.equal(await animationPage.locator(".animation-key.is-selected").count(), 1, "clicking a keyframe should select it");
+    assert.equal(await animationPage.locator("#animationEasing").inputValue(), "easeInOut", "selecting a keyframe should load its easing");
+    assert.equal(await animationPage.locator("#animationCopyKeys").isEnabled(), true);
+    const curveBefore = await animationPage.locator("#animationCurvePath").getAttribute("d");
+    await animationPage.locator("#animationCurveCycle").click();
+    assert.equal(await animationPage.locator("#animationEasing").inputValue(), "step", "curve button should cycle to the next easing preset");
+    assert.notEqual(await animationPage.locator("#animationCurvePath").getAttribute("d"), curveBefore, "curve preview should update with easing");
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.find(frame => frame.timeMs === 0)?.easing === "step");
+    await animationPage.locator("#animationUndo").click();
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.find(frame => frame.timeMs === 0)?.easing === "easeInOut");
+    const midTime = Math.round(clipDuration / 2), dupShift = Math.max(100, Math.round(clipDuration * .1 / 10) * 10);
+    await keyPin(0).click();
+    await keyPin(midTime).click({ modifiers: ["Control"] });
+    assert.equal(await animationPage.locator(".animation-key.is-selected").count(), 2, "Ctrl+click should add keyframes to the selection");
+    await animationPage.locator("#animationDuplicateKeys").click();
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.length === 5);
+    assert.deepEqual(await animationPage.evaluate(() => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.map(frame => frame.timeMs)),
+      [0, dupShift, midTime, midTime + dupShift, clipDuration], "duplicate should shift selected keyframes by 10% of the clip");
+    await animationPage.locator("#animationUndo").click();
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.length === 3);
+    await keyPin(0).click();
+    await animationPage.locator("#animationCopyKeys").click();
+    const pasteTime = Math.floor(clipDuration * .73 / 10) * 10;
+    await animationPage.locator("#animationScrub").evaluate((el, value) => { el.value = String(value); el.dispatchEvent(new Event("input", { bubbles: true })); }, pasteTime);
+    await animationPage.waitForFunction(value => window.__tgrmAnimationStatus().timeMs === value, pasteTime);
+    await animationPage.locator("#animationPasteKeys").click();
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.length === 4);
+    assert.ok(await animationPage.evaluate(value => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.some(frame => frame.timeMs === value), pasteTime),
+      "paste should place copied keyframes at the current timeline time");
+    assert.deepEqual(await animationPage.locator(".animation-key.is-selected").evaluateAll(els => els.map(el => el.dataset.time)), [String(pasteTime)]);
+    await keyPin(pasteTime).click();
+    await animationPage.locator("#animationEasing").selectOption("linear");
+    await animationPage.waitForFunction(value => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.find(frame => frame.timeMs === value)?.easing === "linear", pasteTime);
+    await animationPage.locator("#animationUndo").click();
+    await animationPage.waitForFunction(value => window.__tgrmAnimationStatus().clip.tracks.scale.keyframes.find(frame => frame.timeMs === value)?.easing === "easeInOut", pasteTime);
     assert.deepEqual(animationErrors, [],
-      "timeline v2 drag, undo/redo, templates, random animation, guide and clip clearing should not throw runtime errors");
+      "timeline drag, undo/redo, templates, random animation, guide, copy/paste/duplicate and easing editing should not throw runtime errors");
     await animationPage.close();
 
     // Palette colour locks must survive a shuffle and reload; source palette mode must remain valid.
@@ -2908,6 +2962,73 @@ async function downloadFrom(page, selector) {
     assert.equal(await guidePage.locator("#quickStart").isVisible(), false, "dismissed quick start should stay hidden after reload");
     assert.deepEqual(guideErrors, [], "quick-start, algorithm hint and export chip flows should not throw runtime errors");
     await guidePage.close();
+
+    // Print and embroidery: exact-mm PDF/SVG and stitch/thread analysis with cleanup.
+    const printPage = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+    const printErrors = [];
+    printPage.on("pageerror", error => printErrors.push(error.stack || error.message));
+    await printPage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await printPage.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    await printPage.locator("#advancedToggle").click();
+    await printPage.locator("#printDpi").fill("300");
+    await printPage.locator("#printDpi").dispatchEvent("change");
+    await printPage.locator("#stitchSize").fill("2.5");
+    await printPage.locator("#stitchSize").dispatchEvent("change");
+    await printPage.locator("#embroideryAnalyze").click();
+    await printPage.waitForFunction(() => document.querySelector("#embroideryReport")?.textContent.includes("стежков"));
+    const embroideryReport = await printPage.locator("#embroideryReport").textContent();
+    assert.match(embroideryReport, /Схема \d+ × \d+ · \d+ стежков · ниток: \d+ · [\d,]+ × [\d,]+ мм/,
+      "embroidery report should list grid, stitches, thread count and mm size");
+    const [printPdfDownload] = await Promise.all([
+      printPage.waitForEvent("download", { timeout: 15000 }),
+      printPage.locator("#exportPrintPdf").click()
+    ]);
+    assert.equal(printPdfDownload.suggestedFilename(), "demo-image-print-300dpi.pdf");
+    const printPdfText = fs.readFileSync(await printPdfDownload.path()).toString("latin1");
+    assert.equal(printPdfText.slice(0, 8), "%PDF-1.4", "print PDF should start with a PDF header");
+    assert.ok(printPdfText.trimEnd().endsWith("%%EOF"));
+    assert.match(printPdfText, /MediaBox \[0 0 230\.4 148\.8\]/, "960×620 at 300 DPI should produce a 230.4×148.8 pt page");
+    assert.ok(printPdfText.includes("/Filter /DCTDecode"));
+    const [printSvgDownload] = await Promise.all([
+      printPage.waitForEvent("download", { timeout: 15000 }),
+      printPage.locator("#exportSvgMm").click()
+    ]);
+    const printSvgText = fs.readFileSync(await printSvgDownload.path(), "utf8");
+    assert.match(printSvgText, /width="81\.28mm" height="52\.49mm"/, "print SVG should use exact millimetres from DPI");
+    assert.ok(printSvgText.includes('href="data:image/png;base64,'));
+    const [embroiderySvgDownload] = await Promise.all([
+      printPage.waitForEvent("download", { timeout: 15000 }),
+      printPage.locator("#exportEmbroiderySvg").click()
+    ]);
+    assert.equal(embroiderySvgDownload.suggestedFilename(), "demo-image-embroidery-2_5mm.svg");
+    const embroiderySvgText = fs.readFileSync(await embroiderySvgDownload.path(), "utf8");
+    const embroideryDims = embroiderySvgText.match(/width="([^"]+)mm" height="([^"]+)mm" viewBox="0 0 (\d+) (\d+)"/);
+    assert.ok(embroideryDims, "embroidery SVG should declare exact physical size and grid viewBox");
+    assert.ok(Math.abs(Number(embroideryDims[1]) - Number(embroideryDims[3]) * 2.5) < 0.05,
+      "embroidery SVG width in mm should equal columns × stitch size");
+    assert.ok(Math.abs(Number(embroideryDims[2]) - Number(embroideryDims[4]) * 2.5) < 0.05,
+      "embroidery SVG height in mm should equal rows × stitch size");
+    assert.ok(embroiderySvgText.includes("<text ") && embroiderySvgText.includes("<desc>"),
+      "embroidery SVG should contain thread symbols and a legend description");
+    const [embroideryPdfDownload] = await Promise.all([
+      printPage.waitForEvent("download", { timeout: 15000 }),
+      printPage.locator("#exportEmbroideryPdf").click()
+    ]);
+    assert.equal(embroideryPdfDownload.suggestedFilename(), "demo-image-embroidery-2_5mm.pdf");
+    const embroideryPdfText = fs.readFileSync(await embroideryPdfDownload.path()).toString("latin1");
+    assert.equal(embroideryPdfText.slice(0, 8), "%PDF-1.4");
+    const embroideryMediaBox = embroideryPdfText.match(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
+    assert.ok(embroideryMediaBox, "embroidery PDF should declare a MediaBox");
+    const embroideryColumns = Number(embroideryDims[3]), embroideryRows = Number(embroideryDims[4]);
+    assert.ok(Math.abs(Number(embroideryMediaBox[1]) - embroideryColumns * 2.5 / 25.4 * 72) < 0.5,
+      "embroidery PDF page width should match stitch grid millimetres");
+    assert.ok(Math.abs(Number(embroideryMediaBox[2]) - embroideryRows * 2.5 / 25.4 * 72) < 0.5,
+      "embroidery PDF page height should match stitch grid millimetres");
+    await printPage.locator("#stitchSize").fill("5");
+    await printPage.locator("#stitchSize").dispatchEvent("change");
+    await printPage.waitForFunction(previous => document.querySelector("#embroideryReport")?.textContent !== previous, embroideryReport);
+    assert.deepEqual(printErrors, [], "print and embroidery exports should not throw runtime errors");
+    await printPage.close();
 
     // Command palette (Ctrl+K) and shareable recipe links (hash settings, no image payload).
     const shareContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
