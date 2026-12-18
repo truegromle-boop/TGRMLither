@@ -845,7 +845,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.4.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.5.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -1277,6 +1277,41 @@ async function downloadFrom(page, selector) {
       "Worker Video Lab must use the same complete raster/effect pipeline as the main-thread fallback");
     assert.deepEqual(mainThreadVideoErrors, [], "Video Lab main-thread fallback should not create runtime errors");
     await mainThreadVideoPage.close();
+
+    // Short video GIF: frame-by-frame seeking, processed canvas frames and GIF89a output.
+    const [videoGifDownload] = await Promise.all([
+      videoWorkerPage.waitForEvent("download", { timeout: 45000 }),
+      videoWorkerPage.locator("#videoGif").click()
+    ]);
+    assert.equal(videoGifDownload.suggestedFilename(), "qa-video-TGRMLither.gif");
+    const videoGifBytes = fs.readFileSync(await videoGifDownload.path());
+    assert.equal(videoGifBytes.subarray(0, 6).toString("ascii"), "GIF89a", "Video Lab GIF should start with GIF89a");
+    assert.equal(videoGifBytes[videoGifBytes.length - 1], 0x3b, "Video Lab GIF should end with the 0x3B trailer");
+    const videoGifProbe = await videoWorkerPage.evaluate(async base64 => {
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      if (typeof ImageDecoder === "undefined") {
+        const image = new Image(); image.src = URL.createObjectURL(new Blob([bytes], { type: "image/gif" })); await image.decode();
+        return { width: image.naturalWidth, height: image.naturalHeight, frames: 0 };
+      }
+      const decoder = new ImageDecoder({ data: bytes, type: "image/gif" });
+      await decoder.tracks.ready; await decoder.completed;
+      const count = decoder.tracks.selectedTrack.frameCount; let width = 0, height = 0;
+      for (let index = 0; index < count; index++) {
+        const { image } = await decoder.decode({ frameIndex: index });
+        width = image.displayWidth; height = image.displayHeight; image.close();
+      }
+      decoder.close();
+      return { width, height, frames: count };
+    }, videoGifBytes.toString("base64"));
+    assert.ok(videoGifProbe.width >= 512 && videoGifProbe.height >= 256, "Video Lab GIF should keep processed video dimensions");
+    if (videoGifProbe.frames) assert.ok(videoGifProbe.frames >= 2, "Video Lab GIF should contain multiple frames");
+    await videoWorkerPage.waitForFunction(() =>
+      document.querySelector("#videoGif")?.textContent === "↓ GIF" &&
+      !document.querySelector("#videoGif")?.disabled &&
+      !document.querySelector("#videoTimeline")?.disabled &&
+      !document.querySelector("#videoExport")?.disabled,
+      null, { timeout: 15000 }
+    );
 
     const videoDownloadPromise = videoWorkerPage.waitForEvent("download", { timeout: 20000 });
     await videoWorkerPage.locator("#videoExport").click();
@@ -2255,8 +2290,8 @@ async function downloadFrom(page, selector) {
     await animationPage.locator('.topnav [data-mode="editor"]').click();
     await animationPage.waitForFunction(() => document.body.dataset.mode === "editor");
     const templateSnapshots = {};
-    const templateHintWords = { thresholdWave: "Волна порога", brightnessBreath: "Дыхание яркости", palettePulse: "Пульс палитры", glitchRhythm: "Глитч-ритм", zoomPulse: "Пульс ячейки" };
-    for (const template of ["thresholdWave", "brightnessBreath", "palettePulse", "glitchRhythm", "zoomPulse"]) {
+    const templateHintWords = { thresholdWave: "Волна порога", brightnessBreath: "Дыхание яркости", palettePulse: "Пульс палитры", glitchRhythm: "Глитч-ритм", scanDrift: "Скан-дрейф", glitchStorm: "Глитч-шторм", zoomPulse: "Пульс ячейки" };
+    for (const template of ["thresholdWave", "brightnessBreath", "palettePulse", "glitchRhythm", "scanDrift", "glitchStorm", "zoomPulse"]) {
       await animationPage.locator("#animationTemplate").selectOption(template);
       assert.ok((await animationPage.locator("#animationTemplateHint").textContent()).includes(templateHintWords[template]),
         "template hint should describe the selected motion template: " + template);
@@ -2285,6 +2320,12 @@ async function downloadFrom(page, selector) {
     assert.deepEqual(templateSnapshots.glitchRhythm,
       { paths: ["scale", "threshold"], keyCounts: { scale: 3, threshold: 6 }, oscillators: {} },
       "glitchRhythm template should alternate threshold jumps and a scale pulse");
+    assert.deepEqual(templateSnapshots.scanDrift,
+      { paths: ["patternAngle", "threshold"], keyCounts: { patternAngle: 2, threshold: 2 }, oscillators: {} },
+      "scanDrift template should drift threshold and pattern angle across the clip");
+    assert.deepEqual(templateSnapshots.glitchStorm,
+      { paths: ["scale", "threshold"], keyCounts: { scale: 5, threshold: 9 }, oscillators: {} },
+      "glitchStorm template should create rapid threshold jumps and a scale pulse");
     assert.deepEqual(templateSnapshots.zoomPulse,
       { paths: ["scale"], keyCounts: { scale: 3 }, oscillators: {} },
       "zoomPulse template should key scale at start/middle/end");
@@ -2697,6 +2738,46 @@ async function downloadFrom(page, selector) {
     const [liveDownload] = await Promise.all([livePage.waitForEvent("download", { timeout: 10000 }), livePage.locator("#liveRecord").click()]);
     assert.match(liveDownload.suggestedFilename(), /TGRMLither-live-camera\.webm$/);
     assert.ok(fs.statSync(await liveDownload.path()).size > 1000, "Live Camera recording should contain encoded WebM data");
+    await livePage.waitForFunction(() => !document.querySelector("#liveGif")?.disabled, null, { timeout: 8000 });
+    await livePage.locator("#liveGif").click();
+    await livePage.waitForFunction(() => {
+      const status = window.__tgrmLiveStatus?.();
+      return status && status.gifRecording && status.gifFrames >= 3;
+    }, null, { timeout: 10000 });
+    assert.ok((await livePage.locator("#liveGif").textContent()).startsWith("■ GIF"), "Live Camera should show GIF recording progress");
+    const [liveGifDownload] = await Promise.all([
+      livePage.waitForEvent("download", { timeout: 10000 }),
+      livePage.locator("#liveGif").click()
+    ]);
+    assert.equal(liveGifDownload.suggestedFilename(), "TGRMLither-live-camera.gif");
+    const liveGifBytes = fs.readFileSync(await liveGifDownload.path());
+    assert.equal(liveGifBytes.subarray(0, 6).toString("ascii"), "GIF89a", "Live Camera GIF should start with GIF89a");
+    assert.equal(liveGifBytes[liveGifBytes.length - 1], 0x3b, "Live Camera GIF should end with the 0x3B trailer");
+    const liveGifProbe = await livePage.evaluate(async base64 => {
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      if (typeof ImageDecoder === "undefined") {
+        const image = new Image(); image.src = URL.createObjectURL(new Blob([bytes], { type: "image/gif" })); await image.decode();
+        return { width: image.naturalWidth, height: image.naturalHeight, frames: 0 };
+      }
+      const decoder = new ImageDecoder({ data: bytes, type: "image/gif" });
+      await decoder.tracks.ready; await decoder.completed;
+      const count = decoder.tracks.selectedTrack.frameCount; let width = 0, height = 0;
+      for (let index = 0; index < count; index++) {
+        const { image } = await decoder.decode({ frameIndex: index });
+        width = image.displayWidth; height = image.displayHeight; image.close();
+      }
+      decoder.close();
+      return { width, height, frames: count };
+    }, liveGifBytes.toString("base64"));
+    assert.ok(liveGifProbe.width > 1 && liveGifProbe.height > 1, "Live Camera GIF should contain a drawable frame");
+    if (liveGifProbe.frames) assert.ok(liveGifProbe.frames >= 3, "Live Camera GIF should contain captured frames");
+    await livePage.waitForFunction(() => {
+      const status = window.__tgrmLiveStatus?.();
+      return status && !status.gifRecording &&
+        document.querySelector("#liveGif")?.textContent === "● GIF" &&
+        !document.querySelector("#liveGif")?.disabled &&
+        !document.querySelector("#liveRecord")?.disabled;
+    }, null, { timeout: 10000 });
     await livePage.locator("#liveSnapshot").click();
     await livePage.waitForFunction(() => document.body.dataset.mode === "editor" && document.querySelector("#filename")?.textContent.includes("camera-snapshot"), null, { timeout: 10000 });
     assert.equal(await livePage.locator("#liveEmpty").evaluate(el => el.style.display), "block", "leaving Live Camera should stop the stream and restore the idle state");
@@ -2759,6 +2840,92 @@ async function downloadFrom(page, selector) {
     assert.equal(await guidePage.locator("#quickStart").isVisible(), false, "dismissed quick start should stay hidden after reload");
     assert.deepEqual(guideErrors, [], "quick-start, algorithm hint and export chip flows should not throw runtime errors");
     await guidePage.close();
+
+    // Command palette (Ctrl+K) and shareable recipe links (hash settings, no image payload).
+    const shareContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    await shareContext.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(baseURL).origin }).catch(() => {});
+    const palettePage = await shareContext.newPage();
+    const paletteErrors = [];
+    palettePage.on("pageerror", error => paletteErrors.push(error.stack || error.message));
+    await palettePage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await palettePage.waitForFunction(() => document.querySelector("#output")?.width > 0 && typeof window.__tgrmAnimationStatus === "function");
+    await palettePage.keyboard.press("Control+K");
+    await palettePage.waitForFunction(() => !document.querySelector("#commandModal").classList.contains("hidden"));
+    assert.equal(await palettePage.evaluate(() => document.activeElement?.id), "commandInput",
+      "Ctrl+K should open the command palette and focus its search field");
+    await palettePage.locator("#commandInput").fill("halftone");
+    await palettePage.waitForFunction(() => document.querySelector("#commandResults .command-option.is-active .command-label")?.textContent.includes("Halftone"));
+    await palettePage.keyboard.press("Enter");
+    await palettePage.waitForFunction(() => document.querySelector("#commandModal").classList.contains("hidden") && document.querySelector("#algorithm").value === "halftone");
+    assert.match(await palettePage.locator("#algorithmHint").textContent(), /Halftone Dots/,
+      "command palette algorithm selection should refresh the algorithm hint");
+    await palettePage.locator("#commandBtn").click();
+    await palettePage.locator("#commandInput").fill("случайный стиль");
+    await palettePage.waitForFunction(() => document.querySelector("#commandResults .command-option.is-active .command-label")?.textContent === "Случайный стиль");
+    await palettePage.keyboard.press("Enter");
+    await palettePage.waitForFunction(() => document.querySelector("#toast")?.textContent.startsWith("Случайный стиль:"));
+    await palettePage.keyboard.press("Control+K");
+    await palettePage.locator("#commandInput").fill("Cyberpunk");
+    await palettePage.waitForFunction(() => document.querySelector("#commandResults .command-option.is-active .command-label")?.textContent === "Cyberpunk");
+    await palettePage.keyboard.press("Enter");
+    await palettePage.waitForFunction(() => document.querySelector('.palette[data-palette="cyber"]')?.classList.contains("active"));
+    await palettePage.locator("#commandBtn").focus();
+    await palettePage.locator("#commandBtn").click();
+    await palettePage.waitForFunction(() => !document.querySelector("#commandModal").classList.contains("hidden"));
+    await palettePage.keyboard.press("ArrowDown");
+    assert.match(await palettePage.locator("#commandInput").getAttribute("aria-activedescendant") || "", /^command-option-\d+$/,
+      "arrow keys should move the active command option");
+    await palettePage.keyboard.press("Escape");
+    await palettePage.waitForFunction(() => document.querySelector("#commandModal").classList.contains("hidden"));
+    assert.equal(await palettePage.evaluate(() => document.activeElement?.id), "commandBtn",
+      "closing the command palette should restore focus to its trigger");
+    await palettePage.locator("#algorithm").selectOption("floyd");
+    await palettePage.locator('.palette[data-palette="cyber"]').click();
+    await palettePage.locator("#scale").evaluate(el => { el.value = "11"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
+    await palettePage.locator("#threshold").evaluate(el => { el.value = "17"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
+    const paletteScanlines = palettePage.locator("#effect-scanlines");
+    if (await paletteScanlines.getAttribute("aria-checked") !== "true") await paletteScanlines.click();
+    await palettePage.locator("#shareRecipe").click();
+    await palettePage.waitForFunction(() => document.querySelector("#toast")?.textContent.includes("Ссылка со стилем скопирована"), null, { timeout: 8000 });
+    const recipeLink = await palettePage.evaluate(() => navigator.clipboard.readText());
+    assert.match(recipeLink, /#recipe=(?:z|j)\./, "share button should copy a compressed recipe link");
+    const recipePage = await shareContext.newPage();
+    const recipeErrors = [];
+    recipePage.on("pageerror", error => recipeErrors.push(error.stack || error.message));
+    await recipePage.goto(recipeLink, { waitUntil: "load", timeout: 30000 });
+    await recipePage.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    await recipePage.waitForFunction(() => !document.querySelector("#recipeBanner").classList.contains("hidden"), null, { timeout: 5000 });
+    assert.match(await recipePage.locator("#recipeBannerText").textContent(), /Floyd–Steinberg[\s\S]*Cyberpunk/,
+      "recipe banner should summarize the incoming style");
+    await recipePage.locator("#recipeApply").click();
+    await recipePage.waitForFunction(() => document.querySelector("#toast")?.textContent === "Стиль из ссылки применён");
+    assert.equal(await recipePage.locator("#algorithm").inputValue(), "floyd");
+    assert.equal(await recipePage.locator("#scale").inputValue(), "11");
+    assert.equal(await recipePage.locator("#threshold").inputValue(), "17");
+    assert.equal(await recipePage.locator('.palette[data-palette="cyber"]').evaluate(el => el.classList.contains("active")), true);
+    assert.equal(await recipePage.locator("#effect-scanlines").getAttribute("aria-checked"), "true");
+    assert.equal(await recipePage.locator("#recipeBanner").isVisible(), false);
+    assert.equal(await recipePage.evaluate(() => location.hash), "", "applying a recipe link should clear the hash");
+    await recipePage.close();
+    const recipeDismissPage = await shareContext.newPage();
+    const recipeDismissErrors = [];
+    recipeDismissPage.on("pageerror", error => recipeDismissErrors.push(error.stack || error.message));
+    await recipeDismissPage.goto(recipeLink, { waitUntil: "load", timeout: 30000 });
+    await recipeDismissPage.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    await recipeDismissPage.waitForFunction(() => !document.querySelector("#recipeBanner").classList.contains("hidden"));
+    const algorithmBeforeRecipeDismiss = await recipeDismissPage.locator("#algorithm").inputValue();
+    await recipeDismissPage.locator("#recipeDismiss").click();
+    assert.equal(await recipeDismissPage.locator("#recipeBanner").isVisible(), false);
+    assert.equal(await recipeDismissPage.locator("#algorithm").inputValue(), algorithmBeforeRecipeDismiss,
+      "dismissing a recipe link should leave the current settings untouched");
+    await recipeDismissPage.goto(baseURL + "#recipe=z.broken", { waitUntil: "load", timeout: 30000 });
+    await recipeDismissPage.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    await recipeDismissPage.waitForTimeout(200);
+    assert.equal(await recipeDismissPage.locator("#recipeBanner").isVisible(), false, "an invalid recipe hash should be ignored");
+    await recipeDismissPage.close();
+    assert.deepEqual([...paletteErrors, ...recipeErrors, ...recipeDismissErrors], [],
+      "command palette and recipe sharing should not throw runtime errors");
+    await shareContext.close();
 
     // Worker parity: source-derived palettes and animated temporal phase must reach the Worker renderer.
     const workerFeaturePage = await browser.newPage({ viewport: { width: 1440, height: 900 } });

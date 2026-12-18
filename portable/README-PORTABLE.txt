@@ -1,4 +1,4 @@
-TGRMLither Portable v2.4.0
+TGRMLither Portable v2.5.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,7 +10,7 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.4
+HIGHLIGHTS IN 2.5
 - Editor: 65+ algorithms, 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
 - Presets: 24 curated looks with category filters, search, user presets and JSON sharing.
 - Shape Lab, Script Slayer, Batch processing and Video Lab with keyframe animation and WebM recording.
@@ -23,6 +23,10 @@ HIGHLIGHTS IN 2.4
 - Intuitive UI in 2.4: 3-step quick-start checklist (auto-completes and can be reopened from the guide), plain-language algorithm hints, export format chips, clearer workspace tooltips and Russian easing labels.
 - Timeline history in 2.4: undo/redo buttons for timeline actions, template descriptions and live debounced duration editing.
 - Batch 2.0 in 2.4: PNG/JPEG/WebP output, quality, 1x/2x/4x nearest-neighbour scale, filename prefix/suffix, worker pipeline parity and ZIP archive with chosen names.
+- Command palette in 2.5: Ctrl+K (or the search icon in the header) finds actions, workspaces, presets, algorithms, palettes and effects with keyboard navigation.
+- Share recipe links in 2.5: the "Ссылка" button copies a compressed link with the current style settings (no image included); opening it shows an Apply/Dismiss banner.
+- Short GIF clips in 2.5: Video Lab records processed frames (up to 10 s, 8 fps) and Live Camera records a processed stream clip (up to 5 s, 10 fps) as GIF89a.
+- Two more motion templates in 2.5: "Скан-дрейф" and "Глитч-шторм" (7 templates total), all covered by timeline undo/redo.
 - Export: PNG, JPEG, WebP, 1x-8x nearest-neighbour raster scaling, SVG, black-vector SVG, CMYK plates, project JSON, PNG frame ZIP, deterministic animated GIF (GIF89a, up to 300 frames) and MP4/WebM where supported.
 
 PRIVACY
