@@ -3,7 +3,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "/tmp/tgrmlither-q
 
 const baseURL = process.env.TGRM_BASE_URL || "http://127.0.0.1:4173/";
 const TOUR_SELECTORS = ["#canvaswrap", "#algorithm", "#creativeActions", "#advancedToggle", "#animationDock", "#topExport"];
-const APP_VERSION = "2.12.0";
+const WORKSPACE_TOURS = {
+  presets: ["#presetSearch", "#presetCategories", "#presetGrid", "#savePresetLibrary"],
+  shape: ["#canvaswrap", "#shapeControl", "#topExport"],
+  script: ["#canvaswrap", "#asciiControl", "#topExport"],
+  batch: ["#batchDrop", "#batchConcurrency", "#batchReport"],
+  video: ["#videoOpen", "#videoStage", "#videoExportOffline", "#animationDock"],
+  live: ["#liveStart", "#liveStage", "#liveHint"]
+};
+const APP_VERSION = "2.13.0";
 
 async function openTourFromPalette(page) {
   await page.locator("#commandBtn").click();
@@ -78,6 +86,28 @@ async function walkTour(page, label) {
     await openTourFromPalette(page);
     await walkTour(page, "desktop");
     assert.equal(await page.locator("#animationHelp").evaluate(el => el.open), false, "tour should restore the animation guide after closing");
+
+    // Every workspace has its own tour step set with verified selectors and geometry.
+    for (const [workspace, expectedSelectors] of Object.entries(WORKSPACE_TOURS)) {
+      await page.locator(`.topnav [data-mode="${workspace}"]`).click();
+      await page.waitForFunction(target => document.body.dataset.mode === target, workspace);
+      await page.waitForTimeout(120);
+      await openTourFromPalette(page);
+      const status = await page.evaluate(() => window.__tgrmTourStatus?.());
+      assert.equal(status.mode, workspace, `${workspace} tour should stay in its workspace`);
+      assert.equal(status.total, expectedSelectors.length, `${workspace} tour should expose the expected step count`);
+      for (let step = 0; step < expectedSelectors.length; step++) {
+        await page.waitForTimeout(180);
+        const geometry = await readTourGeometry(page);
+        assert.equal(geometry.status.step, step + 1, `${workspace} tour step ${step + 1} index`);
+        assert.equal(geometry.status.mode, workspace, `${workspace} tour mode should stay stable`);
+        assert.equal(geometry.status.selector, expectedSelectors[step], `${workspace} tour step ${step + 1} should target ${expectedSelectors[step]}`);
+        assertGeometry(geometry, `${workspace} step ${step + 1}`);
+        if (step < expectedSelectors.length - 1) await page.keyboard.press("ArrowRight");
+      }
+      await page.locator("#tourNext").click();
+      await page.waitForFunction(() => window.__tgrmTourStatus?.().active === false && document.querySelector("#tourOverlay").classList.contains("hidden"));
+    }
     await desktop.close();
 
     // Mobile portrait and short landscape: every tour step must stay usable.

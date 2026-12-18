@@ -887,7 +887,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.12.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.13.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -3238,13 +3238,13 @@ async function downloadFrom(page, selector) {
     // Returning users see What's New once after a version bump; a fresh profile stays unobstructed.
     const returningContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const returningPage = await returningContext.newPage();
-    await returningPage.addInitScript(() => { try { localStorage.setItem("tgrmlither-last-seen-version", "2.11.0"); } catch (error) {} });
+    await returningPage.addInitScript(() => { try { localStorage.setItem("tgrmlither-last-seen-version", "2.12.0"); } catch (error) {} });
     await returningPage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
     await returningPage.waitForFunction(() => document.querySelector("#output")?.width > 0);
     await returningPage.waitForFunction(() => !document.querySelector("#whatsNewModal")?.classList.contains("hidden"), null, { timeout: 4000 });
     assert.match(await returningPage.locator("#whatsNewModal").textContent(), /2\.10/, "returning users should see What's New for the new version");
     await returningPage.keyboard.press("Escape");
-    assert.equal(await returningPage.evaluate(() => localStorage.getItem("tgrmlither-last-seen-version")), "2.12.0", "seen version should persist after showing What's New");
+    assert.equal(await returningPage.evaluate(() => localStorage.getItem("tgrmlither-last-seen-version")), "2.13.0", "seen version should persist after showing What's New");
     const returningQuiet = await returningContext.newPage();
     await returningQuiet.goto(baseURL, { waitUntil: "load", timeout: 30000 });
     await returningQuiet.waitForFunction(() => document.querySelector("#output")?.width > 0);

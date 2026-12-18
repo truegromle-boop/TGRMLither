@@ -1,4 +1,4 @@
-TGRMLither Portable v2.12.0
+TGRMLither Portable v2.13.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,7 +10,10 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.12
+HIGHLIGHTS IN 2.13
+- Customizable hotkeys in 2.13: 13 actions can be rebound from the guide ("Настроить клавиши") or command palette; conflicts and browser-reserved combos are rejected, Escape cancels, Backspace clears, reset restores defaults; bindings live in tgrmlither-hotkeys-v1 (localStorage + IndexedDB mirror + backup) and the guide/command palette reflect custom values.
+- Tours for every workspace in 2.13: Presets, Shape Lab, Script Slayer, Batch, Video Lab and Live Camera each have their own verified step sets alongside the 6-step Editor tour; tests/ui-contract.cjs checks geometry for all 7 workspaces.
+- Tests in 2.13: tests/hotkeys.cjs covers rebinding, conflicts, reserved combos, clearing, persistence after reload, palette command, reset and backup round-trip; axe audits the hotkeys modal; PWA cache tgrmlither-v35.
 - Build from src/ in 2.12: the shared renderer lives in src/engine/shared.js, app/styles in src/app/, worker shell in src/worker/; `node tools/build.cjs` produces index.html and processing-worker.js and CI/release verify `--check` freshness plus no duplicated engine functions.
 - Storage in 2.12: user data is mirrored to IndexedDB `tgrmlither-storage-v1` after successful localStorage writes; missing or corrupted records are restored before startup reads (local last-known-good backup keeps priority when present); the theme menu shows storage status and buttons "Постоянное хранилище" (navigator.storage.persist) and "↺ Из IndexedDB" (confirmed manual restore + reload); without IndexedDB the app falls back to localStorage.
 - Tests in 2.12: tests/storage-idb.cjs covers mirror writes, missing/corrupted workspace recovery, storage UI, persist request, manual restore and no-IndexedDB fallback; CI runs build --check and storage tests.

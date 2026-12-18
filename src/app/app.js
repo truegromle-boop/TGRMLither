@@ -6,7 +6,7 @@ const __tgrmIdbHydration=await tgrmHydrateStorageFromIndexedDB();
 // Captured before any top-level code saves defaults: distinguishes a fresh profile from an existing user.
 const HAD_PRIOR_PROFILE=(()=>{try{return __tgrmIdbHydration.restored>0||Object.keys(localStorage).some(key=>key.startsWith("tgrmlither")||key.startsWith("ditherlab"))}catch(error){return false}})();
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const APP_VERSION="2.12.0";
+const APP_VERSION="2.13.0";
 let standaloneHtmlTemplate="";
 const resourceMetrics={
  scratchCanvasesCreated:0,scratchCanvasesReleased:0,scratchPixelsReleased:0,sourceCanvasesReleased:0,
@@ -90,7 +90,7 @@ function closeImageBitmap(bitmap,{late=false}={}){
 const USER_DATA_STORAGE_KEYS=[
  "tgrmlithering-workspaces","ditherlab-presets","tgrmlither-palette-library",
  "tgrmlither-shape-presets","ditherlab-colors","tgrmlither-built-in-palette-overrides",
- "tgrmlither-favorite-algorithms","tgrmlither-theme","tgrmlither-shell","tgrmlither-inspector-level","tgrmlither-animation","tgrmlither-preview-behaviour","tgrmlither-palette-locks","tgrmlither-effect-locks"
+ "tgrmlither-favorite-algorithms","tgrmlither-theme","tgrmlither-shell","tgrmlither-inspector-level","tgrmlither-animation","tgrmlither-preview-behaviour","tgrmlither-palette-locks","tgrmlither-effect-locks","tgrmlither-hotkeys-v1"
 ];
 const USER_DATA_STORAGE_KEY_SET=new Set(USER_DATA_STORAGE_KEYS);
 const STORAGE_BACKUP_PREFIX="tgrmlither-backup-v1:";
@@ -553,6 +553,10 @@ function normaliseBackupEntry(key,value){
  if(key==="tgrmlither-inspector-level"){
   if(!["basic","advanced"].includes(value))throw Error("Некорректный уровень настроек");
   return value;
+ }
+ if(key==="tgrmlither-hotkeys-v1"){
+  if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Некорректные горячие клавиши");
+  return {version:1,bindings:normaliseHotkeyBindings(value.bindings&&typeof value.bindings==="object"&&!Array.isArray(value.bindings)?value.bindings:value)};
  }
  throw Error("Неизвестный раздел резервной копии");
 }
@@ -4035,23 +4039,230 @@ function quickStartComplete(step){
 }
 function quickStartDismiss(){if(!quickStart)return;clearTimeout(quickStartHideTimer);quickStart.dismissed=true;persistQuickStartState();quickStartRender()}
 function quickStartShow(){clearTimeout(quickStartHideTimer);quickStart={dismissed:false,done:{image:false,style:false,export:false}};persistQuickStartState();quickStartRender()}
-const LAST_SEEN_VERSION_KEY="tgrmlither-last-seen-version";
-const TOUR_STEPS=[
- {selector:"#canvaswrap",title:"Холст и результат",text:"Здесь появляется обработанный кадр. Демо уже открыто — нажмите «Загрузить», перетащите файл или вставьте изображение из буфера (Ctrl+V)."},
- {selector:"#algorithm",title:"Алгоритм и подсказка",text:"71 режим: диффузии, ordered (Bayer, Blue Noise 64×64), паттерны, глитч и специальные. Под списком — простое объяснение активного режима; поиск и ★ держат любимые под рукой."},
- {selector:"#creativeActions",title:"Случайный стиль и настройки",text:"«⤨ Случайный стиль» подбирает алгоритм, палитру и эффекты, «Случайные настройки» меняют параметры. Замки эффектов сохраняют то, что уже нравится."},
- {selector:"#advancedToggle",title:"Дополнительно",text:"Здесь параметры каждого эффекта, OKLab и линейная диффузия, печать в точных миллиметрах и вышивка. Основные настройки остаются в инспекторе справа."},
- {selector:"#animationDock",title:"Animation Studio",text:"Ключевые кадры, шаблоны движения, «⤨ Случайная анимация» и встроенный гайд «Как работает анимация? 3 шага». Space запускает и останавливает воспроизведение."},
- {selector:"#topExport",title:"Экспорт",text:"PNG, JPEG, WebP, SVG, PDF/печать, вышивка, GIF, ZIP кадров и MP4/WebM. Ctrl+E открывает окно экспорта, а Ctrl+K — командную палитру."}
+const HOTKEYS_STORAGE_KEY="tgrmlither-hotkeys-v1";
+const HOTKEY_ACTIONS=[
+ {id:"openImage",label:"Открыть изображение",group:"Файл",defaults:["Ctrl+KeyO"]},
+ {id:"saveProject",label:"Сохранить проект JSON",group:"Файл",defaults:["Ctrl+KeyS"]},
+ {id:"exportDialog",label:"Открыть окно экспорта",group:"Файл",defaults:["Ctrl+KeyE"]},
+ {id:"commandPalette",label:"Командная палитра",group:"Навигация",defaults:["Ctrl+KeyK"]},
+ {id:"undo",label:"Отменить действие",group:"Правка",defaults:["Ctrl+KeyZ"]},
+ {id:"redo",label:"Повторить действие",group:"Правка",defaults:["Ctrl+Shift+KeyZ","Ctrl+KeyY"]},
+ {id:"toggleOriginal",label:"Оригинал / результат (Редактор)",group:"Редактор",defaults:["KeyV"]},
+ {id:"compareToggle",label:"Сравнение до / после (Редактор)",group:"Редактор",defaults:["KeyC"]},
+ {id:"prevAlgorithm",label:"Предыдущий алгоритм",group:"Редактор",defaults:["BracketLeft"]},
+ {id:"nextAlgorithm",label:"Следующий алгоритм",group:"Редактор",defaults:["BracketRight"]},
+ {id:"playAnimation",label:"Воспроизвести / остановить анимацию",group:"Анимация",defaults:["Space"]},
+ {id:"exportGif",label:"Скачать GIF из текущей шкалы",group:"Анимация",defaults:["KeyG"]},
+ {id:"openHelp",label:"Открыть гид",group:"Справка",defaults:["Shift+Slash"]}
 ];
-let tourState=null,tourRestore=null,tourLastFocus=null;
+const HOTKEY_MODIFIER_CODES=new Set(["ControlLeft","ControlRight","ShiftLeft","ShiftRight","AltLeft","AltRight","MetaLeft","MetaRight","OSLeft","OSRight"]);
+const HOTKEY_RESERVED=new Set(["Ctrl+KeyR","Ctrl+KeyW","Ctrl+KeyT","Ctrl+KeyN","Ctrl+KeyL","Ctrl+KeyP","Ctrl+KeyF","Ctrl+KeyD","Ctrl+KeyH","Ctrl+KeyJ","Ctrl+KeyU","Ctrl+KeyI","Ctrl+Shift+KeyW","Ctrl+Shift+KeyT","Ctrl+Shift+KeyN","Ctrl+Shift+KeyQ","F5","F11","F12","Tab","Shift+Tab"]);
+let hotkeyBindings=null,hotkeyCaptureId="";
+function normaliseHotkeyCombo(value){
+ if(typeof value!=="string"||!value.trim())return "";
+ const parts=value.split("+").map(part=>part.trim()).filter(Boolean);
+ if(!parts.length||parts.length>4)return "";
+ const mods=new Set();let code="";
+ for(const part of parts){
+  if(["Ctrl","Alt","Shift"].includes(part))mods.add(part);
+  else if(/^(Key[A-Z]|Digit[0-9]|F([1-9]|1[0-2])|BracketLeft|BracketRight|Slash|Backslash|Comma|Period|Semicolon|Quote|Backquote|Minus|Equal|Space|Numpad[0-9]|Arrow(Left|Right|Up|Down))$/.test(part))code=part;
+  else return "";
+ }
+ if(!code)return "";
+ return [...["Ctrl","Alt","Shift"].filter(mod=>mods.has(mod)),code].join("+");
+}
+function isReservedHotkey(combo){return !combo||HOTKEY_RESERVED.has(combo)}
+function normaliseHotkeyBindings(raw){
+ const out={},used=new Set();
+ for(const action of HOTKEY_ACTIONS){
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)||!Object.prototype.hasOwnProperty.call(raw,action.id))continue;
+  const value=raw[action.id],list=Array.isArray(value)?value:[value],combos=[];
+  for(const item of list){
+   const combo=normaliseHotkeyCombo(item);if(!combo||isReservedHotkey(combo)||combos.includes(combo)||used.has(combo))continue;
+   combos.push(combo);used.add(combo);
+  }
+  out[action.id]=combos;
+ }
+ for(const action of HOTKEY_ACTIONS){
+  if(Object.prototype.hasOwnProperty.call(out,action.id))continue;
+  const combos=[];
+  for(const item of action.defaults){
+   const combo=normaliseHotkeyCombo(item);if(!combo||isReservedHotkey(combo)||combos.includes(combo)||used.has(combo))continue;
+   combos.push(combo);used.add(combo);
+  }
+  out[action.id]=combos;
+ }
+ return out;
+}
+function hotkeyCombos(id){return Array.isArray(hotkeyBindings?.[id])?hotkeyBindings[id]:[]}
+function hotkeyTokenLabel(token){
+ const labels={BracketLeft:"[",BracketRight:"]",Slash:"/",Backslash:"\\",Comma:",",Period:".",Semicolon:";",Quote:"'",Backquote:"`",Minus:"-",Equal:"=",Space:"Space",ArrowLeft:"←",ArrowRight:"→",ArrowUp:"↑",ArrowDown:"↓"};
+ if(labels[token])return labels[token];
+ if(/^Key[A-Z]$/.test(token))return token.slice(3);
+ if(/^Digit[0-9]$/.test(token))return token.slice(5);
+ if(/^Numpad[0-9]$/.test(token))return "Num"+token.slice(6);
+ return token;
+}
+function hotkeyLabel(combo){return combo?combo.split("+").map(hotkeyTokenLabel).join("+"):"Не назначено"}
+function hotkeyCombosLabel(id){const combos=hotkeyCombos(id);return combos.length?combos.map(hotkeyLabel).join(" / "):"Не назначено"}
+function findHotkeyConflict(combo,excludeId){for(const action of HOTKEY_ACTIONS){if(action.id!==excludeId&&hotkeyCombos(action.id).includes(combo))return action.id}return ""}
+function hotkeyActionForCombo(combo){if(!combo)return "";for(const action of HOTKEY_ACTIONS)if(hotkeyCombos(action.id).includes(combo))return action.id;return ""}
+function keyCodeFromEvent(e){
+ if(e.code)return e.code;
+ const key=e.key;
+ if(key==="?")return "Slash";
+ if(typeof key==="string"&&key.length===1){
+  if(/[a-z]/i.test(key))return "Key"+key.toUpperCase();
+  if(/[0-9]/.test(key))return "Digit"+key;
+  const punctuation={"[":"BracketLeft","]":"BracketRight","/":"Slash"," ":"Space",",":"Comma",".":"Period",";":"Semicolon","'":"Quote","`":"Backquote","-":"Minus","=":"Equal","\\":"Backslash"};
+  if(punctuation[key])return punctuation[key];
+ }
+ const named={Escape:"Escape",Enter:"Enter",Tab:"Tab",Backspace:"Backspace",Delete:"Delete",ArrowLeft:"ArrowLeft",ArrowRight:"ArrowRight",ArrowUp:"ArrowUp",ArrowDown:"ArrowDown"};
+ return named[key]||"";
+}
+function comboFromKeyboardEvent(e){
+ const code=keyCodeFromEvent(e);
+ if(!code||HOTKEY_MODIFIER_CODES.has(code))return "";
+ let shift=!!e.shiftKey;
+ if(!e.code&&e.key==="?")shift=true;
+ const mods=[];
+ if(e.ctrlKey||e.metaKey)mods.push("Ctrl");
+ if(e.altKey)mods.push("Alt");
+ if(shift)mods.push("Shift");
+ return [...mods,code].join("+");
+}
+function persistHotkeys(){return store(HOTKEYS_STORAGE_KEY,{version:1,bindings:hotkeyBindings})}
+function setHotkeyStatus(message,isError=false){const node=$("hotkeyStatus");if(!node)return;node.textContent=message||"";node.classList.toggle("is-error",!!isError)}
+function renderHelpHotkeys(){
+ const container=$("helpKeys");if(!container)return;container.textContent="";
+ for(const action of HOTKEY_ACTIONS){
+  const span=document.createElement("span"),combos=hotkeyCombos(action.id);
+  if(combos.length){
+   combos.forEach((combo,index)=>{
+    if(index)span.append(" / ");
+    const kbd=document.createElement("kbd");kbd.textContent=hotkeyLabel(combo);span.append(kbd);
+   });
+   span.append(" "+action.label);
+  }else span.textContent=action.label+" — не назначено";
+  container.append(span);
+ }
+ const esc=document.createElement("span"),escKbd=document.createElement("kbd");escKbd.textContent="Esc";esc.append(escKbd," закрыть окно");container.append(esc);
+}
+function renderHotkeysList(){
+ const list=$("hotkeysList");if(!list)return;list.textContent="";
+ for(const action of HOTKEY_ACTIONS){
+  const row=document.createElement("div");row.className="hotkey-row";
+  const label=document.createElement("div");label.className="hotkey-label";label.textContent=action.label;
+  const group=document.createElement("small");group.textContent=action.group;label.append(group);
+  const button=document.createElement("button");button.type="button";button.className="btn sm hotkey-binding";button.dataset.hotkeyAction=action.id;
+  const capturing=hotkeyCaptureId===action.id;button.classList.toggle("is-capturing",capturing);
+  button.textContent=capturing?"Нажмите комбинацию…":hotkeyCombosLabel(action.id);button.setAttribute("aria-pressed",String(capturing));
+  button.setAttribute("aria-label",capturing?`Ожидание комбинации для «${action.label}». Esc — отмена.`:`Сочетание для «${action.label}»: ${hotkeyCombosLabel(action.id)}. Нажмите, чтобы изменить.`);
+  button.onclick=()=>beginHotkeyCapture(action.id);
+  row.append(label,button);list.append(row);
+ }
+}
+function focusHotkeyButton(id,preventScroll=false){const button=$("hotkeysList")?.querySelector(`[data-hotkey-action="${id}"]`);if(button)try{button.focus({preventScroll})}catch(error){}}
+function beginHotkeyCapture(id){
+ const action=HOTKEY_ACTIONS.find(item=>item.id===id);if(!action)return;
+ hotkeyCaptureId=id;renderHotkeysList();setHotkeyStatus(`Нажмите новую комбинацию для «${action.label}». Esc — отмена, Backspace — очистить.`);focusHotkeyButton(id,true);
+}
+function applyHotkeyBinding(id,combos){
+ const action=HOTKEY_ACTIONS.find(item=>item.id===id);if(!action)return false;
+ const previous=JSON.parse(JSON.stringify(hotkeyBindings));
+ hotkeyBindings={...hotkeyBindings,[id]:combos.slice()};
+ if(!persistHotkeys()){hotkeyBindings=previous;setHotkeyStatus("Не удалось сохранить раскладку клавиш.",true);return false}
+ hotkeyCaptureId="";renderHotkeysList();renderHelpHotkeys();
+ setHotkeyStatus(combos.length?`Сохранено: «${action.label}» → ${hotkeyLabel(combos[0])}`:`«${action.label}» очищено.`);
+ focusHotkeyButton(id,true);return true;
+}
+function handleHotkeyCaptureKey(e){
+ e.preventDefault();e.stopPropagation();
+ if(!hotkeyCaptureId)return;
+ const action=HOTKEY_ACTIONS.find(item=>item.id===hotkeyCaptureId);if(!action){hotkeyCaptureId="";return}
+ if(e.key==="Escape"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){
+  const id=hotkeyCaptureId;hotkeyCaptureId="";renderHotkeysList();setHotkeyStatus("Переназначение отменено.");focusHotkeyButton(id,true);return;
+ }
+ if((e.key==="Backspace"||e.key==="Delete")&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){applyHotkeyBinding(action.id,[]);return}
+ if(HOTKEY_MODIFIER_CODES.has(e.code))return;
+ const combo=comboFromKeyboardEvent(e);if(!combo)return;
+ if(isReservedHotkey(combo)){setHotkeyStatus(`Комбинация ${hotkeyLabel(combo)} занята браузером — выберите другую.`,true);return}
+ const conflictId=findHotkeyConflict(combo,action.id);
+ if(conflictId){const other=HOTKEY_ACTIONS.find(item=>item.id===conflictId);setHotkeyStatus(`Комбинация ${hotkeyLabel(combo)} уже назначена действию «${other?.label||conflictId}». Выберите другую.`,true);return}
+ applyHotkeyBinding(action.id,[combo]);
+}
+function resetHotkeys(){
+ if(typeof confirm==="function"&&!confirm("Сбросить все горячие клавиши к значениям по умолчанию?"))return;
+ const previous=JSON.parse(JSON.stringify(hotkeyBindings));
+ hotkeyBindings=normaliseHotkeyBindings(null);
+ if(!persistHotkeys()){hotkeyBindings=previous;setHotkeyStatus("Не удалось сохранить раскладку клавиш.",true);return}
+ hotkeyCaptureId="";renderHotkeysList();renderHelpHotkeys();setHotkeyStatus("Горячие клавиши сброшены по умолчанию.");
+}
+function openHotkeysModal(){
+ hotkeyCaptureId="";$("hotkeysModal")?.classList.remove("hidden");renderHotkeysList();setHotkeyStatus("Выберите действие и нажмите на его сочетание, чтобы переназначить.");
+ try{$("hotkeysClose")?.focus({preventScroll:true})}catch(error){}
+}
+function closeHotkeysModal(){hotkeyCaptureId="";$("hotkeysModal")?.classList.add("hidden")}
+function initHotkeys(){
+ const stored=loadStore(HOTKEYS_STORAGE_KEY,null);
+ const source=stored&&typeof stored==="object"&&!Array.isArray(stored)?(stored.bindings&&typeof stored.bindings==="object"&&!Array.isArray(stored.bindings)?stored.bindings:stored):null;
+ hotkeyBindings=normaliseHotkeyBindings(source);renderHelpHotkeys();renderHotkeysList();
+ const bind=(id,fn)=>{const node=$(id);if(node)node.onclick=fn};
+ bind("helpHotkeys",()=>{closeHelpModal();openHotkeysModal()});
+ bind("hotkeysClose",closeHotkeysModal);bind("hotkeysDone",closeHotkeysModal);bind("hotkeysReset",resetHotkeys);
+ $("hotkeysModal")?.addEventListener("click",event=>{if(event.target===$("hotkeysModal"))closeHotkeysModal()});
+}
+const LAST_SEEN_VERSION_KEY="tgrmlither-last-seen-version";
+const TOUR_STEP_SETS={
+ editor:[
+  {selector:"#canvaswrap",title:"Холст и результат",text:"Здесь появляется обработанный кадр. Демо уже открыто — нажмите «Загрузить», перетащите файл или вставьте изображение из буфера (Ctrl+V)."},
+  {selector:"#algorithm",title:"Алгоритм и подсказка",text:"71 режим: диффузии, ordered (Bayer, Blue Noise 64×64), паттерны, глитч и специальные. Под списком — простое объяснение активного режима; поиск и ★ держат любимые под рукой."},
+  {selector:"#creativeActions",title:"Случайный стиль и настройки",text:"«⤨ Случайный стиль» подбирает алгоритм, палитру и эффекты, «Случайные настройки» меняют параметры. Замки эффектов сохраняют то, что уже нравится."},
+  {selector:"#advancedToggle",title:"Дополнительно",text:"Здесь параметры каждого эффекта, OKLab и линейная диффузия, печать в точных миллиметрах и вышивка. Основные настройки остаются в инспекторе справа."},
+  {selector:"#animationDock",title:"Animation Studio",text:"Ключевые кадры, шаблоны движения, «⤨ Случайная анимация» и встроенный гайд «Как работает анимация? 3 шага». Space запускает и останавливает воспроизведение."},
+  {selector:"#topExport",title:"Экспорт",text:"PNG, JPEG, WebP, SVG, PDF/печать, вышивка, GIF, ZIP кадров и MP4/WebM. Ctrl+E открывает окно экспорта, а Ctrl+K — командную палитру."}
+ ],
+ presets:[
+  {selector:"#presetSearch",title:"Поиск по образам",text:"Ищите пресеты по стилю, тегу или названию. Рядом — категории, сохранение своего пресета и обмен JSON."},
+  {selector:"#presetCategories",title:"Категории",text:"Дизеринг, ретро, глитч, принт, цвет и ASCII помогают быстро сузить выбор."},
+  {selector:"#presetGrid",title:"24 кураторских пресета",text:"Клик по карточке применяет образ и открывает его в Редакторе — дальше можно донастроить алгоритм, палитру и эффекты."},
+  {selector:"#savePresetLibrary",title:"Свой пресет",text:"Сохраните текущие настройки в библиотеку, чтобы вернуться к ним позже или поделиться JSON."}
+ ],
+ shape:[
+  {selector:"#canvaswrap",title:"Shape Lab",text:"Холст показывает узор из фигур: результат обновляется сразу при изменении полос, форм и распределения."},
+  {selector:"#shapeControl",title:"Shape Shifter",text:"Четыре тональные полосы, формы, цвета, поворот, импорт SVG-контура и обмен кодами TGRMSHAPE1."},
+  {selector:"#topExport",title:"Экспорт",text:"Сохраните результат в PNG/JPEG/WebP/SVG, проект или анимированный GIF."}
+ ],
+ script:[
+  {selector:"#canvaswrap",title:"Script Slayer",text:"Изображение собирается из символов выбранного набора; холст обновляется сразу."},
+  {selector:"#asciiControl",title:"Набор и глубина",text:"48 наборов символов, свои символы, глубина, размер ячейки, цвет, Neo Glow и прозрачный фон."},
+  {selector:"#topExport",title:"Экспорт",text:"Скачайте TXT, PNG/WebP или запишите ASCII-анимацию в WebM."}
+ ],
+ batch:[
+  {selector:"#batchDrop",title:"Пакетная обработка",text:"Перетащите до 500 изображений или выберите файлы — все обработаются текущими настройками локально."},
+  {selector:"#batchConcurrency",title:"Параллельность и формат",text:"PNG/JPEG/WebP, качество, масштаб, префикс/суффикс имён и 1/2/4 параллельных задачи с сохранением порядка."},
+  {selector:"#batchReport",title:"ZIP и отчёт",text:"Скачайте все результаты одним ZIP или текстовый отчёт TXT с итогами и причинами ошибок по каждому файлу."}
+ ],
+ video:[
+  {selector:"#videoOpen",title:"Открыть видео",text:"Загрузите MP4/WebM/MOV — обработка ограничена 2,4 Мп на кадр и идёт локально в браузере."},
+  {selector:"#videoStage",title:"Кадр за кадром",text:"Таймлайн, перемотка и живой предпросмотр работают через Worker или основной поток."},
+  {selector:"#videoExportOffline",title:"Offline-экспорт со звуком",text:"«↓ MP4/WebM» рендерит кадры по фиксированному FPS через WebCodecs и добавляет звук AAC/Opus, когда доступен AudioEncoder."},
+  {selector:"#animationDock",title:"Animation Studio в видео",text:"Ключевые кадры, кривые и осцилляторы применяются к кадрам по времени видео; «↓ GIF» сохраняет короткий клип."}
+ ],
+ live:[
+  {selector:"#liveStart",title:"Включить камеру",text:"Разрешение запрашивается только по нажатию; поток обрабатывается локально и никуда не отправляется."},
+  {selector:"#liveStage",title:"Живой дизеринг",text:"Меняйте алгоритм, палитру и эффекты справа — изменения применяются к потоку сразу; доступны зеркало, снимок в Редактор, WebM и GIF."},
+  {selector:"#liveHint",title:"FPS и адаптивное качество",text:"Бейдж в строке состояния показывает реальный FPS и размер обработки. При просадке ниже 15 fps качество снижается автоматически (100/75/55/40/28%), при 21+ fps возвращается."}
+ ]
+};
+let tourSteps=TOUR_STEP_SETS.editor,tourMode="editor",tourState=null,tourRestore=null,tourLastFocus=null;
 function tourStatus(){
- const step=tourState?TOUR_STEPS[tourState.index]:null;
- return {active:!!tourState,step:tourState?tourState.index+1:0,total:TOUR_STEPS.length,title:step?.title||"",selector:step?.selector||""};
+ const step=tourState?tourSteps[tourState.index]:null;
+ return {active:!!tourState,step:tourState?tourState.index+1:0,total:tourSteps.length,mode:tourMode,title:step?.title||"",selector:step?.selector||""};
 }
 function tourPosition(){
  if(!tourState)return;
- const step=TOUR_STEPS[tourState.index],spot=$("tourSpot"),card=$("tourCard");if(!step||!spot||!card)return;
+ const step=tourSteps[tourState.index],spot=$("tourSpot"),card=$("tourCard");if(!step||!spot||!card)return;
  const vw=window.innerWidth,vh=window.innerHeight,target=document.querySelector(step.selector),rect=target?target.getBoundingClientRect():null;
  const visible=!!rect&&rect.width>2&&rect.height>2&&rect.bottom>0&&rect.top<vh&&rect.right>0&&rect.left<vw;
  if(!visible){spot.style.display="none";card.style.left=Math.max(12,Math.round((vw-card.offsetWidth)/2))+"px";card.style.top=Math.max(12,Math.round((vh-card.offsetHeight)/2))+"px";return}
@@ -4065,34 +4276,36 @@ function tourPosition(){
 }
 function tourSetStep(index){
  if(!tourState)return;
- const next=Math.max(0,Math.min(TOUR_STEPS.length-1,index));tourState.index=next;
- const step=TOUR_STEPS[next];
- $("tourProgress").textContent="Шаг "+(next+1)+" / "+TOUR_STEPS.length;$("tourTitle").textContent=step.title;$("tourText").textContent=step.text;
- $("tourPrev").disabled=next===0;$("tourNext").textContent=next===TOUR_STEPS.length-1?"Готово ✓":"Далее →";
+ const next=Math.max(0,Math.min(tourSteps.length-1,index));tourState.index=next;
+ const step=tourSteps[next];
+ $("tourProgress").textContent="Шаг "+(next+1)+" / "+tourSteps.length;$("tourTitle").textContent=step.title;$("tourText").textContent=step.text;
+ $("tourPrev").disabled=next===0;$("tourNext").textContent=next===tourSteps.length-1?"Готово ✓":"Далее →";
  const target=document.querySelector(step.selector);if(target)try{target.scrollIntoView({block:"center",inline:"nearest",behavior:"auto"})}catch(error){}
  tourPosition();requestAnimationFrame(tourPosition);
  const nextButton=$("tourNext");try{nextButton.focus({preventScroll:true})}catch(error){}
 }
 function startTour(){
  if(tourState)return;
- closeHelpModal();closeWhatsNew();
- if(mode!=="editor")setMode("editor");
+ closeHelpModal();closeWhatsNew();closeHotkeysModal();
+ tourMode=Object.prototype.hasOwnProperty.call(TOUR_STEP_SETS,mode)?mode:"editor";tourSteps=TOUR_STEP_SETS[tourMode];
+ const usesAnimationDock=tourSteps.some(step=>step.selector==="#animationDock");
  const dock=$("animationDock"),help=$("animationHelp"),toggle=$("animationDockToggle");
- tourRestore={collapsed:!!dock?.classList.contains("is-collapsed"),helpOpen:!!help?.open};
- if(tourRestore.collapsed&&toggle)toggle.click();
- if(help)help.open=true;
- const active=document.activeElement;tourLastFocus=active&&active!==document.body&&!active.closest?.("#helpModal,#whatsNewModal")?active:($("helpBtn")||null);
+ tourRestore={animated:usesAnimationDock,collapsed:usesAnimationDock&&!!dock?.classList.contains("is-collapsed"),helpOpen:usesAnimationDock&&!!help?.open};
+ if(usesAnimationDock&&tourRestore.collapsed&&toggle)toggle.click();
+ if(usesAnimationDock&&help)help.open=true;
+ const active=document.activeElement;tourLastFocus=active&&active!==document.body&&!active.closest?.("#helpModal,#whatsNewModal,#hotkeysModal")?active:($("helpBtn")||null);
  tourState={index:-1};$("tourOverlay").classList.remove("hidden");tourSetStep(0);
 }
 function tourClose(){
  if(!tourState)return;
  $("tourOverlay").classList.add("hidden");tourState=null;
  const dock=$("animationDock"),toggle=$("animationDockToggle"),help=$("animationHelp");
- if(tourRestore){if(tourRestore.collapsed&&dock&&!dock.classList.contains("is-collapsed")&&toggle)toggle.click();if(help)help.open=tourRestore.helpOpen}
+ if(tourRestore&&tourRestore.animated){if(tourRestore.collapsed&&dock&&!dock.classList.contains("is-collapsed")&&toggle)toggle.click();if(help)help.open=tourRestore.helpOpen}
  tourRestore=null;
  if(tourLastFocus&&document.contains(tourLastFocus))try{tourLastFocus.focus({preventScroll:true})}catch(error){}
  tourLastFocus=null;
 }
+
 let whatsNewUnseen=false;
 function updateHelpNewsBadge(){
  const button=$("helpBtn");if(!button)return;
@@ -4114,7 +4327,7 @@ function initWhatsNewAndTour(){
  bind("whatsNewTour",()=>{closeWhatsNew();startTour()});
  bind("tourSkip",tourClose);
  bind("tourPrev",()=>{if(tourState)tourSetStep(tourState.index-1)});
- bind("tourNext",()=>{if(!tourState)return;if(tourState.index>=TOUR_STEPS.length-1)tourClose();else tourSetStep(tourState.index+1)});
+ bind("tourNext",()=>{if(!tourState)return;if(tourState.index>=tourSteps.length-1)tourClose();else tourSetStep(tourState.index+1)});
  $("whatsNewModal")?.addEventListener("click",event=>{if(event.target===$("whatsNewModal"))closeWhatsNew()});
  window.addEventListener("resize",()=>{if(tourState)tourPosition()});
  window.addEventListener("scroll",()=>{if(tourState)tourPosition()},true);
@@ -4157,20 +4370,21 @@ function applyPaletteChoice(key){
 function buildCommandItems(){
  const items=[];
  const add=(group,label,hint,glyph,keywords,run)=>items.push({group,label,hint,glyph,keywords:keywords||"",search:(group+" "+label+" "+hint+" "+(keywords||"")).toLocaleLowerCase(),run});
- add("Действия","Загрузить изображение","Ctrl+O","▣","open image upload file загрузить файл открыть",()=>openImage());
- add("Действия","Открыть окно экспорта","Ctrl+E","↓","export save download экспорт скачать",()=>openExportModal());
- add("Действия","Сохранить проект JSON","Ctrl+S","↓","project save json проект сохранить",()=>project());
+ add("Действия","Загрузить изображение",hotkeyCombosLabel("openImage"),"▣","open image upload file загрузить файл открыть",()=>openImage());
+ add("Действия","Открыть окно экспорта",hotkeyCombosLabel("exportDialog"),"↓","export save download экспорт скачать",()=>openExportModal());
+ add("Действия","Сохранить проект JSON",hotkeyCombosLabel("saveProject"),"↓","project save json проект сохранить",()=>project());
  add("Действия","Случайный стиль","Алгоритм, палитра и эффекты","⤨","random style случайный стиль рандом",()=>$("randomize").click());
  add("Действия","Случайные настройки","Параметры и интенсивность эффектов","⇄","shuffle random settings случайные настройки",()=>$("shuffle").click());
  add("Действия","Скопировать ссылку на стиль","Только настройки, без изображения","↗","share link recipe ссылка поделиться рецепт",()=>shareRecipeLink());
- add("Действия","Сравнить до / после","Горячая клавиша C","↔","compare before after сравнение до после",()=>{if(mode!=="editor")setMode("editor");$("compareToggle").click()});
- add("Действия","Показать оригинал","Горячая клавиша V","◉","original before оригинал",()=>{if(mode!=="editor")setMode("editor");$("toggleOriginal").click()});
+ add("Действия","Сравнить до / после","Горячая клавиша "+hotkeyCombosLabel("compareToggle"),"↔","compare before after сравнение до после",()=>{if(mode!=="editor")setMode("editor");$("compareToggle").click()});
+ add("Действия","Показать оригинал","Горячая клавиша "+hotkeyCombosLabel("toggleOriginal"),"◉","original before оригинал",()=>{if(mode!=="editor")setMode("editor");$("toggleOriginal").click()});
  add("Действия","Скачать автономный HTML","Офлайн-файл одним документом","↓","offline standalone html офлайн автономный",()=>saveStandalone());
  add("Действия","Показать быстрый старт","3 шага до первого результата","★","quickstart onboarding старт обучение быстрый старт",()=>quickStartShow());
  add("Действия","Случайная анимация","Шаблон, длительность, FPS и параметры","⤨","random animation анимация случайные настройки",()=>{if(!ANIMATION_MODES.includes(mode))setMode("editor");animationRandomize()});
  add("Действия","Как работает анимация","3 шага и подсказки","?","animation help анимация помощь как работает",()=>openAnimationHelp());
- add("Действия","Интерактивный тур","6 шагов с подсказками по студии","◎","tour тур экскурсия обучение подсказки",()=>startTour());
+ add("Действия","Интерактивный тур","Пошаговая экскурсия по текущему пространству","◎","tour тур экскурсия обучение подсказки",()=>startTour());
  add("Действия","Что нового","Изменения последних версий","✦","whats new что нового обновления changelog",()=>openWhatsNew());
+ add("Действия","Настроить горячие клавиши","Переназначить сочетания","⌨","hotkeys keyboard клавиши настройка переназначить",()=>openHotkeysModal());
  add("Действия","Гид и горячие клавиши","Справка по студии","?","help guide гид справка клавиши",()=>openHelpModal());
  for(const [key,label,hint,glyph] of WORKSPACE_COMMANDS)add("Рабочие пространства",label,hint,glyph,key+" workspace пространство",()=>{setMode(key);say("Пространство: "+label)});
  for(const p of [...presets,...custom]){
@@ -4432,9 +4646,10 @@ let stage=$("stage");
  document.addEventListener("dragover",e=>{if(Array.from(e.dataTransfer?.types||[]).includes("Files"))e.preventDefault()});
  document.addEventListener("drop",e=>{if(Array.from(e.dataTransfer?.types||[]).includes("Files"))e.preventDefault()});
 $("modalCancel").onclick=()=>$("modal").classList.add("hidden");$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").classList.add("hidden")};document.addEventListener("keydown",e=>{
+ if(hotkeyCaptureId){handleHotkeyCaptureKey(e);return}
  if(tourState){
   if(e.key==="Escape"){e.preventDefault();tourClose();return}
-  if(e.key==="ArrowRight"){e.preventDefault();if(tourState.index>=TOUR_STEPS.length-1)tourClose();else tourSetStep(tourState.index+1);return}
+  if(e.key==="ArrowRight"){e.preventDefault();if(tourState.index>=tourSteps.length-1)tourClose();else tourSetStep(tourState.index+1);return}
   if(e.key==="ArrowLeft"){e.preventDefault();if(tourState.index>0)tourSetStep(tourState.index-1);return}
   if(e.key==="Tab"){
    const focusables=[...$("tourOverlay").querySelectorAll("button:not([disabled])")];
@@ -4443,32 +4658,38 @@ $("modalCancel").onclick=()=>$("modal").classList.add("hidden");$("modal").oncli
   }
   return;
  }
- if(e.key==="Escape"){closeWhatsNew()}
- const key=e.key.toLowerCase(),code=e.code||"",target=e.target,textEditing=target?.isContentEditable||(target?.matches?.("input,textarea")&&["text","search","url","email","password","number"].includes(String(target.type||"").toLowerCase())),interactive=!!target?.closest?.("input,select,textarea,button,summary,a,[contenteditable='true'],[role='button']");
- const letter=name=>code==="Key"+name||(!code&&key===name.toLowerCase());
- if((e.ctrlKey||e.metaKey)&&letter("O")){e.preventDefault();openImage();return}
- if((e.ctrlKey||e.metaKey)&&!e.altKey&&(letter("K")||key==="k")){e.preventDefault();toggleCommandPalette();return}
- if((e.ctrlKey||e.metaKey)&&!textEditing&&!e.altKey&&letter("S")){e.preventDefault();project();return}
- if((e.ctrlKey||e.metaKey)&&!textEditing&&!e.altKey&&letter("E")){e.preventDefault();openExportModal();return}
- if((e.ctrlKey||e.metaKey)&&!textEditing&&letter("Z")){e.preventDefault();if(e.shiftKey)redoAction();else undoAction();return}
- if((e.ctrlKey||e.metaKey)&&!textEditing&&letter("Y")){e.preventDefault();redoAction();return}
- if(e.key==="Escape"){$("modal").classList.add("hidden");closeExportModal();closeHelpModal();closeCommandPalette();closeWhatsNew();if($("themeMenu")?.open)$("themeMenu").open=false;return}
- const animationFocus=!!target?.closest?.("#animationDock");
- if(animationFocus&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!textEditing&&!$("animationDock").classList.contains("hidden")){
-  if(letter("C")&&animationSelectedKeys.length){e.preventDefault();animationCopySelectedKeys();return}
-  if(letter("V")&&animationKeyClipboard&&animationKeyClipboard.length){e.preventDefault();animationPasteKeys();return}
-  if(letter("D")&&animationSelectedKeys.length){e.preventDefault();animationDuplicateSelectedKeys();return}
+ if(e.key==="Escape"){
+  $("modal").classList.add("hidden");closeExportModal();closeHelpModal();closeHotkeysModal();closeCommandPalette();closeWhatsNew();
+  const activeMenu=document.querySelector("#themeMenu[open]");if(activeMenu)activeMenu.open=false;
+  return;
  }
- if(e.ctrlKey||e.metaKey||e.altKey||textEditing)return;
- if((e.key==="?"||(code==="Slash"&&e.shiftKey))&&!interactive){e.preventDefault();toggleHelpModal();return}
- const modalOpen=!$("helpModal").classList.contains("hidden")||!$("exportModal").classList.contains("hidden")||!$("modal").classList.contains("hidden")||!$("commandModal").classList.contains("hidden")||!$("whatsNewModal").classList.contains("hidden")||!!$("themeMenu").open;
- if(modalOpen||interactive)return;
- if(letter("V")&&mode==="editor"){e.preventDefault();$("toggleOriginal").click();return}
- if(letter("C")&&mode==="editor"){e.preventDefault();$("compareToggle").click();return}
- if((code==="BracketLeft"||code==="BracketRight"||key==="["||key==="]")&&["editor","batch","video"].includes(mode)){e.preventDefault();stepAlgorithm(code==="BracketLeft"||key==="["?-1:1);return}
- if(code==="Space"&&ANIMATION_MODES.includes(mode)&&!$("animationDock").classList.contains("hidden")){e.preventDefault();if(animationPlaying)animationStopPlayback(true);else animationPlay();return}
- if(letter("G")&&["editor","shape","script"].includes(mode)&&!$("animationDock").classList.contains("hidden")){e.preventDefault();animationExportGif();return}
+ const target=e.target,textEditing=target?.isContentEditable||(target?.matches?.("input,textarea")&&["text","search","url","email","password","number"].includes(String(target.type||"").toLowerCase())),interactive=!!target?.closest?.("input,select,textarea,button,summary,a,[contenteditable='true'],[role='button']");
+ const modalOpen=!$("helpModal").classList.contains("hidden")||!$("exportModal").classList.contains("hidden")||!$("modal").classList.contains("hidden")||!$("commandModal").classList.contains("hidden")||!$("whatsNewModal").classList.contains("hidden")||!$("hotkeysModal").classList.contains("hidden")||!!$("themeMenu").open;
+ const combo=comboFromKeyboardEvent(e),hotkeyId=combo?hotkeyActionForCombo(combo):"";
+ if(hotkeyId==="openImage"){e.preventDefault();openImage();return}
+ if(hotkeyId==="commandPalette"){if(!$("hotkeysModal")?.classList.contains("hidden"))return;e.preventDefault();toggleCommandPalette();return}
+ if(hotkeyId==="saveProject"&&!textEditing){e.preventDefault();project();return}
+ if(hotkeyId==="exportDialog"&&!textEditing){e.preventDefault();openExportModal();return}
+ if(hotkeyId==="undo"&&!textEditing){e.preventDefault();undoAction();return}
+ if(hotkeyId==="redo"&&!textEditing){e.preventDefault();redoAction();return}
+ const animationFocus=!!target?.closest?.("#animationDock");
+ const shiftLetter=name=>e.code==="Key"+name||(!e.code&&String(e.key||"").toLowerCase()===name.toLowerCase());
+ if(animationFocus&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!textEditing&&!$("animationDock").classList.contains("hidden")){
+  if(shiftLetter("C")&&animationSelectedKeys.length){e.preventDefault();animationCopySelectedKeys();return}
+  if(shiftLetter("V")&&animationKeyClipboard&&animationKeyClipboard.length){e.preventDefault();animationPasteKeys();return}
+  if(shiftLetter("D")&&animationSelectedKeys.length){e.preventDefault();animationDuplicateSelectedKeys();return}
+ }
+ if(hotkeyId==="openHelp"&&!textEditing&&!interactive){e.preventDefault();toggleHelpModal();return}
+ const plainAllowed=!textEditing&&!interactive&&!modalOpen;
+ if(!plainAllowed)return;
+ if(hotkeyId==="toggleOriginal"&&mode==="editor"){e.preventDefault();$("toggleOriginal").click();return}
+ if(hotkeyId==="compareToggle"&&mode==="editor"){e.preventDefault();$("compareToggle").click();return}
+ if(hotkeyId==="prevAlgorithm"&&["editor","batch","video"].includes(mode)){e.preventDefault();stepAlgorithm(-1);return}
+ if(hotkeyId==="nextAlgorithm"&&["editor","batch","video"].includes(mode)){e.preventDefault();stepAlgorithm(1);return}
+ if(hotkeyId==="playAnimation"&&ANIMATION_MODES.includes(mode)&&!$("animationDock").classList.contains("hidden")){e.preventDefault();if(animationPlaying)animationStopPlayback(true);else animationPlay();return}
+ if(hotkeyId==="exportGif"&&["editor","shape","script"].includes(mode)&&!$("animationDock").classList.contains("hidden")){e.preventDefault();animationExportGif();return}
 });
+initHotkeys();
 initWhatsNewAndTour();
 bindStorageControls();
 tgrmSeedIndexedDBFromLocalStorage([...USER_DATA_STORAGE_KEYS,QUICK_START_STORAGE_KEY]);
