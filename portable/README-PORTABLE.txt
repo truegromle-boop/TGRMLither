@@ -1,4 +1,4 @@
-TGRMLither Portable v2.5.0
+TGRMLither Portable v2.6.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,8 +10,8 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.5
-- Editor: 65+ algorithms, 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
+HIGHLIGHTS IN 2.6
+- Editor: 70 algorithms (including Ostromoukhov, Riemersma Hilbert, Bayer 32x32 and Yliluoma Mix 1/2), 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
 - Presets: 24 curated looks with category filters, search, user presets and JSON sharing.
 - Shape Lab, Script Slayer, Batch processing and Video Lab with keyframe animation and WebM recording.
 - Live Camera workspace: dithered webcam preview, snapshot to Editor and WebM recording (camera permission is requested only when you click "Включить камеру").
@@ -27,6 +27,8 @@ HIGHLIGHTS IN 2.5
 - Share recipe links in 2.5: the "Ссылка" button copies a compressed link with the current style settings (no image included); opening it shows an Apply/Dismiss banner.
 - Short GIF clips in 2.5: Video Lab records processed frames (up to 10 s, 8 fps) and Live Camera records a processed stream clip (up to 5 s, 10 fps) as GIF89a.
 - Two more motion templates in 2.5: "Скан-дрейф" and "Глитч-шторм" (7 templates total), all covered by timeline undo/redo.
+- New algorithms in 2.6: Ostromoukhov variable-coefficient diffusion, Riemersma Hilbert-curve dithering, Bayer 32x32, Yliluoma Mix 1 (palette pairs) and Yliluoma Mix 2 (three-color palette mixing), implemented identically in the main thread and Worker (24 shared functions checked in CI).
+- Color science in 2.6: opt-in OKLab perceptual palette matching and linear-light (gamma 2.4) error diffusion in Advanced settings, included in the raster cache signature, projects and recipe links.
 - Export: PNG, JPEG, WebP, 1x-8x nearest-neighbour raster scaling, SVG, black-vector SVG, CMYK plates, project JSON, PNG frame ZIP, deterministic animated GIF (GIF89a, up to 300 frames) and MP4/WebM where supported.
 
 PRIVACY

@@ -197,7 +197,102 @@ function hex(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),pars
 function lumin(r,g,b){return .2126*r+.7152*g+.0722*b}
 
 function colors(){let base=(pal[s.palette]||pal.moss).c.map(hex).sort((a,b)=>lumin(...a)-lumin(...b));if(s.colorMode==="mono")base=[[0,0,0],[255,255,255]];if(s.colorMode==="duo")base=[base[0],base[base.length-1]];const count=s.colorMode==="duo"?2:clamp(Number(s.levels)||4,2,16);if(count===base.length)return base;const result=[];for(let i=0;i<count;i++){const pos=i*(base.length-1)/(count-1),lo=Math.floor(pos),hi=Math.min(base.length-1,Math.ceil(pos)),t=pos-lo;result.push(base[lo].map((v,k)=>Math.round(v*(1-t)+base[hi][k]*t)))}return result}
-function nearest(r,g,b,cs){let best=cs[0],dist=Infinity;for(const c of cs){let d=(r-c[0])**2+(g-c[1])**2+(b-c[2])**2;if(d<dist){dist=d;best=c}}return best}
+function srgbToLinear255(v){const x=clamp(v,0,255)/255;return (x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4))*255}
+function linear255ToSrgb(v){const x=clamp(v,0,255)/255;const s=x<=.0031308?x*12.92:1.055*Math.pow(x,1/2.4)-.055;return clamp(s*255,0,255)}
+function rgbToOklab(r,g,b){
+ const lr=srgbToLinear255(r)/255,lg=srgbToLinear255(g)/255,lb=srgbToLinear255(b)/255;
+ const l=Math.cbrt(.4122214708*lr+.5363325363*lg+.0514459929*lb);
+ const m=Math.cbrt(.2119034982*lr+.6806995451*lg+.1073969566*lb);
+ const s=Math.cbrt(.0883024619*lr+.2817188376*lg+.6299787005*lb);
+ return [.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s];
+}
+function nearestIndex(r,g,b,cs,lab){
+ let best=0,dist=Infinity;
+ if(lab){const p=rgbToOklab(r,g,b);for(let k=0;k<cs.length;k++){const c=lab[k],d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<dist){dist=d;best=k}}}
+ else for(let k=0;k<cs.length;k++){const c=cs[k],d=(r-c[0])**2+(g-c[1])**2+(b-c[2])**2;if(d<dist){dist=d;best=k}}
+ return best;
+}
+function nearest(r,g,b,cs,lab){return cs[nearestIndex(r,g,b,cs,lab)]}
+function diffusionDither(d,w,h,cs,cfg,alg){
+ const linear=!!cfg.linearDiffusion,lab=cfg.colorMatch==="oklab"?cs.map(c=>rgbToOklab(c[0],c[1],c[2])):null;
+ const workCs=linear?cs.map(c=>[srgbToLinear255(c[0]),srgbToLinear255(c[1]),srgbToLinear255(c[2])]):cs;
+ if(linear)for(let q=0;q<d.length;q+=4){d[q]=srgbToLinear255(d[q]);d[q+1]=srgbToLinear255(d[q+1]);d[q+2]=srgbToLinear255(d[q+2])}
+ const pickIndex=(r,g,b)=>{
+  if(!lab)return nearestIndex(r,g,b,workCs);
+  const rr=linear?linear255ToSrgb(r):r,gg=linear?linear255ToSrgb(g):g,bb=linear?linear255ToSrgb(b):b;
+  const p=rgbToOklab(rr,gg,bb);let best=0,dist=Infinity;
+  for(let k=0;k<lab.length;k++){const c=lab[k],dd=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(dd<dist){dist=dd;best=k}}
+  return best;
+ };
+ const variable=alg==="ostromoukhov",kernel=variable?null:diffusionKernels[alg];
+ for(let y=0;y<h;y++){
+  const reverse=!!cfg.serpentine&&y%2===1,start=reverse?w-1:0,stop=reverse?-1:w,inc=reverse?-1:1;
+  for(let x=start;x!==stop;x+=inc){
+   const i=(y*w+x)*4,old=[d[i],d[i+1],d[i+2]],idx=pickIndex(old[0],old[1],old[2]),co=workCs[idx],out=cs[idx];
+   d[i]=out[0];d[i+1]=out[1];d[i+2]=out[2];
+   const er=[old[0]-co[0],old[1]-co[1],old[2]-co[2]];
+   let taps=kernel;
+   if(variable){
+    const t=clamp(lumin(old[0],old[1],old[2])/255,0,1);
+    const wR=.22+.34*(1-t),wDL=.08+.28*t,wD=.28-.08*t,wDR=Math.max(0,1-wR-wDL-wD);
+    taps=[[1,0,wR],[-1,1,wDL],[0,1,wD],[1,1,wDR]];
+   }
+   for(const [baseDx,dy,f] of taps){const dx=reverse?-baseDx:baseDx,xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h||!f)continue;const j=(yy*w+xx)*4;d[j]=clamp(d[j]+er[0]*f,0,255);d[j+1]=clamp(d[j+1]+er[1]*f,0,255);d[j+2]=clamp(d[j+2]+er[2]*f,0,255)}
+  }
+ }
+}
+function riemersmaDither(d,w,h,cs){
+ let size=1;while(size<w||size<h)size*=2;
+ const total=size*size,fr=new Float32Array(16),fg=new Float32Array(16),fb=new Float32Array(16);
+ for(let idx=0;idx<total;idx++){
+  let t=idx,x=0,y=0;
+  for(let s=1;s<size;s*=2){const rx=1&(t/2),ry=1&(t^rx);if(ry===0){if(rx===1){x=s-1-x;y=s-1-y}const swap=x;x=y;y=swap}x+=s*rx;y+=s*ry;t=Math.floor(t/4)}
+  if(x>=w||y>=h)continue;
+  const i=(y*w+x)*4,r=clamp(d[i]+fr[0],0,255),g=clamp(d[i+1]+fg[0],0,255),b=clamp(d[i+2]+fb[0],0,255),co=nearest(r,g,b,cs);
+  d[i]=co[0];d[i+1]=co[1];d[i+2]=co[2];
+  const er=r-co[0],eg=g-co[1],eb=b-co[2];let weight=.5;
+  for(let k=0;k<15;k++){fr[k]=fr[k+1]+er*weight;fg[k]=fg[k+1]+eg*weight;fb[k]=fb[k+1]+eb*weight;weight*=.5}
+  fr[15]=er*weight;fg[15]=eg*weight;fb[15]=eb*weight;
+ }
+}
+function yliluomaDither(d,w,h,cs,mode){
+ const key=cs.map(c=>c.join(",")).join(";")+"|"+mode;
+ const cache=yliluomaDither.cache||(yliluomaDither.cache=new Map());
+ let table=cache.get(key);
+ const BINS=16,TOTAL=BINS*BINS*BINS;
+ if(!table){
+  table=new Uint8Array(TOTAL*5);
+  const n=cs.length,dist2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+  for(let br=0;br<BINS;br++)for(let bg=0;bg<BINS;bg++)for(let bb=0;bb<BINS;bb++){
+   const bin=(br<<8)|(bg<<4)|bb,off=bin*5,p=[br*16+8,bg*16+8,bb*16+8];
+   let cand;
+   if(mode==="yliluoma2"&&n>3)cand=cs.map((c,i)=>({i,d:dist2(c,p)})).sort((a,b)=>a.d-b.d).slice(0,5).map(c=>c.i);
+   else cand=cs.map((c,i)=>i);
+   let bestErr=Infinity,b1=0,b2=n>1?1:0,b3=255,w1=1,w2=0;
+   const testPair=(i,j)=>{const A=cs[i],B=cs[j],vx=B[0]-A[0],vy=B[1]-A[1],vz=B[2]-A[2],den=vx*vx+vy*vy+vz*vz;let t=den?((p[0]-A[0])*vx+(p[1]-A[1])*vy+(p[2]-A[2])*vz)/den:0;t=clamp(t,0,1);const mx=A[0]+vx*t,my=A[1]+vy*t,mz=A[2]+vz*t,err=(p[0]-mx)**2+(p[1]-my)**2+(p[2]-mz)**2;if(err<bestErr){bestErr=err;b1=i;b2=j;b3=255;w1=1-t;w2=0}};
+   for(let a=0;a<cand.length;a++)for(let b=a+1;b<cand.length;b++)testPair(cand[a],cand[b]);
+   if(mode==="yliluoma2"&&cand.length>=3)for(let a=0;a<cand.length;a++)for(let b=a+1;b<cand.length;b++)for(let c=b+1;c<cand.length;c++){
+    const i=cand[a],j=cand[b],k=cand[c],A=cs[i],B=cs[j],C=cs[k],v0x=B[0]-A[0],v0y=B[1]-A[1],v0z=B[2]-A[2],v1x=C[0]-A[0],v1y=C[1]-A[1],v1z=C[2]-A[2],v2x=p[0]-A[0],v2y=p[1]-A[1],v2z=p[2]-A[2];
+    const d00=v0x*v0x+v0y*v0y+v0z*v0z,d01=v0x*v1x+v0y*v1y+v0z*v1z,d11=v1x*v1x+v1y*v1y+v1z*v1z,e0=v0x*v2x+v0y*v2y+v0z*v2z,e1=v1x*v2x+v1y*v2y+v1z*v2z,det=d00*d11-d01*d01;
+    if(det<1e-6)continue;
+    let u=(e0*d11-e1*d01)/det,v=(e1*d00-e0*d01)/det;
+    if(u<-.001||v<-.001||u+v>1.001)continue;
+    u=clamp(u,0,1);v=clamp(v,0,1-u);const wA=1-u-v,mx=A[0]+v0x*u+v1x*v,my=A[1]+v0y*u+v1y*v,mz=A[2]+v0z*u+v1z*v,err=(p[0]-mx)**2+(p[1]-my)**2+(p[2]-mz)**2;
+    if(err<bestErr){bestErr=err;b1=i;b2=j;b3=k;w1=wA;w2=u}
+   }
+   table[off]=b1;table[off+1]=b2;table[off+2]=b3;table[off+3]=Math.round(clamp(w1,0,1)*255);table[off+4]=b3===255?255:Math.round(clamp(w1+w2,0,1)*255);
+  }
+  if(cache.size>12)cache.clear();
+  cache.set(key,table);
+ }
+ const n=cs.length,matrix=mode==="yliluoma2"?8:4;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,bin=((d[i]>>4)<<8)|((d[i+1]>>4)<<4)|(d[i+2]>>4),off=bin*5,t=getBayer(matrix,x,y);
+  let ci=table[off];
+  if(t>=table[off+3]/255){ci=table[off+1];if(table[off+2]!==255&&t>=table[off+4]/255)ci=table[off+2]}
+  const co=cs[Math.min(n-1,ci)];d[i]=co[0];d[i+1]=co[1];d[i+2]=co[2];
+ }
+}
 const bayerMatrixCache=new Map();
 function getBayer(n,x,y){let m=bayerMatrixCache.get(n);if(!m){m=[[0]];while(m.length<n){const a=m,nn=a.length,next=Array.from({length:nn*2},()=>Array(nn*2).fill(0));for(let yy=0;yy<nn;yy++)for(let xx=0;xx<nn;xx++){const v=a[yy][xx]*4;next[yy][xx]=v;next[yy][xx+nn]=v+2;next[yy+nn][xx]=v+3;next[yy+nn][xx+nn]=v+1}m=next}bayerMatrixCache.set(n,m)}return (m[((y%n)+n)%n][((x%n)+n)%n]+.5)/(n*n)}
 let blueNoiseRankTable=null;
@@ -405,12 +500,15 @@ function drawShapeGlyph(x,shape,size,step){
  x.fill()
 }
 function raster(image,cfg){let customPath=null;if(cfg.customShapePath)try{customPath=new Path2D(cfg.customShapePath)}catch(e){}const shapeThresholds=(Array.isArray(cfg.shapeThresholds)?cfg.shapeThresholds:[25,50,75]).map(v=>clamp(Number(v)||0,0,100)).sort((a,b)=>a-b);const customBandShapes=(cfg.shapeBands||[]).map(b=>{if(!b?.customPath)return null;try{return {path:new Path2D(b.customPath),viewBox:b.customViewBox}}catch(e){return null}});let p=downsample(image,cfg),{w,h,step,im,d}=p,cs=colors(),n=cs.length,alg=cfg.algorithm;
-if(diffusionKernels[alg]){for(let y=0;y<h;y++){const reverse=!!cfg.serpentine&&y%2===1,start=reverse?w-1:0,stop=reverse?-1:w,inc=reverse?-1:1;for(let x=start;x!==stop;x+=inc){let i=(y*w+x)*4,old=[d[i],d[i+1],d[i+2]],co=nearest(...old,cs);for(let k=0;k<3;k++)d[i+k]=co[k];let er=old.map((v,k)=>v-co[k]);for(const [baseDx,dy,f] of diffusionKernels[alg]){const dx=reverse?-baseDx:baseDx,xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;let j=(yy*w+xx)*4;for(let k=0;k<3;k++)d[j+k]=clamp(d[j+k]+er[k]*f,0,255)}}}}
-else if(["bayer2","bayer4","bayer8","bayer16","blueNoise","clustered4","clustered8","beehive","pixel"].includes(alg)){
+if(alg==="ostromoukhov"||diffusionKernels[alg])diffusionDither(d,w,h,cs,cfg,alg);
+else if(alg==="riemersma")riemersmaDither(d,w,h,cs);
+else if(alg==="yliluoma1"||alg==="yliluoma2")yliluomaDither(d,w,h,cs,alg);
+else if(["bayer2","bayer4","bayer8","bayer16","bayer32","blueNoise","clustered4","clustered8","beehive","pixel"].includes(alg)){
  // Ordered dithering keeps hue on chromatic palettes: perturb RGB together, then find the nearest palette colour in 3D.
  // Neutral (black/white/grey) palettes keep the classic luminance ladder to avoid coloured noise.
- const size=alg==="bayer2"?2:alg==="bayer8"||alg==="clustered8"?8:alg==="bayer16"||alg==="blueNoise"||alg==="beehive"?16:4;
+ const size=alg==="bayer2"?2:alg==="bayer8"||alg==="clustered8"?8:alg==="bayer16"||alg==="blueNoise"||alg==="beehive"?16:alg==="bayer32"?32:4;
  const chromaticPalette=n>2&&cs.some(c=>Math.max(c[0],c[1],c[2])-Math.min(c[0],c[1],c[2])>24);
+ const lab=cfg.colorMatch==="oklab"?cs.map(c=>rgbToOklab(c[0],c[1],c[2])):null;
  const spread=255/Math.max(1,n-1)*.9;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=(y*w+x)*4;
@@ -419,7 +517,7 @@ else if(["bayer2","bayer4","bayer8","bayer16","blueNoise","clustered4","clustere
   else if(alg==="pixel")t=.5;
   if(chromaticPalette){
    const offset=alg==="pixel"?0:(t-.5)*spread;
-   const co=nearest(clamp(d[i]+offset,0,255),clamp(d[i+1]+offset,0,255),clamp(d[i+2]+offset,0,255),cs);
+   const co=nearest(clamp(d[i]+offset,0,255),clamp(d[i+1]+offset,0,255),clamp(d[i+2]+offset,0,255),cs,lab);
    d[i]=co[0];d[i+1]=co[1];d[i+2]=co[2];
   }else{
    let v=clamp(lumin(d[i],d[i+1],d[i+2])/255,0,1);v=clamp(v+(t-.5)/(n-1||1),0,1);
@@ -482,7 +580,7 @@ function finishRasterPipeline(base,image,cfg){
 }
 function rasterBaseSignature(cfg,paletteColors){
  const relevant={
-  algorithm:cfg.algorithm,scale:cfg.scale,qualityMode:cfg.qualityMode,threshold:cfg.threshold,markScale:cfg.markScale,
+  algorithm:cfg.algorithm,scale:cfg.scale,qualityMode:cfg.qualityMode,colorMatch:cfg.colorMatch,linearDiffusion:cfg.linearDiffusion,threshold:cfg.threshold,markScale:cfg.markScale,
   contrast:cfg.contrast,brightness:cfg.brightness,midtones:cfg.midtones,highlights:cfg.highlights,blur:cfg.blur,
   invert:cfg.invert,serpentine:cfg.serpentine,levels:cfg.levels,palette:cfg.colorMode==="source"?null:cfg.palette,colorMode:cfg.colorMode,
   customColors:cfg.customColors,patternAngle:cfg.patternAngle,patternShape:cfg.patternShape,depth:cfg.depth,

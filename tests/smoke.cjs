@@ -674,12 +674,14 @@ async function downloadFrom(page, selector) {
     // Exercise every algorithm option so a broken branch cannot hide behind a valid default.
     const algorithms = await page.locator("#algorithm option").evaluateAll(options => options.map(option => option.value));
     const coreAlgorithms = algorithms.filter(value => !["shape", "ascii"].includes(value));
-    assert.equal(coreAlgorithms.length, 65, "expected 65 still-image algorithm choices including the Beehive hexagonal mode");
+    assert.equal(coreAlgorithms.length, 70, "expected 70 still-image algorithm choices including the Beehive, Ostromoukhov, Riemersma, Bayer 32×32 and Yliluoma modes");
     assert.ok(algorithms.includes("bayer16") && algorithms.includes("blueNoise") && algorithms.includes("beehive"), "Bayer 16×16, Blue Noise and Beehive must be registered as real algorithms");
-    const diffusionAlgorithms = ["floyd", "atkinson", "jarvis", "stucki", "burkes", "sierra", "sierra2", "sierraLite", "fan", "shiau2", "shiau3", "stevenson", "falseFloyd", "twoRow", "simpleDiff"];
-    const orderedAlgorithms = ["bayer2", "bayer4", "bayer8", "bayer16", "blueNoise", "clustered4", "clustered8", "beehive"];
+    assert.ok(["bayer32", "ostromoukhov", "riemersma", "yliluoma1", "yliluoma2"].every(algorithm => coreAlgorithms.includes(algorithm)),
+      "Bayer 32×32, Ostromoukhov, Riemersma and Yliluoma Mix 1/2 must be registered as real algorithms");
+    const diffusionAlgorithms = ["floyd", "atkinson", "jarvis", "stucki", "burkes", "sierra", "sierra2", "sierraLite", "fan", "shiau2", "shiau3", "stevenson", "falseFloyd", "twoRow", "simpleDiff", "ostromoukhov"];
+    const orderedAlgorithms = ["bayer2", "bayer4", "bayer8", "bayer16", "bayer32", "blueNoise", "clustered4", "clustered8", "beehive", "yliluoma1", "yliluoma2"];
     const patternDithers = ["halftone", "crosshatch", "diagonal", "waves", "concentric", "lines", "modulation", "spiral"];
-    assert.ok(diffusionAlgorithms.every(algorithm => coreAlgorithms.includes(algorithm)), "all 15 error-diffusion kernels must be selectable");
+    assert.ok(diffusionAlgorithms.every(algorithm => coreAlgorithms.includes(algorithm)), "all kernel-based diffusion modes with serpentine support must be selectable");
     assert.ok(orderedAlgorithms.every(algorithm => coreAlgorithms.includes(algorithm)), "all ordered dithering matrices must be selectable");
     assert.ok(patternDithers.every(algorithm => coreAlgorithms.includes(algorithm)), "all eight pattern modes must be selectable");
     assert.equal(coreAlgorithms.filter(algorithm => algorithm.startsWith("glitch_")).length, 17, "the Glitch family should contain 17 choices");
@@ -724,6 +726,39 @@ async function downloadFrom(page, selector) {
     const beehiveLarge = await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
     assert.notEqual(beehiveSmall, beehiveLarge, "mark scale should resize hexagonal marks independently of cell size");
     await setRange("#markScale", 100);
+    const newAlgorithmShots = {};
+    for (const algorithm of ["ostromoukhov", "riemersma", "bayer32", "yliluoma1", "yliluoma2"]) {
+      await page.locator("#algorithm").selectOption(algorithm);
+      assert.ok((await page.locator("#algorithmHint").textContent()).length > 10, "new algorithm should have a plain-language hint: " + algorithm);
+      newAlgorithmShots[algorithm] = await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+      assert.ok(newAlgorithmShots[algorithm].length > 200, "new algorithm should render output: " + algorithm);
+    }
+    assert.equal(new Set(Object.values(newAlgorithmShots)).size, 5, "each new algorithm should produce a distinct result");
+    await page.locator("#algorithm").selectOption("bayer32");
+    assert.equal(await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png")), newAlgorithmShots.bayer32,
+      "Bayer 32×32 output should be deterministic");
+
+    // OKLab perceptual matching and linear-light diffusion are opt-in advanced color controls.
+    await page.locator("#algorithm").selectOption("floyd");
+    await page.evaluate(() => window.__tgrmlitherWaitForPreview());
+    const floydSrgbShot = await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    await page.locator("#colorMatch").selectOption("oklab");
+    await page.evaluate(() => window.__tgrmlitherWaitForPreview());
+    const floydOklabShot = await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    assert.notEqual(floydOklabShot, floydSrgbShot, "OKLab matching should change palette decisions in diffusion");
+    await page.locator("#linearDiffusion").click();
+    await page.evaluate(() => window.__tgrmlitherWaitForPreview());
+    const floydOklabLinearShot = await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+    assert.notEqual(floydOklabLinearShot, floydOklabShot, "linear-light diffusion should change gradient error propagation");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("tgrmlithering-workspaces")).editor.colorMatch), "oklab",
+      "color matching mode should persist in the workspace");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("tgrmlithering-workspaces")).editor.linearDiffusion), true,
+      "linear diffusion toggle should persist in the workspace");
+    await page.locator("#linearDiffusion").click();
+    await page.locator("#colorMatch").selectOption("rgb");
+    await page.evaluate(() => window.__tgrmlitherWaitForPreview());
+    assert.equal(await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png")), floydSrgbShot,
+      "returning to sRGB and non-linear diffusion should reproduce the original Floyd–Steinberg render");
     await page.locator("#algorithm").selectOption("floyd");
     const fullStrengthOutput = await page.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
     await setRange("#blend", 0);
@@ -845,7 +880,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.5.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.6.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -2986,6 +3021,16 @@ async function downloadFrom(page, selector) {
       "temporal animation phase must survive the Worker request so scanline motion animates on large images");
     assert.equal(await workerFeaturePage.evaluate(() => document.body.dataset.processingEngine), "worker",
       "large-image animation checks should execute through the Worker renderer");
+    const workerNewAlgorithmShots = {};
+    for (const algorithm of ["bayer32", "yliluoma1", "yliluoma2", "ostromoukhov", "riemersma"]) {
+      await workerFeaturePage.locator("#algorithm").selectOption(algorithm);
+      await settleWorkerRender();
+      workerNewAlgorithmShots[algorithm] = await workerFeaturePage.locator("#output").evaluate(canvas => canvas.toDataURL("image/png"));
+      assert.ok(workerNewAlgorithmShots[algorithm].length > 1000, "new algorithm should render through the Worker: " + algorithm);
+      assert.equal(await workerFeaturePage.evaluate(() => document.body.dataset.processingEngine), "worker",
+        "new algorithms should use the Worker on large images: " + algorithm);
+    }
+    assert.equal(new Set(Object.values(workerNewAlgorithmShots)).size, 5, "new algorithms should remain distinct in the Worker renderer");
     assert.deepEqual(workerFeatureErrors, [], "Worker palette and temporal parity checks should not throw runtime errors");
     await workerFeaturePage.close();
 
