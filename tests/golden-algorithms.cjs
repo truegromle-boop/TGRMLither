@@ -5,33 +5,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "/tmp/tgrmlither-q
 
 const baseURL = process.env.TGRM_BASE_URL || "http://127.0.0.1:4173/";
 const goldenPath = path.join(__dirname, "golden", "algorithms.json");
+const fixturePath = path.join(__dirname, "golden", "fixture-192x144.png");
 const updateGolden = process.env.UPDATE_GOLDEN === "1";
 const fixture = {
+  source: "fixture-192x144.png",
   width: 192,
   height: 144,
-  settings: { scale: 4, palette: "moss", levels: 4, qualityMode: "balanced" }
+  // scale 1 keeps the 192×144 grid 1:1 with the source pixels (no browser-dependent downscale resampling).
+  settings: { scale: 1, palette: "moss", levels: 4, qualityMode: "balanced" }
 };
-
-function fixtureDataURL() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 192; canvas.height = 144;
-  const ctx = canvas.getContext("2d");
-  const gradient = ctx.createLinearGradient(0, 0, 192, 144);
-  gradient.addColorStop(0, "#07132c");
-  gradient.addColorStop(.34, "#355c7d");
-  gradient.addColorStop(.62, "#c06c3e");
-  gradient.addColorStop(1, "#f0dfae");
-  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 192, 144);
-  ctx.fillStyle = "#1c7c67"; ctx.beginPath(); ctx.arc(60, 70, 30, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#f3d7ff"; ctx.fillRect(124, 18, 38, 44);
-  ctx.fillStyle = "#4c2c72"; ctx.fillRect(132, 28, 22, 24);
-  ctx.strokeStyle = "#ffe46b"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(10, 132); ctx.lineTo(178, 88); ctx.stroke();
-  ctx.fillStyle = "rgba(238,64,116,.74)"; ctx.beginPath(); ctx.moveTo(98, 124); ctx.lineTo(166, 104); ctx.lineTo(142, 138); ctx.closePath(); ctx.fill();
-  for (let y = 6; y < 144; y += 18) { ctx.fillStyle = y % 36 === 6 ? "rgba(255,255,255,.33)" : "rgba(0,0,0,.22)"; ctx.fillRect(0, y, 192, 2); }
-  ctx.fillStyle = "#09111f"; ctx.fillRect(14, 16, 12, 12);
-  ctx.fillStyle = "#f7f3e8"; ctx.fillRect(30, 16, 12, 12);
-  return canvas.toDataURL("image/png");
-}
 
 (async () => {
   const launchOptions = { headless: true };
@@ -44,10 +26,10 @@ function fixtureDataURL() {
     page.on("pageerror", error => errors.push(error.stack || error.message));
     await page.goto(baseURL, { waitUntil: "load", timeout: 30000 });
     await page.waitForFunction(() => document.querySelector("#output")?.width > 0, null, { timeout: 20000 });
-    const fixtureURL = await page.evaluate(fixtureDataURL);
+    // The source PNG is committed rather than drawn in-browser: Canvas anti-aliasing differs across browser builds.
     await page.locator("#imageInput").setInputFiles({
       name: "golden-fixture-192x144.png", mimeType: "image/png",
-      buffer: Buffer.from(fixtureURL.split(",")[1], "base64")
+      buffer: fs.readFileSync(fixturePath)
     });
     await page.waitForFunction(() => document.querySelector("#filename")?.textContent.includes("golden-fixture-192x144.png"), null, { timeout: 15000 });
 
