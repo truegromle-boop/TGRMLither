@@ -1,4 +1,4 @@
-TGRMLither Portable v2.3.0
+TGRMLither Portable v2.4.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,7 +10,7 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.3
+HIGHLIGHTS IN 2.4
 - Editor: 65+ algorithms, 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
 - Presets: 24 curated looks with category filters, search, user presets and JSON sharing.
 - Shape Lab, Script Slayer, Batch processing and Video Lab with keyframe animation and WebM recording.
@@ -20,6 +20,9 @@ HIGHLIGHTS IN 2.3
 - Offline video export in 2.3: Animation Studio encodes MP4 (H.264/VP9/AV1) or WebM (VP9/VP8) frame-by-frame via WebCodecs + bundled MIT muxers, with graceful fallback to MediaRecorder.
 - Timeline v2 in 2.3: drag keyframes along lanes, clear individual tracks or the whole clip, and apply motion templates (threshold wave, brightness breathing, palette pulse, glitch rhythm, cell pulse).
 - Self-hosted fonts (Onest + IBM Plex Mono, OFL-1.1), PWA update banner, project schema v3 with v1/v2 compatibility.
+- Intuitive UI in 2.4: 3-step quick-start checklist (auto-completes and can be reopened from the guide), plain-language algorithm hints, export format chips, clearer workspace tooltips and Russian easing labels.
+- Timeline history in 2.4: undo/redo buttons for timeline actions, template descriptions and live debounced duration editing.
+- Batch 2.0 in 2.4: PNG/JPEG/WebP output, quality, 1x/2x/4x nearest-neighbour scale, filename prefix/suffix, worker pipeline parity and ZIP archive with chosen names.
 - Export: PNG, JPEG, WebP, 1x-8x nearest-neighbour raster scaling, SVG, black-vector SVG, CMYK plates, project JSON, PNG frame ZIP, deterministic animated GIF (GIF89a, up to 300 frames) and MP4/WebM where supported.
 
 PRIVACY

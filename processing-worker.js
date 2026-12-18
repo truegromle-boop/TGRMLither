@@ -170,7 +170,9 @@ async function handleMessage(data){
       task=runTrackedProcess(image,data.cfg,data.paletteColors,data.kind||"batch");
       releaseWorkerBitmap(image,"process");inputClosed=true;
       if(data.outputType==="blob"){
-        const blob=await task.result.canvas.convertToBlob({type:data.mimeType||"image/png"});
+        const options={type:data.mimeType||"image/png"};
+        if(Number.isFinite(Number(data.quality)))options.quality=Math.max(0,Math.min(1,Number(data.quality)));
+        const blob=await task.result.canvas.convertToBlob(options);
         task.releaseOutput();
         self.postMessage({id,type:"result",blob,width:task.result.width,height:task.result.height,ascii:task.result.ascii,
           asciiRowsLimited:task.result.asciiRowsLimited,asciiNaturalRows:task.result.asciiNaturalRows,asciiRows:task.result.asciiRows,

@@ -805,6 +805,14 @@ async function downloadFrom(page, selector) {
 
     await page.locator("#topExport").click();
     assert.equal(await page.locator("#exportModal").isVisible(), true, "top-level export should open the unified export dialog");
+    assert.equal(await page.locator('#exportQuickFormats [data-export-format="png"]').getAttribute("aria-pressed"), "true",
+      "export dialog should highlight the active format chip");
+    await page.locator('#exportQuickFormats [data-export-format="webp"]').click();
+    assert.equal(await page.locator("#exportFormat").inputValue(), "webp", "quick format chip should update the export format select");
+    assert.equal(await page.locator('#exportQuickFormats [data-export-format="webp"]').getAttribute("aria-pressed"), "true");
+    assert.match(await page.locator("#exportSummary").textContent(), /WebP · компактный/);
+    await page.locator('#exportQuickFormats [data-export-format="jpeg"]').click();
+    assert.equal(await page.locator("#exportFormat").inputValue(), "jpeg");
     await page.locator("#exportFormat").selectOption("jpeg");
     await page.locator("#exportJpegQuality").evaluate(el => { el.value = "83"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     const [unifiedJpeg] = await Promise.all([
@@ -837,7 +845,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.3.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.4.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -1399,6 +1407,78 @@ async function downloadFrom(page, selector) {
       delete window.__tgrmToBlobCalls;
     });
 
+    // Batch 2.0: WebP output, nearest-neighbour scale and custom filename prefix/suffix.
+    await page.locator("#clearBatch").click();
+    assert.equal(await page.locator("#batchQualityField").isVisible(), false, "PNG output should hide the lossy quality slider");
+    await page.locator("#batchFormat").selectOption("webp");
+    await page.locator("#batchScale").selectOption("2");
+    await page.locator("#batchQuality").evaluate(el => { el.value = "80"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.locator("#batchPrefix").fill("web-");
+    await page.locator("#batchSuffix").fill("-qa");
+    assert.equal(await page.locator("#batchQualityField").isVisible(), true, "WebP output should expose the quality slider");
+    assert.match(await page.locator("#batchOutputHint").textContent(), /WEBP[\s\S]*2×[\s\S]*web-имя-TGRMLither-qa\.webp[\s\S]*80%/);
+    await page.locator("#batchInput").setInputFiles([
+      { name: "batch-fixture.png", mimeType: "image/png", buffer: imageBuffer },
+      { name: "batch-fixture.png", mimeType: "image/png", buffer: imageBuffer }
+    ]);
+    await page.locator("#runBatch").click();
+    await page.waitForFunction(() =>
+      document.querySelectorAll("#batchResults a[download]").length === 2 &&
+      !document.querySelector("#runBatch")?.disabled && !document.querySelector("#batchPrefix")?.disabled,
+      null, { timeout: 15000 }
+    );
+    const batchWebp = await page.evaluate(async () => {
+      const links = [...document.querySelectorAll("#batchResults a[download]")];
+      return {
+        links: links.map(link => ({ text: link.textContent.trim(), download: link.download })),
+        blobs: await Promise.all(links.map(async link => { const blob = await (await fetch(link.href)).blob(); return { type: blob.type, size: blob.size }; })),
+        rows: [...document.querySelectorAll("#batchResults .filetext small")].map(node => node.textContent)
+      };
+    });
+    assert.deepEqual(batchWebp.links.map(link => link.download),
+      ["web-batch-fixture-TGRMLither-qa.webp", "web-batch-fixture-TGRMLither-qa-2.webp"],
+      "batch output names should include the prefix, suffix and WebP extension");
+    assert.ok(batchWebp.links.every(link => link.text === "↓ WEBP"), "batch result buttons should name the selected format");
+    assert.ok(batchWebp.blobs.every(blob => blob.type === "image/webp" && blob.size > 0), "batch results should be encoded as WebP");
+    assert.ok(batchWebp.rows.every(row => /Готово · WEBP · 96 × 64/.test(row)),
+      "batch scale 2× should double 48×32 fixtures to 96×64 in the result summary");
+    const [batchWebpZip] = await Promise.all([
+      page.waitForEvent("download", { timeout: 10000 }),
+      page.locator("#downloadBatchZip").click()
+    ]);
+    const batchWebpZipBytes = fs.readFileSync(await batchWebpZip.path());
+    assert.ok(batchWebpZipBytes.includes(Buffer.from("web-batch-fixture-TGRMLither-qa.webp")),
+      "batch ZIP should list the renamed WebP entries");
+
+    // The Worker batch pipeline should also honour JPEG output and scaling via its bitmap path.
+    await page.locator("#clearBatch").click();
+    await page.locator("#batchPrefix").fill("");
+    await page.locator("#batchSuffix").fill("");
+    await page.locator("#batchFormat").selectOption("jpeg");
+    await page.locator("#batchScale").selectOption("2");
+    await page.locator("#batchInput").setInputFiles({ name: "worker-jpeg-fixture.png", mimeType: "image/png", buffer: largeWorkerBuffer });
+    await page.locator("#runBatch").click();
+    await page.waitForFunction(() =>
+      document.body.dataset.batchProcessingEngine === "worker" &&
+      document.querySelectorAll("#batchResults a[download]").length === 1 &&
+      !document.querySelector("#runBatch")?.disabled,
+      null, { timeout: 30000 }
+    );
+    const workerJpeg = await page.evaluate(async () => {
+      const link = document.querySelector("#batchResults a[download]");
+      const blob = await (await fetch(link.href)).blob();
+      return { download: link.download, text: link.textContent.trim(), type: blob.type, row: document.querySelector("#batchResults .filetext small")?.textContent };
+    });
+    assert.equal(workerJpeg.download, "worker-jpeg-fixture-TGRMLither.jpg");
+    assert.equal(workerJpeg.type, "image/jpeg", "worker batch output should be a real JPEG blob");
+    assert.equal(workerJpeg.text, "↓ JPEG");
+    assert.match(workerJpeg.row, /Готово · JPEG · 2048 × 1800/, "worker output should preserve the requested 2× scale");
+    await page.locator("#clearBatch").click();
+    await page.locator("#batchFormat").selectOption("png");
+    await page.locator("#batchScale").selectOption("1");
+    await page.locator("#batchQuality").evaluate(el => { el.value = "92"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.locator("#batchPrefix").fill("");
+    await page.locator("#batchSuffix").fill("");
 
     if (await page.locator("#batch-effect-scanlines").getAttribute("aria-checked") !== "true") await page.locator("#batch-effect-scanlines").click();
     assert.equal(await page.locator("#batch-effect-scanlines").getAttribute("aria-checked"), "true");
@@ -2027,6 +2107,24 @@ async function downloadFrom(page, selector) {
     assert.equal(await animationPage.locator(`.animation-lane[data-track="threshold"] .animation-key[data-time="${draggedKeyTimes[1]}"]`).count(), 1,
       "the lane should re-render the keyframe pin at its dragged position");
 
+    // Timeline undo/redo should restore the keyframe position after dragging.
+    assert.equal(await animationPage.locator("#animationUndo").isEnabled(), true, "dragging a keyframe should enable timeline undo");
+    await animationPage.locator("#animationUndo").click();
+    await animationPage.waitForFunction(() => {
+      const times = window.__tgrmAnimationStatus().clip.tracks.threshold?.keyframes.map(frame => frame.timeMs) || [];
+      return times.length === 2 && times[0] === 0 && times[1] === 1000;
+    });
+    assert.equal(await animationPage.locator("#animationRedo").isEnabled(), true, "undo should enable timeline redo");
+    await animationPage.locator("#animationRedo").click();
+    await animationPage.waitForFunction(expected => {
+      const times = window.__tgrmAnimationStatus().clip.tracks.threshold?.keyframes.map(frame => frame.timeMs) || [];
+      return times.length === 2 && times[0] === 0 && times[1] === expected;
+    }, draggedKeyTimes[1]);
+
+    // Duration edits should apply while typing (debounced) without requiring blur.
+    await animationPage.locator("#animationDuration").fill("2");
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.durationMs === 2000, null, { timeout: 3000 });
+
     await animationPage.locator("#animationDuration").fill("0.25");
     await animationPage.locator("#animationDuration").evaluate(el => el.dispatchEvent(new Event("change", { bubbles: true })));
     await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.durationMs === 250);
@@ -2157,8 +2255,13 @@ async function downloadFrom(page, selector) {
     await animationPage.locator('.topnav [data-mode="editor"]').click();
     await animationPage.waitForFunction(() => document.body.dataset.mode === "editor");
     const templateSnapshots = {};
+    const templateHintWords = { thresholdWave: "Волна порога", brightnessBreath: "Дыхание яркости", palettePulse: "Пульс палитры", glitchRhythm: "Глитч-ритм", zoomPulse: "Пульс ячейки" };
     for (const template of ["thresholdWave", "brightnessBreath", "palettePulse", "glitchRhythm", "zoomPulse"]) {
       await animationPage.locator("#animationTemplate").selectOption(template);
+      assert.ok((await animationPage.locator("#animationTemplateHint").textContent()).includes(templateHintWords[template]),
+        "template hint should describe the selected motion template: " + template);
+      assert.match(await animationPage.locator("#animationTemplateHint").textContent(), /отмена/i,
+        "template hint should warn that applying a template replaces tracks and can be undone");
       await animationPage.locator("#animationApplyTemplate").click();
       templateSnapshots[template] = await animationPage.evaluate(() => {
         const tracks = window.__tgrmAnimationStatus().clip.tracks;
@@ -2210,8 +2313,17 @@ async function downloadFrom(page, selector) {
     );
     assert.equal(await animationPage.locator("#animationLanes .animation-empty").isVisible(), true,
       "clearing all tracks should restore the empty timeline state");
+    await animationPage.locator("#animationUndo").click();
+    await animationPage.waitForFunction(() => window.__tgrmAnimationStatus().clip.tracks.threshold?.oscillator?.wave === "sine");
+    assert.equal(await animationPage.locator("#animationLanes .animation-lane").count(), 1,
+      "timeline undo should restore a cleared clip");
+    await animationPage.locator("#animationRedo").click();
+    await animationPage.waitForFunction(() =>
+      Object.values(window.__tgrmAnimationStatus().clip.tracks).every(track => !track.keyframes.length && !track.oscillator) &&
+      document.querySelector("#animationLanes .animation-lane") === null
+    );
     assert.deepEqual(animationErrors, [],
-      "timeline v2 drag, templates, track clearing and clip clearing should not throw runtime errors");
+      "timeline v2 drag, undo/redo, templates, track clearing and clip clearing should not throw runtime errors");
     await animationPage.close();
 
     // Palette colour locks must survive a shuffle and reload; source palette mode must remain valid.
@@ -2591,6 +2703,62 @@ async function downloadFrom(page, selector) {
     assert.equal(await livePage.locator("#topExport").isVisible(), true, "Editor export button should return after a camera snapshot");
     assert.deepEqual(liveErrors, [], "Live Camera preview, recording and snapshot should not throw runtime errors");
     await liveContext.close();
+
+    // Intuitive UI: quick-start checklist, algorithm hints and export format chips.
+    const guidePage = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    const guideErrors = [];
+    guidePage.on("pageerror", error => guideErrors.push(error.stack || error.message));
+    await guidePage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await guidePage.waitForFunction(() => document.querySelector("#output")?.width > 0 && typeof window.__tgrmAnimationStatus === "function");
+    assert.equal(await guidePage.locator("#quickStart").isVisible(), true, "first visit should show the quick-start checklist");
+    assert.equal(await guidePage.locator("#quickStartProgress").textContent(), "0 / 3");
+    assert.match(await guidePage.locator("#algorithmHint").textContent(), /Bayer 4×4[\s\S]*Упорядоченный дизеринг/,
+      "algorithm picker should explain the active algorithm in plain language");
+    await guidePage.locator("#algorithm").selectOption("glitch_jpeg");
+    await guidePage.waitForFunction(() => document.querySelector("#algorithmHint").textContent.includes("артефакты сжатия"));
+    assert.match(await guidePage.locator("#algorithmHint").textContent(), /JPEG Glitch/);
+    await guidePage.waitForFunction(() => document.querySelector("#quickStartProgress").textContent === "1 / 3", null, { timeout: 5000 });
+    const [guideChooser] = await Promise.all([
+      guidePage.waitForEvent("filechooser"),
+      guidePage.locator("#quickOpenImage").click()
+    ]);
+    await guideChooser.setFiles({ name: "guide-fixture.png", mimeType: "image/png", buffer: imageBuffer });
+    await guidePage.waitForFunction(() => document.querySelector("#filename")?.textContent.includes("guide-fixture.png"));
+    await guidePage.waitForFunction(() => document.querySelector("#quickStartProgress").textContent === "2 / 3", null, { timeout: 5000 });
+    await guidePage.locator("#quickExport").click();
+    assert.equal(await guidePage.locator("#exportModal").isVisible(), true, "quick-start export button should open the export dialog");
+    await guidePage.locator('#exportQuickFormats [data-export-format="webp"]').click();
+    assert.equal(await guidePage.locator("#exportFormat").inputValue(), "webp");
+    assert.equal(await guidePage.locator('#exportQuickFormats [data-export-format="webp"]').getAttribute("aria-pressed"), "true");
+    assert.match(await guidePage.locator("#exportSummary").textContent(), /WebP · компактный/);
+    await guidePage.locator('#exportQuickFormats [data-export-format="png"]').click();
+    const [guideExport] = await Promise.all([
+      guidePage.waitForEvent("download", { timeout: 15000 }),
+      guidePage.locator("#exportConfirm").click()
+    ]);
+    assert.match(guideExport.suggestedFilename(), /\.png$/);
+    await guidePage.waitForFunction(() =>
+      document.querySelector("#quickStartProgress").textContent === "3 / 3" &&
+      document.querySelector("#quickStartTitle").textContent.includes("Готово")
+    );
+    await guidePage.waitForFunction(() => document.querySelector("#quickStart").classList.contains("hidden"), null, { timeout: 5000 });
+    const quickStartSaved = await guidePage.evaluate(() => JSON.parse(localStorage.getItem("tgrmlither-quickstart-v1") || "null"));
+    assert.deepEqual(quickStartSaved, { version: 1, dismissed: true, done: { image: true, style: true, export: true } },
+      "completed quick start should persist dismissal so it does not distract returning users");
+    await guidePage.locator("#helpBtn").click();
+    await guidePage.locator("#helpQuickStart").click();
+    assert.equal(await guidePage.locator("#helpModal").isVisible(), false, "reopening quick start should close the guide");
+    assert.equal(await guidePage.locator("#quickStart").isVisible(), true, "guide should be able to bring the quick start back");
+    assert.equal(await guidePage.locator("#quickStartProgress").textContent(), "0 / 3", "reopened quick start should start fresh");
+    await guidePage.locator("#quickRandomize").click();
+    await guidePage.waitForFunction(() => document.querySelector("#quickStartProgress").textContent === "1 / 3", null, { timeout: 5000 });
+    await guidePage.locator("#quickStartDismiss").click();
+    assert.equal(await guidePage.locator("#quickStart").isVisible(), false, "quick-start close button should hide the checklist");
+    await guidePage.reload({ waitUntil: "load" });
+    await guidePage.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    assert.equal(await guidePage.locator("#quickStart").isVisible(), false, "dismissed quick start should stay hidden after reload");
+    assert.deepEqual(guideErrors, [], "quick-start, algorithm hint and export chip flows should not throw runtime errors");
+    await guidePage.close();
 
     // Worker parity: source-derived palettes and animated temporal phase must reach the Worker renderer.
     const workerFeaturePage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
