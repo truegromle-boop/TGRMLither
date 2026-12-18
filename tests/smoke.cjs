@@ -887,7 +887,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.9.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.10.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -1199,9 +1199,11 @@ async function downloadFrom(page, selector) {
       const ctx = canvas.getContext("2d");
       const mime = ["video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
       if (!mime || !canvas.captureStream) throw new Error("WebM recording is unsupported in test browser");
-      // Manual frame requests make encoding deterministic even though every frame is identical.
-      const stream = canvas.captureStream(0);
-      const track = stream.getVideoTracks()[0];
+      ctx.fillStyle = "#172b46";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#c080d0";
+      ctx.fillRect(240, 80, 120, 120);
+      const stream = canvas.captureStream(12);
       const recorder = new MediaRecorder(stream, { mimeType: mime });
       const chunks = [];
       let resolveBlob;
@@ -1213,20 +1215,24 @@ async function downloadFrom(page, selector) {
         reader.onload = () => resolveBlob(reader.result);
         reader.readAsDataURL(blob);
       };
+      const withTimeout = (promise, ms, message) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
+      const started = new Promise(resolve => { recorder.onstart = resolve; });
       recorder.start();
+      await withTimeout(started, 5000, "video fixture recorder did not start");
       for (let i = 0; i < 16; i++) {
-        // Keep every encoded frame visually identical so Worker/fallback parity
-        // compares renderers rather than two different moments in an animated clip.
+        // Keep every encoded frame visually identical (only a 2×2 corner marker changes)
+        // so captureStream reliably emits frames while Worker/fallback parity compares renderers.
         ctx.fillStyle = "#172b46";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "#c080d0";
         ctx.fillRect(240, 80, 120, 120);
-        track.requestFrame();
+        ctx.fillStyle = `rgb(${i * 12},0,0)`;
+        ctx.fillRect(0, 0, 2, 2);
         await new Promise(resolve => setTimeout(resolve, 80));
       }
       recorder.stop();
       stream.getTracks().forEach(track => track.stop());
-      return await stopped;
+      return await withTimeout(stopped, 5000, "video fixture recorder did not stop");
     });
     const videoBuffer = Buffer.from(videoDataURL.split(",")[1], "base64");
     assert.ok(videoBuffer.length > 500, "test video should contain encoded frames");
@@ -1380,14 +1386,16 @@ async function downloadFrom(page, selector) {
       const mime = ["video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
       const recorder = new MediaRecorder(stream, { mimeType: mime });
       const chunks = []; recorder.ondataavailable = event => { if (event.data && event.data.size) chunks.push(event.data); };
+      const withTimeout = (promise, ms, message) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
       const stopped = new Promise(resolve => { recorder.onstop = resolve; });
-      recorder.start();
+      // Audio+video MediaRecorder start events are unreliable in headless Chrome; give start() a moment instead.
+      recorder.start(); await new Promise(resolve => setTimeout(resolve, 80));
       for (let index = 0; index < 16; index++) {
         ctx.fillStyle = `hsl(${index * 21} 68% 50%)`; ctx.fillRect(0, 0, 320, 180);
         ctx.fillStyle = "#f4ecd8"; ctx.fillRect(20 + index * 14, 42, 28, 88);
         await new Promise(resolve => setTimeout(resolve, 70));
       }
-      recorder.stop(); await stopped; stream.getTracks().forEach(track => track.stop()); oscillator.stop(); await audioContext.close();
+      recorder.stop(); await withTimeout(stopped, 5000, "offline fixture recorder did not stop"); stream.getTracks().forEach(track => track.stop()); oscillator.stop(); await audioContext.close();
       const blob = new Blob(chunks, { type: "video/webm" });
       const bytes = new Uint8Array(await blob.arrayBuffer()); let binary = "";
       for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
@@ -2848,10 +2856,55 @@ async function downloadFrom(page, selector) {
     assert.equal(webpDownload.bytes.subarray(8, 12).toString("ascii"), "WEBP",
       "WebP export should produce a valid RIFF/WEBP file");
 
-    // Guide modal and keyboard shortcuts.
+    // Guide modal, What's New, interactive tour and keyboard shortcuts.
     await v2Page.locator("#helpBtn").click();
     assert.equal(await v2Page.locator("#helpModal").isVisible(), true, "help button should open the studio guide");
     assert.match(await v2Page.locator("#helpModal").textContent(), /Гид по мастерской/);
+    await v2Page.locator("#helpWhatsNew").click();
+    assert.equal(await v2Page.locator("#whatsNewModal").isVisible(), true, "What's New should open from the guide");
+    assert.match(await v2Page.locator("#whatsNewModal").textContent(), /2\.10[\s\S]*Интерактивный тур[\s\S]*Live Camera/);
+    await v2Page.keyboard.press("Escape");
+    assert.equal(await v2Page.locator("#whatsNewModal").isVisible(), false, "Escape should close What's New");
+    await v2Page.locator("#helpBtn").click();
+    await v2Page.locator("#helpTour").click();
+    assert.equal(await v2Page.locator("#tourOverlay").isVisible(), true, "the tour should open from the guide");
+    const tourStart = await v2Page.evaluate(() => window.__tgrmTourStatus?.());
+    assert.deepEqual({ active: tourStart?.active, step: tourStart?.step, total: tourStart?.total, selector: tourStart?.selector },
+      { active: true, step: 1, total: 6, selector: "#canvaswrap" }, "tour should start from the canvas step");
+    assert.equal(await v2Page.evaluate(() => document.activeElement?.id), "tourNext", "tour should focus its primary navigation button");
+    await v2Page.keyboard.press("ArrowRight");
+    assert.equal((await v2Page.evaluate(() => window.__tgrmTourStatus?.())).step, 2, "ArrowRight should advance the tour");
+    await v2Page.locator("#tourNext").click();
+    assert.equal((await v2Page.evaluate(() => window.__tgrmTourStatus?.())).step, 3, "the Next button should advance the tour");
+    for (let expectedStep = 3; expectedStep <= 6; expectedStep++) {
+      if (expectedStep > 3) await v2Page.keyboard.press("ArrowRight");
+      await v2Page.waitForTimeout(60);
+      const stepState = await v2Page.evaluate(() => ({
+        status: window.__tgrmTourStatus?.(),
+        spot: (() => { const el = document.querySelector("#tourSpot"); const rect = el.getBoundingClientRect(); return { display: el.style.display, width: rect.width, height: rect.height, left: rect.left, top: rect.top }; })(),
+        card: (() => { const rect = document.querySelector("#tourCard").getBoundingClientRect(); return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, viewportWidth: innerWidth, viewportHeight: innerHeight }; })()
+      }));
+      assert.equal(stepState.status.step, expectedStep, "tour step should advance to " + expectedStep);
+      assert.ok(stepState.spot.display === "block" && stepState.spot.width > 20 && stepState.spot.height > 12, "tour spotlight should frame the target on step " + expectedStep);
+      assert.ok(stepState.card.left >= 0 && stepState.card.top >= 0 && stepState.card.right <= stepState.card.viewportWidth + 1 && stepState.card.bottom <= stepState.card.viewportHeight + 1,
+        "tour card should stay inside the viewport on step " + expectedStep);
+    }
+    assert.match(await v2Page.locator("#tourNext").textContent(), /Готово/, "the final tour step should offer a finish action");
+    assert.equal(await v2Page.locator("#animationHelp").evaluate(el => el.open), true, "tour should expand the animation guide while explaining Animation Studio");
+    await v2Page.locator("#tourNext").click();
+    assert.equal(await v2Page.locator("#tourOverlay").isVisible(), false, "finishing the tour should close the overlay");
+    assert.equal((await v2Page.evaluate(() => window.__tgrmTourStatus?.())).active, false, "tour status should reset after finishing");
+    assert.equal(await v2Page.locator("#animationHelp").evaluate(el => el.open), false, "tour should restore the animation guide state after closing");
+    await v2Page.locator("#helpBtn").click();
+    await v2Page.locator("#helpTour").click();
+    await v2Page.keyboard.press("ArrowRight");
+    await v2Page.keyboard.press("ArrowLeft");
+    assert.equal((await v2Page.evaluate(() => window.__tgrmTourStatus?.())).step, 1, "ArrowLeft should return to the first step");
+    assert.equal(await v2Page.locator("#tourPrev").isDisabled(), true, "Back should be disabled on the first step");
+    await v2Page.keyboard.press("Escape");
+    assert.equal(await v2Page.locator("#tourOverlay").isVisible(), false, "Escape should close the tour");
+    assert.equal((await v2Page.evaluate(() => window.__tgrmTourStatus?.())).active, false, "tour status should reset after closing");
+    await v2Page.locator("#helpBtn").click();
     await v2Page.keyboard.press("Escape");
     assert.equal(await v2Page.locator("#helpModal").isVisible(), false, "Escape should close the guide");
     await v2Page.keyboard.press("Control+e");
@@ -2965,6 +3018,31 @@ async function downloadFrom(page, selector) {
     }
     const liveState = await livePage.evaluate(() => ({ width: document.querySelector("#liveOutput").width, height: document.querySelector("#liveOutput").height, engine: document.body.dataset.liveProcessingEngine }));
     assert.ok(liveState.width > 1 && liveState.height > 1 && ["worker", "main"].includes(liveState.engine), "Live Camera should render frames through the bounded processing pipeline");
+    const adaptiveSteps = await livePage.evaluate(() => ({
+      lowFromFull: __tgrmLiveAdaptiveStepForTests(10, 0),
+      lowAtFloor: __tgrmLiveAdaptiveStepForTests(10, 3),
+      steadyAtFull: __tgrmLiveAdaptiveStepForTests(24, 0),
+      highFromReduced: __tgrmLiveAdaptiveStepForTests(22, 2),
+      borderlineLow: __tgrmLiveAdaptiveStepForTests(15, 1)
+    }));
+    assert.deepEqual(adaptiveSteps, { lowFromFull: 1, lowAtFloor: 3, steadyAtFull: 0, highFromReduced: 1, borderlineLow: 1 },
+      "adaptive quality should lower resolution below 15 fps and recover at 21+ fps with hysteresis");
+    await livePage.waitForFunction(() => window.__tgrmLivePerf?.().fps > 0, null, { timeout: 8000 });
+    assert.equal(await livePage.locator("#livePerf").isVisible(), true, "Live Camera should show its performance badge");
+    assert.match(await livePage.locator("#livePerf").textContent(), /\d+ fps · \d+×\d+/, "performance badge should show measured FPS and processing size");
+    await livePage.evaluate(() => window.__tgrmLiveSetQualityForTests(2));
+    await livePage.waitForFunction(() => {
+      const perf = window.__tgrmLivePerf?.(), status = window.__tgrmLiveStatus?.();
+      return perf && status && perf.level === 2 && perf.fps > 0 && status.outputWidth < status.sourceWidth;
+    }, null, { timeout: 8000 });
+    const reducedLive = await livePage.evaluate(() => ({ ...window.__tgrmLivePerf(), outputWidth: window.__tgrmLiveStatus().outputWidth, sourceWidth: window.__tgrmLiveStatus().sourceWidth }));
+    assert.match(reducedLive.label, /авто 55%/, "reduced live quality should be disclosed in the badge");
+    assert.ok(reducedLive.outputWidth < reducedLive.sourceWidth, "adaptive quality should reduce the processed frame size");
+    await livePage.evaluate(() => window.__tgrmLiveSetQualityForTests(0));
+    await livePage.waitForFunction(() => {
+      const perf = window.__tgrmLivePerf?.(), status = window.__tgrmLiveStatus?.();
+      return perf && status && perf.level === 0 && status.outputWidth >= status.sourceWidth * .9;
+    }, null, { timeout: 8000 });
     await livePage.locator("#liveMirror").click();
     await livePage.locator('.palette[data-palette="terminal"]').click();
     await livePage.waitForTimeout(350);
@@ -3144,6 +3222,24 @@ async function downloadFrom(page, selector) {
     assert.deepEqual(printErrors, [], "print and embroidery exports should not throw runtime errors");
     await printPage.close();
 
+    // Returning users see What's New once after a version bump; a fresh profile stays unobstructed.
+    const returningContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const returningPage = await returningContext.newPage();
+    await returningPage.addInitScript(() => { try { localStorage.setItem("tgrmlither-last-seen-version", "2.9.0"); } catch (error) {} });
+    await returningPage.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await returningPage.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    await returningPage.waitForFunction(() => !document.querySelector("#whatsNewModal")?.classList.contains("hidden"), null, { timeout: 4000 });
+    assert.match(await returningPage.locator("#whatsNewModal").textContent(), /2\.10/, "returning users should see What's New for the new version");
+    await returningPage.keyboard.press("Escape");
+    assert.equal(await returningPage.evaluate(() => localStorage.getItem("tgrmlither-last-seen-version")), "2.10.0", "seen version should persist after showing What's New");
+    const returningQuiet = await returningContext.newPage();
+    await returningQuiet.goto(baseURL, { waitUntil: "load", timeout: 30000 });
+    await returningQuiet.waitForFunction(() => document.querySelector("#output")?.width > 0);
+    await returningQuiet.waitForTimeout(900);
+    assert.equal(await returningQuiet.locator("#whatsNewModal").isVisible(), false, "What's New should not reopen for the same version");
+    assert.equal(await returningQuiet.evaluate(() => window.__tgrmTourStatus?.().active), false, "a fresh load should not auto-start the tour");
+    await returningPage.close(); await returningQuiet.close(); await returningContext.close();
+
     // Command palette (Ctrl+K) and shareable recipe links (hash settings, no image payload).
     const shareContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     await shareContext.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(baseURL).origin }).catch(() => {});
@@ -3156,6 +3252,20 @@ async function downloadFrom(page, selector) {
     await palettePage.waitForFunction(() => !document.querySelector("#commandModal").classList.contains("hidden"));
     assert.equal(await palettePage.evaluate(() => document.activeElement?.id), "commandInput",
       "Ctrl+K should open the command palette and focus its search field");
+    await palettePage.locator("#commandInput").fill("что нового");
+    await palettePage.waitForFunction(() => document.querySelector("#commandResults .command-option.is-active .command-label")?.textContent === "Что нового");
+    await palettePage.keyboard.press("Enter");
+    await palettePage.waitForFunction(() => !document.querySelector("#whatsNewModal").classList.contains("hidden") && document.querySelector("#commandModal").classList.contains("hidden"));
+    await palettePage.keyboard.press("Escape");
+    await palettePage.waitForFunction(() => document.querySelector("#whatsNewModal").classList.contains("hidden"));
+    await palettePage.keyboard.press("Control+K");
+    await palettePage.locator("#commandInput").fill("интерактивный тур");
+    await palettePage.waitForFunction(() => document.querySelector("#commandResults .command-option.is-active .command-label")?.textContent === "Интерактивный тур");
+    await palettePage.keyboard.press("Enter");
+    await palettePage.waitForFunction(() => window.__tgrmTourStatus?.().active === true && document.querySelector("#commandModal").classList.contains("hidden"));
+    await palettePage.keyboard.press("Escape");
+    await palettePage.waitForFunction(() => !window.__tgrmTourStatus?.().active && document.querySelector("#tourOverlay").classList.contains("hidden"));
+    await palettePage.keyboard.press("Control+K");
     await palettePage.locator("#commandInput").fill("halftone");
     await palettePage.waitForFunction(() => document.querySelector("#commandResults .command-option.is-active .command-label")?.textContent.includes("Halftone"));
     await palettePage.keyboard.press("Enter");

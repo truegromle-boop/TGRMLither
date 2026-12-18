@@ -1,4 +1,4 @@
-TGRMLither Portable v2.9.0
+TGRMLither Portable v2.10.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,7 +10,7 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.9
+HIGHLIGHTS IN 2.10
 - Editor: 71 algorithms (including Ostromoukhov, Riemersma Hilbert, Bayer 32x32, Blue Noise 64x64 Void-and-Cluster and Yliluoma Mix 1/2), 12 stackable effects with individual Advanced parameters, algorithm layers and Color Cat palette extraction.
 - Presets: 24 curated looks with category filters, search, user presets and JSON sharing.
 - Shape Lab, Script Slayer, Batch processing and Video Lab with keyframe animation and WebM recording.
@@ -36,6 +36,9 @@ HIGHLIGHTS IN 2.9
 - Offline Video Lab in 2.9: "↓ MP4/WebM" renders processed video frames at a fixed timeline and FPS through WebCodecs, muxes MP4 (H.264/VP9/AV1) or WebM (VP9/VP8) and encodes the source audio track as AAC or Opus when AudioEncoder is available; falls back honestly to video-only or the realtime WebM recorder.
 - New algorithm in 2.9: Blue Noise 64x64 (Void-and-Cluster tile with uniform 256-level ranks and toroidal lookup), bringing the Editor to 71 modes.
 - Tests in 2.9: golden FNV-1a pixel hashes for all 71 algorithms and OKLab/linear variants, blue-noise spectrum/rank unit tests, and browser coverage for offline Video Lab export with sound.
+- Guided tour & What's New in 2.10: a six-step spotlight tour (from the guide or Ctrl+K) highlights canvas, algorithm picker, random-style buttons, Advanced tools, Animation Studio and export; the What's New modal summarizes 2.10-2.8 changes and appears once for returning users after an update.
+- Live Camera pacing in 2.10: a real FPS/output-size badge and automatic quality scaling (100%/75%/55%/40%) when frame rate drops below 15 fps, recovering at 21+ fps with a 2.2 s cooldown and clear "авто N%" disclosure.
+- Tests in 2.10: smoke covers tour navigation/focus/spotlight/Esc, What's New from guide and command palette, returning-user auto-show once, adaptive-level thresholds, live FPS badge and scaled output; axe audits both new dialogs.
 - Export: PNG, JPEG, WebP, 1x-8x nearest-neighbour raster scaling, SVG, black-vector SVG, CMYK plates, project JSON, PNG frame ZIP, deterministic animated GIF (GIF89a, up to 300 frames) and MP4/WebM where supported.
 
 PRIVACY

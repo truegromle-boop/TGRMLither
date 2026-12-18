@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "tgrmlither-";
-const CACHE = "tgrmlither-v31";
+const CACHE = "tgrmlither-v32";
 const ASSETS = [
   "./", "./index.html", "./processing-worker.js", "./animation-engine.js", "./gif-encoder.js",
   "./vendor/mp4-muxer.js", "./vendor/webm-muxer.js",
