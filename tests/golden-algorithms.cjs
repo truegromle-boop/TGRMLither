@@ -11,8 +11,9 @@ const fixture = {
   source: "fixture-192x144.png",
   width: 192,
   height: 144,
-  // scale 1 keeps the 192×144 grid 1:1 with the source pixels (no browser-dependent downscale resampling).
-  settings: { scale: 1, palette: "moss", levels: 4, qualityMode: "balanced" }
+  // The PNG is 48×36 design upscaled 4× with uniform 4×4 blocks, so a 4× downscale lands on exact
+  // source pixels in every browser (no resampling drift) while pattern marks stay 4 px large.
+  settings: { scale: 4, palette: "moss", levels: 4, qualityMode: "balanced" }
 };
 // These modes paint anti-aliased shapes / apply canvas filters, so isolated edge pixels differ
 // between browser builds (e.g. Chrome 160 on Windows vs CI Chromium 140 on Linux). They are
