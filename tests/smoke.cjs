@@ -880,7 +880,7 @@ async function downloadFrom(page, selector) {
     assert.equal(projectData.format, "tgrmlither-project");
     assert.equal(projectData.version, 3, "project files should be saved with schema version 3");
     assert.equal(projectData.schemaVersion, 3, "project files should expose an explicit schemaVersion");
-    assert.equal(projectData.appVersion, "2.6.0", "project files should record the creating app version");
+    assert.equal(projectData.appVersion, "2.7.0", "project files should record the creating app version");
     assert.equal(projectData.workspace, "editor", "project files should remember their originating workspace");
     assert.ok(projectData.workspaces.shape.effects.includes("scanlines"), "projects should preserve Shape Lab settings");
     assert.ok(projectData.workspaces.script.effects.includes("scanlines"), "projects should preserve Script Slayer settings");
@@ -2398,8 +2398,41 @@ async function downloadFrom(page, selector) {
       Object.values(window.__tgrmAnimationStatus().clip.tracks).every(track => !track.keyframes.length && !track.oscillator) &&
       document.querySelector("#animationLanes .animation-lane") === null
     );
+    // Animation UX: inline guide, command palette help action and random animation settings.
+    await animationPage.locator("#animationHelp summary").click();
+    assert.equal(await animationPage.locator("#animationHelp").evaluate(el => el.open), true, "animation guide should open from its summary");
+    const animationGuideText = await animationPage.locator("#animationHelp").innerText();
+    assert.match(animationGuideText, /Ключевой кадр/);
+    assert.match(animationGuideText, /Случайная анимация/);
+    await animationPage.keyboard.press("Control+K");
+    await animationPage.locator("#commandInput").fill("как работает анимация");
+    await animationPage.waitForFunction(() => document.querySelector("#commandResults .command-option.is-active .command-label")?.textContent === "Как работает анимация");
+    await animationPage.keyboard.press("Enter");
+    await animationPage.waitForFunction(() => document.querySelector("#commandModal").classList.contains("hidden") && document.querySelector("#animationHelp").open === true);
+    assert.equal(await animationPage.evaluate(() => document.activeElement?.tagName), "SUMMARY", "animation help command should focus the guide summary");
+    await animationPage.locator("#animationRandomize").click();
+    await animationPage.waitForFunction(() => {
+      const status = window.__tgrmAnimationStatus();
+      return Object.values(status.clip.tracks).some(track => track.keyframes.length || track.oscillator) &&
+        document.querySelector("#toast")?.textContent.startsWith("Случайная анимация:");
+    });
+    const randomClipState = await animationPage.evaluate(() => {
+      const status = window.__tgrmAnimationStatus();
+      return { clip: status.clip, undoDepth: status.undoDepth };
+    });
+    assert.ok([1500, 2000, 2500, 3000, 4000, 5000].includes(randomClipState.clip.durationMs),
+      "random animation should pick a preset clip duration");
+    assert.ok([12, 15, 24, 30].includes(randomClipState.clip.fps), "random animation should pick a supported frame rate");
+    assert.equal(randomClipState.clip.loop, true, "random animation clips should loop");
+    assert.ok(Object.values(randomClipState.clip.tracks).every(track => track.keyframes.length >= 2 || (track.oscillator && track.oscillator.frequency > 0)),
+      "random animation tracks should contain real keyframes or an oscillator");
+    const expectedRandomClip = JSON.stringify(randomClipState.clip);
+    await animationPage.locator("#animationUndo").click();
+    await animationPage.waitForFunction(() => Object.values(window.__tgrmAnimationStatus().clip.tracks).every(track => !track.keyframes.length && !track.oscillator));
+    await animationPage.locator("#animationRedo").click();
+    await animationPage.waitForFunction(expected => JSON.stringify(window.__tgrmAnimationStatus().clip) === expected, expectedRandomClip);
     assert.deepEqual(animationErrors, [],
-      "timeline v2 drag, undo/redo, templates, track clearing and clip clearing should not throw runtime errors");
+      "timeline v2 drag, undo/redo, templates, random animation, guide and clip clearing should not throw runtime errors");
     await animationPage.close();
 
     // Palette colour locks must survive a shuffle and reload; source palette mode must remain valid.

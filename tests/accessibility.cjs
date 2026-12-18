@@ -46,6 +46,8 @@ const axeSource = fs.readFileSync(axePath, "utf8");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(200);
     await audit("Editor (modern studio theme)");
+    await page.locator("#animationHelp summary").click();
+    await audit("Animation guide expanded");
     await page.locator("#topExport").click();
     await audit("Export dialog");
     await page.keyboard.press("Escape");
