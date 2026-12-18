@@ -1,10 +1,19 @@
-# TGRMLither 2.11
+# TGRMLither 2.12
 
 **Браузерная студия графики: дизеринг, пиксель-арт, полутона, глитч, ASCII, GIF/видео и живая камера.**
 
 Всё обрабатывается локально на вашем устройстве: изображения, кадры видео, аудио и камера никуда не загружаются.
 
 [Открыть онлайн](https://truegromle-boop.github.io/TGRMLither/) · [Скачать Portable-релиз](https://github.com/truegromle-boop/TGRMLither/releases/latest) · [Исходники](https://github.com/truegromle-boop/TGRMLither)
+
+---
+
+## Что нового в 2.12
+
+- **Сборка из `src/`.** Общий рендерер вынесен в `src/engine/shared.js` (25 функций + ordered-ветка), контроллер и стили — в `src/app/`, worker — в `src/worker/worker.js`, шаблон — в `src/app/index.template.html`. Чистый Node-скрипт `node tools/build.cjs` собирает `index.html` и `processing-worker.js`, `node tools/build.cjs --check` в CI и release-workflow падает при устаревшей сборке, а `check-engine-sync` теперь запрещает дублировать общие функции вне `src/engine/shared.js`. Single-file и Portable-релиз сохранены.
+- **IndexedDB-зеркало и восстановление.** Пользовательские данные (workspace, палитры, пресеты, темы, анимация, быстрый старт) после успешной записи в localStorage дублируются в базу `tgrmlither-storage-v1` (пакетные записи, fallback при недоступности). При старте до чтения настроек приложение восстанавливает пропавшие или повреждённые записи; если у повреждённой записи есть локальная резервная копия, приоритет остаётся у неё с прежним уведомлением. При первой загрузке 2.12 существующие данные автоматически попадают в IndexedDB.
+- **Управление хранилищем.** В меню темы (◐) появились статус (`IndexedDB: N записей · постоянное/временное хранилище · занято X из Y`), кнопка **«Постоянное хранилище»** (`navigator.storage.persist()`) и **«↺ Из IndexedDB»** — ручное восстановление снимка с подтверждением и перезагрузкой. Если IndexedDB недоступна, приложение работает на localStorage и сообщает об этом.
+- **Тесты:** `tests/storage-idb.cjs` проверяет зеркалирование, восстановление пропавшего/повреждённого workspace, статус и кнопки, ручное восстановление и fallback без IndexedDB; CI и release проверяют свежесть сборки; PWA-кэш `tgrmlither-v34`.
 
 ---
 
@@ -190,7 +199,7 @@
 
 ### Portable-релиз
 
-Скачайте `TGRMLither-Portable-v2.11.0.zip` со страницы [Releases](https://github.com/truegromle-boop/TGRMLither/releases/latest) и распакуйте:
+Скачайте `TGRMLither-Portable-v2.12.0.zip` со страницы [Releases](https://github.com/truegromle-boop/TGRMLither/releases/latest) и распакуйте:
 
 - **Windows:** запустите `Launch-TGRMLither.bat`;
 - **macOS/Linux:** `./Launch-TGRMLither.sh`;
@@ -204,7 +213,7 @@ python -m http.server 8080
 # затем откройте http://127.0.0.1:8080/
 ```
 
-Или просто откройте `index.html` в браузере. Сборка не требуется: приложение состоит из `index.html`, `processing-worker.js`, `animation-engine.js`, `gif-encoder.js`, `vendor/` (мультиплексоры видео) и `assets/fonts/` (self-hosted шрифты).
+Или просто откройте `index.html` в браузере. Для запуска сборка не требуется, но для изменения исходников: правьте файлы в `src/` и выполните `node tools/build.cjs` (проверка — `node tools/build.cjs --check`). Приложение состоит из `index.html`, `processing-worker.js`, `animation-engine.js`, `gif-encoder.js`, `vendor/` (мультиплексоры видео) и `assets/fonts/` (self-hosted шрифты).
 
 ---
 
@@ -227,7 +236,8 @@ python -m http.server 8080
 | Видео / камера | до 2,4 Мп на кадр, живой темп ~24 fps; Live Camera адаптивно снижает качество до 75/55/40/28% при FPS < 15 (быстрее при FPS < 8) и возвращает при 21+ fps (бейдж FPS и размера); короткие GIF: Video Lab до 10 с / 8 fps, Live Camera до 5 с / 10 fps; offline-экспорт Video Lab: FPS 12–60, до 1800 кадров, до 128 МБ, звук AAC/Opus при поддержке `AudioEncoder`; кодек записи зависит от браузера |
 | Анимация | до 600 кадров, PNG-серия до 48 МБ, GIF до 300 кадров / 200 млн пикселей / 96 МБ, MP4/WebM до 128 МБ (WebCodecs с fallback на MediaRecorder) |
 | Worker | включается для крупных изображений (≥ 786 432 px); при ошибке/таймауте автоматически используется основной поток |
-| Восстановление | Canvas context loss/restore, тайм-ауты декодирования и worker-запросов, резервные копии localStorage с проверкой контрольной суммы |
+| Хранилище | localStorage + IndexedDB-зеркало `tgrmlither-storage-v1` с восстановлением пропавших/повреждённых записей; постоянное хранилище запрашивается кнопкой; при недоступности IndexedDB — fallback на localStorage |
+| Восстановление | Canvas context loss/restore, тайм-ауты декодирования и worker-запросов, резервные копии localStorage с проверкой контрольной суммы, ручное восстановление из IndexedDB |
 
 ---
 
@@ -235,7 +245,7 @@ python -m http.server 8080
 
 TGRMLither — независимая реализация, вдохновлённая публично описанными возможностями Dither Boy (Studio AAA); код и ресурсы Dither Boy не копировались. Ниже — сопоставление по публичным описаниям производителя (ноябрь 2026):
 
-| Возможность | Dither Boy | TGRMLither 2.11 |
+| Возможность | Dither Boy | TGRMLither 2.12 |
 |---|---|---|
 | Платформа | Windows/macOS, установка | Браузер, PWA, Portable ZIP, без установки |
 | Цена | платная лицензия | бесплатно, MIT |
@@ -247,23 +257,26 @@ TGRMLither — независимая реализация, вдохновлён
 | Видео и анимация | таймлайн, живой предпросмотр | Video Lab + Animation Studio по времени видео, offline-экспорт Video Lab в MP4/WebM со звуком и выбором FPS, перетаскиваемые ключевые кадры, мультивыделение, копирование/вставка/дублирование, кривые, 7 шаблонов, «Случайная анимация», встроенный гайд, осцилляторы, undo/redo, PNG ZIP, детерминированный GIF, offline MP4/WebM анимации, WebM со звуком |
 | Живая камера | не заявлена | **Live Camera**: дизеринг потока, бейдж FPS, адаптивное качество, зеркало, снимок в Редактор, запись WebM/GIF |
 | Печать | CMYK Halftone, чёрные векторы | CMYK-растр и 4 векторные пластины, SVG цвет/Ч-Б, PDF и SVG в точных мм по DPI, вышивка: оценка стежков/ниток, чистка, схемы SVG/PDF |
-| Дополнительно | — | 71 алгоритм и OKLab/линейная диффузия, WebP и масштаб 1×–8×, Batch 2.8 (PNG/JPEG/WebP, масштаб, имена, 1–4 параллельно, ZIP, отчёт TXT), командная палитра `Ctrl+K`, ссылки-рецепты, короткие GIF из видео и камеры, 7 шаблонов движения, детерминированные GIF/MP4/WebM со звуком, golden-тесты, интерактивный тур и «Что нового», адаптивная Live Camera, офлайн-PWA, self-hosted шрифты, быстрый старт и подсказки, автономный HTML, русский интерфейс, гид и горячие клавиши |
+| Дополнительно | — | 71 алгоритм и OKLab/линейная диффузия, WebP и масштаб 1×–8×, Batch 2.8 (PNG/JPEG/WebP, масштаб, имена, 1–4 параллельно, ZIP, отчёт TXT), командная палитра `Ctrl+K`, ссылки-рецепты, короткие GIF из видео и камеры, 7 шаблонов движения, детерминированные GIF/MP4/WebM со звуком, golden/UI/perf-тесты, интерактивный тур и «Что нового», адаптивная Live Camera, сборка из `src/`, IndexedDB-зеркало и постоянное хранилище, офлайн-PWA, self-hosted шрифты, быстрый старт и подсказки, автономный HTML, русский интерфейс, гид и горячие клавиши |
 
 ---
 
 ## Разработка и тесты
 
 ```bash
+node tools/build.cjs                   # собрать index.html и processing-worker.js из src/
+node tools/build.cjs --check           # проверить свежесть сборки (используется в CI)
 node tests/animation-engine.test.cjs   # модульные тесты движка анимации
 node tests/gif-encoder.test.cjs        # структура GIF, палитры, LZW, лимиты
 node tests/blue-noise.test.cjs         # спектр, ранги и паритет Blue Noise 64×64
-node tools/check-engine-sync.cjs       # синхронность index.html и processing-worker.js (25 функций)
-# браузерные smoke-, golden-, UI- и perf-тесты (нужен Playwright и запущенный сервер на 127.0.0.1:4173):
+node tools/check-engine-sync.cjs       # синхронность src/engine/shared.js, index.html и processing-worker.js (25 функций)
+# браузерные smoke-, golden-, UI-, perf- и storage-тесты (нужен Playwright и запущенный сервер на 127.0.0.1:4173):
 python -m http.server 4173 --bind 127.0.0.1
 PLAYWRIGHT_MODULE=/path/to/playwright node tests/smoke.cjs
 GOLDEN_STRICT_BUILDS=1 PLAYWRIGHT_MODULE=/path/to/playwright node tests/golden-algorithms.cjs
 PLAYWRIGHT_MODULE=/path/to/playwright node tests/ui-contract.cjs
 PLAYWRIGHT_MODULE=/path/to/playwright node tests/perf.cjs
+PLAYWRIGHT_MODULE=/path/to/playwright node tests/storage-idb.cjs
 # пересобрать golden-хеши только при намеренном изменении визуала:
 # UPDATE_GOLDEN=1 PLAYWRIGHT_MODULE=/path/to/playwright node tests/golden-algorithms.cjs
 # доступность (нужен пакет axe-core; в CI устанавливается рядом с Playwright):
@@ -277,8 +290,13 @@ AXE_MODULE=/path/to/axe-core/axe.min.js PLAYWRIGHT_MODULE=/path/to/playwright no
 ### Структура
 
 ```text
-index.html                интерфейс, стили и основной рендерер
-processing-worker.js      OffscreenCanvas-worker (копия алгоритмов для больших кадров)
+index.html                СОБРАННЫЙ интерфейс, стили и основной рендерер (не править вручную)
+processing-worker.js      СОБРАННЫЙ OffscreenCanvas-worker (не править вручную)
+src/engine/shared.js      единый общий движок: 25 функций + ordered-ветка для main и worker
+src/app/app.js            контроллер, UI, экспорт, анимация, Live и Batch
+src/app/storage.js        localStorage + IndexedDB-зеркало, восстановление и persist-статус
+src/app/index.template.html, src/app/styles/  шаблон и стили интерфейса
+src/worker/worker.js      обвязка OffscreenCanvas-worker (без дублей движка)
 animation-engine.js       ключевые кадры, кривые, осцилляторы
 gif-encoder.js            потоковый GIF89a-кодировщик (exact palette + median cut + LZW)
 vendor/                   mp4-muxer и webm-muxer (MIT) для offline-видео через WebCodecs
@@ -286,13 +304,13 @@ assets/fonts/             self-hosted Onest и IBM Plex Mono (woff2, OFL-1.1) + 
 sw.js                     service worker и офлайн-кэш
 manifest.webmanifest      PWA-манифест
 portable/                 лаунчеры и README Portable-сборки
-tools/                    проверка синхронности рендерера и служебные скрипты
-tests/                    модульные, golden- и браузерные тесты (golden/ — эталонные хеши)
+tools/                    build.cjs, проверка синхронности рендерера и служебные скрипты
+tests/                    модульные, golden-, UI-, perf-, storage- и браузерные тесты (golden/ — эталонные хеши)
 docs/                     журнал Animation Studio и план развития 3.0
 .github/workflows/        деплой на GitHub Pages и сборка релиза
 ```
 
-> Алгоритмы в `index.html` и `processing-worker.js` должны оставаться синхронными: worker получает готовый `cfg` и выполняет те же `rasterBase` / `finishRasterPipeline`. `node tools/check-engine-sync.cjs` (запускается в CI) сверяет 25 общих функций и ordered-ветку. Базовый растр кешируется по `rasterBaseSignature` (всё, что влияет на дизеринг и слои, но не на эффекты, сглаживание и смешение), поэтому при изменении состава кеша обновляйте сигнатуру в обоих файлах и прогоняйте smoke-тесты.
+> Исходники живут в `src/`: после правок выполните `node tools/build.cjs` и закоммитьте пересобранные `index.html`/`processing-worker.js`. `node tools/check-engine-sync.cjs` (запускается в CI) сверяет 25 общих функций и ordered-ветку между `src/engine/shared.js` и собранными файлами и запрещает дублировать их в `src/app/app.js` / `src/worker/worker.js`. Базовый растр кешируется по `rasterBaseSignature` (всё, что влияет на дизеринг и слои, но не на эффекты, сглаживание и смешение), поэтому при изменении состава кеша обновляйте сигнатуру в `src/engine/shared.js`, пересобирайте и прогоняйте smoke-тесты.
 
 ---
 

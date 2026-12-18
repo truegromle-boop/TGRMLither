@@ -3,7 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "/tmp/tgrmlither-q
 
 const baseURL = process.env.TGRM_BASE_URL || "http://127.0.0.1:4173/";
 const TOUR_SELECTORS = ["#canvaswrap", "#algorithm", "#creativeActions", "#advancedToggle", "#animationDock", "#topExport"];
-const APP_VERSION = "2.11.0";
+const APP_VERSION = "2.12.0";
 
 async function openTourFromPalette(page) {
   await page.locator("#commandBtn").click();

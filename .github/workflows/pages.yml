@@ -22,6 +22,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Validate build freshness
+        run: |
+          node tools/build.cjs --check
       - name: Validate embedded JavaScript
         shell: bash
         run: |
@@ -75,6 +78,12 @@ jobs:
           node --check tests/golden-algorithms.cjs
           node --check tests/ui-contract.cjs
           node --check tests/perf.cjs
+          node --check tests/storage-idb.cjs
+          node --check tools/build.cjs
+          node --check src/engine/shared.js
+          node --check src/app/storage.js
+          node --check src/app/app.js
+          node --check src/worker/worker.js
           node tests/animation-engine.test.cjs
           node tests/gif-encoder.test.cjs
           node tests/blue-noise.test.cjs
@@ -98,6 +107,7 @@ jobs:
           GOLDEN_STRICT_BUILDS=1 PLAYWRIGHT_MODULE=/tmp/tgrmlither-qa/node_modules/playwright node tests/golden-algorithms.cjs
           PLAYWRIGHT_MODULE=/tmp/tgrmlither-qa/node_modules/playwright node tests/ui-contract.cjs
           PLAYWRIGHT_MODULE=/tmp/tgrmlither-qa/node_modules/playwright node tests/perf.cjs
+          PLAYWRIGHT_MODULE=/tmp/tgrmlither-qa/node_modules/playwright node tests/storage-idb.cjs
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v6

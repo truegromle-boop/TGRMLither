@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Guards against renderer drift between the main thread (index.html) and processing-worker.js. */
+/* Guards against renderer drift between main (index.html), worker (processing-worker.js) and src/engine/shared.js. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -8,6 +8,9 @@ const root = path.resolve(__dirname, "..");
 const normalize = text => text.replace(/\r\n/g, "\n");
 const main = normalize(fs.readFileSync(path.join(root, "index.html"), "utf8"));
 const worker = normalize(fs.readFileSync(path.join(root, "processing-worker.js"), "utf8"));
+const sharedSource = normalize(fs.readFileSync(path.join(root, "src", "engine", "shared.js"), "utf8"));
+const appSource = normalize(fs.readFileSync(path.join(root, "src", "app", "app.js"), "utf8"));
+const workerSource = normalize(fs.readFileSync(path.join(root, "src", "worker", "worker.js"), "utf8"));
 
 function functionBlock(source, name) {
   const start = source.indexOf("function " + name + "(");
@@ -26,8 +29,11 @@ const sharedFunctions = [
 const failures = [];
 for (const name of sharedFunctions) {
   const a = functionBlock(main, name), b = functionBlock(worker, name);
-  if (!a || !b) failures.push(`${name}: функция отсутствует в ${!a ? "index.html" : "processing-worker.js"}`);
-  else if (a !== b) failures.push(`${name}: реализации в index.html и processing-worker.js различаются`);
+  if (!a || !b) failures.push(`${name}: missing in ${!a ? "index.html" : "processing-worker.js"}`);
+  else if (a !== b) failures.push(`${name}: differs between index.html and processing-worker.js`);
+  if (!functionBlock(sharedSource, name)) failures.push(`${name}: missing in src/engine/shared.js`);
+  if (functionBlock(appSource, name)) failures.push(`${name}: duplicated in src/app/app.js; keep shared engine functions in src/engine/shared.js`);
+  if (functionBlock(workerSource, name)) failures.push(`${name}: duplicated in src/worker/worker.js; keep shared engine functions in src/engine/shared.js`);
 }
 
 function orderedBranch(source) {
@@ -35,13 +41,15 @@ function orderedBranch(source) {
   const end = source.indexOf("im.data.set(d);let low=", start);
   return start < 0 || end < 0 ? null : source.slice(start, end).trim();
 }
-const mainOrdered = orderedBranch(main), workerOrdered = orderedBranch(worker);
-if (!mainOrdered || !workerOrdered) failures.push("ordered-ветка не найдена в одном из файлов");
-else if (mainOrdered !== workerOrdered) failures.push("ordered-ветка (Bayer/Blue Noise/Clustered/Beehive) различается между index.html и processing-worker.js");
+const mainOrdered = orderedBranch(main), workerOrdered = orderedBranch(worker), sourceOrdered = orderedBranch(sharedSource);
+if (!mainOrdered || !workerOrdered) failures.push("ordered branch is missing in index.html or processing-worker.js");
+else if (mainOrdered !== workerOrdered) failures.push("ordered branch (Bayer/Blue Noise/Clustered/Beehive) differs between index.html and processing-worker.js");
+if (!sourceOrdered) failures.push("ordered branch is missing in src/engine/shared.js");
+else if (sourceOrdered !== mainOrdered) failures.push("ordered branch differs between src/engine/shared.js and built index.html");
 
 if (failures.length) {
   console.error("Renderer sync check failed:\n- " + failures.join("\n- "));
-  console.error("Обновите оба файла одинаково: index.html и processing-worker.js.");
+  console.error("Keep shared renderer code in src/engine/shared.js and rebuild with `node tools/build.cjs`.");
   process.exit(1);
 }
-console.log(`Renderer sync OK: ${sharedFunctions.length} shared functions + ordered branch match between index.html and processing-worker.js.`);
+console.log(`Renderer sync OK: ${sharedFunctions.length} shared functions + ordered branch match between src/engine/shared.js, index.html and processing-worker.js.`);

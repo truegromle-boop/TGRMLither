@@ -1,4 +1,4 @@
-TGRMLither Portable v2.11.0
+TGRMLither Portable v2.12.0
 
 QUICK START
 1. Extract this folder anywhere.
@@ -10,7 +10,10 @@ REQUIREMENT
 Python 3 is used only to serve the local files to the browser. No Python packages or app installation are needed.
 If Python 3 is unavailable, open index.html directly. Most editing and export tools work, but browsers may restrict local-file storage or offline/PWA features.
 
-HIGHLIGHTS IN 2.11
+HIGHLIGHTS IN 2.12
+- Build from src/ in 2.12: the shared renderer lives in src/engine/shared.js, app/styles in src/app/, worker shell in src/worker/; `node tools/build.cjs` produces index.html and processing-worker.js and CI/release verify `--check` freshness plus no duplicated engine functions.
+- Storage in 2.12: user data is mirrored to IndexedDB `tgrmlither-storage-v1` after successful localStorage writes; missing or corrupted records are restored before startup reads (local last-known-good backup keeps priority when present); the theme menu shows storage status and buttons "Постоянное хранилище" (navigator.storage.persist) and "↺ Из IndexedDB" (confirmed manual restore + reload); without IndexedDB the app falls back to localStorage.
+- Tests in 2.12: tests/storage-idb.cjs covers mirror writes, missing/corrupted workspace recovery, storage UI, persist request, manual restore and no-IndexedDB fallback; CI runs build --check and storage tests.
 - Reliability in 2.11: What's New is triggered from a pre-autosave profile check (shows once for existing users even without older markers); if another dialog blocks auto-show, a news dot stays on the "?" button until the window is opened; desktop and mobile/landscape tour geometry is covered by tests/ui-contract.cjs.
 - Live Camera in 2.11: a fifth 28% quality floor, faster reduction when FPS < 8 (1.3 s cooldown), and the badge keeps the last measured FPS across quality switches; tests/perf.cjs exercises demo, 4K and heavy halftone Live with budgets.
 - Golden CI in 2.11: tests/golden-algorithms.cjs with GOLDEN_STRICT_BUILDS=1 requires exact pixel hashes for the 9 browser-rasterized pattern/CMYK modes on known Chromium builds; tolerant block means remain only as fallback for unknown builds.
