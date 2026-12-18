@@ -1430,6 +1430,13 @@ async function downloadFrom(page, selector) {
     const offlineIsMp4 = offlineDownload.suggestedFilename().endsWith(".mp4");
     if (offlineIsMp4) assert.equal(offlineLatin.slice(4, 8), "ftyp", "offline MP4 export should start with an ISO-BMFF ftyp box");
     else assert.equal(offlineLatin.slice(0, 4), "\x1a\x45\xdf\xa3", "offline WebM export should start with the EBML signature");
+    // The download event fires just before the export's finally block updates the toast and unlocks controls.
+    await videoWorkerPage.waitForFunction(() =>
+      document.querySelector("#videoExportOffline")?.textContent === "↓ MP4/WebM" &&
+      !document.querySelector("#videoExportOffline")?.disabled &&
+      !document.querySelector("#videoTimeline")?.disabled &&
+      /Готово · (MP4|WebM) ·/.test(document.querySelector("#toast")?.textContent || ""),
+      null, { timeout: 15000 });
     const offlineToast = await videoWorkerPage.locator("#toast").textContent();
     assert.match(offlineToast, /Готово · (MP4|WebM) ·/, "offline export should report the chosen container");
     const expectAudio = fixtureHasAudio && audioEncoderSupported;
