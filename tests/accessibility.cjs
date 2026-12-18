@@ -54,6 +54,7 @@ const axeSource = fs.readFileSync(axePath, "utf8");
     await audit("Command palette");
     await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => !document.querySelector("#toast")?.classList.contains("show"), null, { timeout: 4000 }).catch(() => {});
     await page.waitForTimeout(200);
     await audit("Editor (mobile 390 px)");
     await page.locator("#commandBtn").click();
